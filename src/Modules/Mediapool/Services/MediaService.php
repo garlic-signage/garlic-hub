@@ -219,6 +219,16 @@ class MediaService
 	}
 
 	/**
+	 * Only for the export to the players: the URL contains the credentials.
+	 *
+	 * @throws Exception
+	 */
+	public function fetchStreamUrl(string $checksum): string
+	{
+		return $this->streamService->buildPlayerUrl($this->fetchMediaByChecksum($checksum)['metadata']);
+	}
+
+	/**
 	 * @param list<string>|null $tags null keeps the tags
 	 * @param array{url: string, use_auth: bool, username: string, password: string}|null $stream null keeps the stream
 	 * @throws AccessDeniedException

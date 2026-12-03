@@ -164,9 +164,11 @@ class PlaylistContent
 		$item->setBelongsToMasterPlaylist($this->playlist['playlist_mode'] === PlaylistMode::MASTER->value);
 		$item->setTouches($this->touchTrigger);
 
-		$item->setLink($this->deliveryUrlBuilder->mediapoolUrl($itemData['file_resource'], $itemData['extension']));
+		$item->setLink($itemData['stream_url'] ?? $this->deliveryUrlBuilder->mediapoolUrl($itemData['file_resource'], $itemData['extension']));
+		// a stream has no file to load before
+		$prefetch = isset($itemData['stream_url']) ? '' : $item->getPrefetchTag();
 
-		$this->addContentParts($itemData, $item->getSmilElementTag(), $item->getPrefetchTag(), $item->getExclusive());
+		$this->addContentParts($itemData, $item->getSmilElementTag(), $prefetch, $item->getExclusive());
 	}
 
 	/**

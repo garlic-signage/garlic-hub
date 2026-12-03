@@ -78,4 +78,22 @@ readonly class StreamService
 
 		return json_encode($metadata, JSON_THROW_ON_ERROR);
 	}
+
+	/**
+	 * The URL for the player, which connects to the stream itself: it contains the credentials.
+	 *
+	 * @param array<string,mixed> $metadata
+	 */
+	public function buildPlayerUrl(array $metadata): string
+	{
+		if (!isset($metadata['stream_password']))
+			return $metadata['stream_url'];
+
+		$key             = $this->crypt->getEncryptionKey();
+		$username        = rawurlencode(Crypto::decrypt($metadata['stream_username'], $key));
+		$password        = rawurlencode(Crypto::decrypt($metadata['stream_password'], $key));
+		[$scheme, $rest] = explode('://', $metadata['stream_url'], 2);
+
+		return $scheme . '://' . $username . ':' . $password . '@' . $rest;
+	}
 }

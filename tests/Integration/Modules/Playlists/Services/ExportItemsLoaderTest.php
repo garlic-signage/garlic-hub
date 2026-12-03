@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Modules\Playlists\Services;
 
 use App\Framework\Config\Config;
+use App\Modules\Mediapool\Services\MediaService;
 use App\Modules\Playlists\Repositories\ItemsRepository;
 use App\Modules\Playlists\Services\ExportItemsLoader;
 use App\Modules\Playlists\Services\PlaylistMetricsCalculator;
@@ -48,7 +49,7 @@ class ExportItemsLoaderTest extends ContainerTestCase
 		$this->loadFixture('playlists/mediapool_files.sql');
 		$this->loadFixture('playlists/items.sql');
 		$this->actingAs(2);
-		$this->loader   = new ExportItemsLoader($this->container->get(ItemsRepository::class), $this->container->get(PlaylistMetricsCalculator::class));
+		$this->loader   = new ExportItemsLoader($this->container->get(ItemsRepository::class), $this->container->get(PlaylistMetricsCalculator::class), $this->container->get(MediaService::class));
 		$this->playlist = $this->container->get(PlaylistsService::class)->fetchById(1);
 	}
 

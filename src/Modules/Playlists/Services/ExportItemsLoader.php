@@ -25,6 +25,8 @@ use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\ModuleException;
 use App\Framework\Exceptions\UserException;
 use App\Framework\Helper\Serialization;
+use App\Modules\Mediapool\Services\MediaService;
+use App\Modules\Playlists\Helper\ItemDatasource;
 use App\Modules\Playlists\Helper\ItemType;
 use App\Modules\Playlists\Helper\PlaylistMetrics;
 use App\Modules\Playlists\Repositories\ItemsRepository;
@@ -38,7 +40,8 @@ readonly class ExportItemsLoader
 {
 	public function __construct(
 		private ItemsRepository $itemsRepository,
-		private PlaylistMetricsCalculator $playlistMetricsCalculator
+		private PlaylistMetricsCalculator $playlistMetricsCalculator,
+		private MediaService $mediaService
 	) {}
 
 	/**
@@ -64,6 +67,9 @@ readonly class ExportItemsLoader
 
 			$item['begin_trigger'] = $this->sanitize($item['begin_trigger']);
 			$item['end_trigger']   = $this->sanitize($item['end_trigger']);
+			if ($item['item_type'] === ItemType::MEDIAPOOL->value && $item['datasource'] === ItemDatasource::STREAM->value)
+				$item['stream_url'] = $this->mediaService->fetchStreamUrl($item['file_resource']);
+
 			$items[] = $item;
 		}
 
