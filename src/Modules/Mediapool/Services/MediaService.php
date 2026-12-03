@@ -63,7 +63,7 @@ class MediaService
 	 * @param MediaUrlSigner $mediaUrlSigner
 	 * @param UserSession $userSession
 	 */
-	public function __construct(FilesRepository $mediaRepository, NodesRepository $nodesRepository, AclValidator $aclValidator, MediaUrlSigner $mediaUrlSigner, UserSession $userSession)
+	public function __construct(FilesRepository $mediaRepository, NodesRepository $nodesRepository, AclValidator $aclValidator, MediaUrlSigner $mediaUrlSigner, UserSession $userSession, private readonly StreamService $streamService)
 	{
 		$this->mediaRepository = $mediaRepository;
 		$this->nodesRepository = $nodesRepository;
@@ -330,6 +330,9 @@ class MediaService
 		// no need to check this as it is only the complete dataset which we checked with fetchMediaById
 		/** @var array<string,mixed> $dataSet */
 		$dataSet = $this->mediaRepository->getFirstDataSet($this->mediaRepository->findById($mediaId));
+
+		if ($dataSet['mimetype'] === StreamService::MIMETYPE)
+			$dataSet = $this->streamService->prepareClone($dataSet);
 
 		$dataSet['media_id'] = Uuid::uuid4()->toString();
 		$dataSet['UID']      = $this->userSession->getUID();

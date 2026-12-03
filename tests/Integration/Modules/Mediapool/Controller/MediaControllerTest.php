@@ -24,8 +24,11 @@ namespace Tests\Integration\Modules\Mediapool\Controller;
 use App\Framework\Exceptions\AccessDeniedException;
 use App\Framework\Exceptions\NotFoundException;
 use App\Modules\Mediapool\Controller\MediaController;
+use App\Modules\Mediapool\Utils\MediaHandlerFactory;
+use DI\Container;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Integration\Support\MediaWorkspace;
 
 /**
  * The media endpoints /async/mediapool/media as the media list of the browser uses them.
@@ -40,11 +43,22 @@ class MediaControllerTest extends ControllerTestCase
 	private const string DELETED = '66666666-6666-4666-8666-666666666666';
 
 	private MediaController $controller;
+	private MediaWorkspace $workspace;
 
 	protected function setUp(): void
 	{
 		parent::setUp();
+		$this->workspace = new MediaWorkspace();
+		// the thumbnail of a cloned stream must not get into the storage of the installation
+		static::assertInstanceOf(Container::class, $this->container);
+		$this->container->set(MediaHandlerFactory::class, $this->workspace->handlerFactory());
 		$this->controller = $this->container->get(MediaController::class);
+	}
+
+	protected function tearDown(): void
+	{
+		$this->workspace->remove();
+		parent::tearDown();
 	}
 
 	private function field(string $mediaId, string $field): mixed
@@ -452,5 +466,34 @@ class MediaControllerTest extends ControllerTestCase
 		$response = $this->controller->clone($this->request('POST', ['media_id' => self::PHOTO]), $this->newResponse());
 
 		static::assertSame($metadata, $this->field($this->json($response)['new_media']['media_id'], 'metadata'));
+	}
+
+	/**
+	 * The URL and the credentials of the two can be changed on their own, so a playlist must know which one it means.
+	 */
+	public function testTheCloneOfAStreamHasItsOwnChecksumAndThumbnail(): void
+	{
+		$this->actingAs(2);
+		$this->storeStream();
+
+		$response = $this->controller->clone($this->request('POST', ['media_id' => self::PHOTO]), $this->newResponse());
+
+		$new      = $this->json($response)['new_media'];
+		$checksum = $this->field($new['media_id'], 'checksum');
+		static::assertIsString($checksum);
+		static::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $checksum);
+		static::assertSame($checksum, $new['checksum']);
+		static::assertSame('svg', $this->field($new['media_id'], 'thumb_extension'));
+		static::assertSame([$checksum . '.svg'], $this->workspace->listing('thumbs'));
+	}
+
+	public function testTheCloneOfAFileSharesTheFile(): void
+	{
+		$this->actingAs(2);
+
+		$response = $this->controller->clone($this->request('POST', ['media_id' => self::PHOTO]), $this->newResponse());
+
+		static::assertSame($this->field(self::PHOTO, 'checksum'), $this->field($this->json($response)['new_media']['media_id'], 'checksum'));
+		static::assertSame([], $this->workspace->listing('thumbs'));
 	}
 }
