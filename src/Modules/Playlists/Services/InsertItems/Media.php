@@ -29,6 +29,8 @@ use App\Framework\Exceptions\TranslatableModuleException;
 use App\Framework\Exceptions\UserException;
 use App\Modules\Auth\UserSession;
 use App\Modules\Mediapool\Services\MediaService;
+use App\Modules\Mediapool\Services\StreamService;
+use App\Modules\Playlists\Helper\ItemDatasource;
 use App\Modules\Playlists\Helper\ItemType;
 use App\Modules\Playlists\Repositories\ItemsRepository;
 use App\Modules\Playlists\Services\PlaylistMetricsCalculator;
@@ -90,7 +92,7 @@ class Media extends AbstractInsertItem
 
 			$saveItem = [
 				'playlist_id'   => $playlistId,
-				'datasource'    => 'file',
+				'datasource'    => ($media['mimetype'] === StreamService::MIMETYPE ? ItemDatasource::STREAM : ItemDatasource::FILE)->value,
 				'UID'           => $this->userSession->getUID(),
 				'item_duration' => $itemDuration,
 				'item_filesize' => $media['metadata']['size'],

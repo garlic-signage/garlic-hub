@@ -121,6 +121,17 @@ class ItemPreviewResolverTest extends TestCase
 	 * @throws CoreException
 	 */
 	#[Group('units')]
+	public function testAStreamShowsItsThumbnail(): void
+	{
+		$preview = $this->resolver->resolve($this->mediaItem('video/x-stream', 'stream', ['datasource' => 'stream']));
+
+		static::assertSame(['type' => ItemPreviewResolver::TYPE_IMAGE, 'url' => '/thumbnail.jpg'], $preview);
+	}
+
+	/**
+	 * @throws CoreException
+	 */
+	#[Group('units')]
 	public function testAMediaWithoutFileShowsItsThumbnail(): void
 	{
 		$preview = $this->resolver->resolve($this->mediaItem('image/png', ''));

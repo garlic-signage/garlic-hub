@@ -122,6 +122,29 @@ class InsertItemsTest extends ContainerTestCase
 	}
 
 	/**
+	 * A stream never ends, so it gets the default duration like an image. The export finds it by its datasource.
+	 */
+	public function testAStreamGetsTheDefaultDurationAndItsOwnDatasource(): void
+	{
+		$this->actingAs(2);
+		$this->connection->executeStatement("UPDATE mediapool_files SET mimetype = 'video/x-stream', metadata = '{\"size\":0,\"duration\":0}' WHERE checksum = 'checksum-video'");
+
+		$result = $this->inserter('mediapool')->insert(1, 'media-id-0000003', 2);
+
+		$item = $this->item((int) $result['item']['item_id']);
+		static::assertSame(['stream', 15, 0], [$item['datasource'], (int) $item['item_duration'], (int) $item['item_filesize']]);
+	}
+
+	public function testAVideoIsAFile(): void
+	{
+		$this->actingAs(2);
+
+		$result = $this->inserter('mediapool')->insert(1, 'media-id-0000003', 2);
+
+		static::assertSame('file', $this->item((int) $result['item']['item_id'])['datasource']);
+	}
+
+	/**
 	 * Only a widget gets the values of its config, another media with a config does not.
 	 */
 	public function testAMediaWhichIsNoWidgetHasNoValues(): void

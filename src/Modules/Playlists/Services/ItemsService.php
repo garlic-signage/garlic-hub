@@ -91,7 +91,7 @@ class ItemsService extends AbstractBaseService
 					throw new NotFoundException('playlists', 'item_not_found', ['item_id' => $itemId]);
 
 				$item['config_data'] = $media['config_data'];
-				if (str_starts_with($item['mimetype'], 'video/'))
+				if (str_starts_with($item['mimetype'], 'video/') && $media['metadata']['duration'] > 0)
 					$item['default_duration'] = $media['metadata']['duration'];
 				else
 					$item['default_duration'] = $this->playlistMetricsCalculator->getDefaultDuration();

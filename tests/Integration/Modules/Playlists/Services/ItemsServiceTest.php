@@ -69,6 +69,18 @@ class ItemsServiceTest extends ContainerTestCase
 		static::assertSame(15, $this->itemsService->fetchItemById(1)['default_duration']);
 	}
 
+	/**
+	 * The composer offers this duration to reset the item.
+	 */
+	public function testAStreamGetsTheDefaultDuration(): void
+	{
+		$this->actingAs(2);
+		$this->connection->executeStatement("UPDATE mediapool_files SET mimetype = 'video/x-stream', metadata = '{\"size\":0,\"duration\":0}' WHERE checksum = 'checksum-video'");
+		$this->connection->executeStatement("UPDATE playlists_items SET mimetype = 'video/x-stream' WHERE item_id = 2");
+
+		static::assertSame(15, $this->itemsService->fetchItemById(2)['default_duration']);
+	}
+
 	public function testAMediaWhichIsNotInTheMediapoolAnymoreIsNotFound(): void
 	{
 		$this->actingAs(2);
