@@ -235,3 +235,82 @@ label:has(input:disabled)
 
 /* the switch for the tags after the upload, beside the close button */
 #uploaderDialog footer .tag-after-upload {margin-right: auto;}
+
+#streamTab {
+    input[type="text"] {
+        width: 100%;
+        margin: 0;
+    }
+
+    .helper {
+        visibility: hidden;
+        font-size: 0.8rem;
+        font-style: italic;
+    }
+
+    label:has(input:user-invalid),
+    label:has(input:user-invalid) * {
+        color: var(--gh-danger-fg);
+        border-color: var(--gh-danger-fg);
+    }
+
+    label input:user-invalid {
+        background-color: var(--gh-danger-bg);
+    }
+
+    label input:user-invalid:focus-visible {
+        outline: 2px solid var(--gh-danger-fg);
+        outline-offset: 2px;
+    }
+
+    label:has(input:user-invalid) .helper {
+        visibility: visible;
+    }
+
+    label:has(#streamUseAuth) {
+        flex-direction: row;
+    }
+
+    label:has(input[type="checkbox"]:checked) {
+        margin: 0;
+    }
+
+    #streamAuthFieldset legend {
+        width: fit-content;
+        position: absolute;
+        top: -1rem;
+        left: 0.5rem;
+        background-color: var(--gh-surface-color);
+        padding: 0 0.5em;
+    }
+
+    #streamAuthFieldset {
+        opacity: 1;
+        position: relative;
+        margin-top: 0.75em;
+        border: 1px solid var(--gh-border-color);
+        padding: 0;
+        transition: opacity 0.3s ease-in-out;
+    }
+
+    #streamAuthFieldset div.transition-wrapper {
+        display: grid;
+        grid-template-rows: 1fr;
+        transition: grid-template-rows 0.3s ease-in-out;
+    }
+
+    #streamAuthFieldset div.transition-content {
+        padding: 1em;
+        overflow: hidden;
+    }
+
+    #streamAuthFieldset:disabled div.transition-wrapper {
+        grid-template-rows: 0fr;
+    }
+
+    #streamAuthFieldset:disabled {
+        opacity: 0;
+    }
+
+    
+}

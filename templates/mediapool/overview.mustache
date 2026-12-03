@@ -73,6 +73,7 @@
 				<nav class="tab-header">
 					<button class="tab-button active" data-tab="dragDropTab">{{LANG_UPLOAD_LOCAL_FILES}}</button>
 					<button class="tab-button" data-tab="linkTab">{{LANG_UPLOAD_EXTERNAL_FILES}}</button>
+					<button class="tab-button" data-tab="streamTab">{{LANG_UPLOAD_STREAM_URL}}</button>
 					<button class="tab-button" data-tab="webcamTab">{{LANG_UPLOAD_CAMERA}}</button>
 					<button class="tab-button" data-tab="screencastTab">{{LANG_UPLOAD_SCREENCAST}}</button>
 					<button class="tab-button" data-tab="stockPlatformsTab">{{LANG_UPLOAD_STOCK_LIBRARIES}}</button>
@@ -97,6 +98,40 @@
 						<input type="url" placeholder="https://example.com/media.jpg" id="externalLinkField">
 					</label>
 					<button id="startExternalFileUpload" class="upload-button primary">{{LANG_START_UPLOAD}}</button>
+				</section>
+
+				<section class="tab-content" id="streamTab">
+					<h3>{{LANG_UPLOAD_STREAM_URL}}</h3>
+					<form id="streamForm">
+					<label>{{LANG_UPLOAD_STREAM_NAME}}
+						<input type="text" placeholder="My Stream" id="streamNameField" name="stream_name" required>
+						<span class="helper">{{LANG_UPLOAD_STREAM_NAME_HELPER}}</span>
+					</label>
+					<label>{{LANG_UPLOAD_STREAM_ENTER_STREAM_URL}}
+						<input type="url" placeholder="rtsp://example.com:554/stream" id="streamUrlField" name="stream_url" required pattern="{{UPLOAD_STREAM_URL_PATTERN}}">
+						<span class="helper">{{LANG_UPLOAD_STREAM_URL_HELPER}}</span>
+					</label>
+					<label for="streamUseAuth">
+						<input id="streamUseAuth" type="checkbox" name="stream_use_auth">
+						{{LANG_UPLOAD_STREAM_USE_AUTH}}
+					</label>
+
+					<fieldset id="streamAuthFieldset">
+						<legend>{{LANG_UPLOAD_STREAM_AUTHENTICATION_LABEL}}</legend>
+						<div class="transition-wrapper">
+						<div class="transition-content">
+						<label>{{LANG_UPLOAD_STREAM_USERNAME}}
+							<input type="text" id="streamUsername" name="stream_auth_username" required>
+						</label>
+						<label>{{LANG_UPLOAD_STREAM_PASSWORD}}
+							<input type="password" id="streamPassword" name="stream_auth_password" required>
+						</label>
+						</div>
+						</div>
+					</fieldset>
+
+					</form>
+					<button id="startStreamUpload" class="upload-button">{{LANG_START_UPLOAD}}</button>
 				</section>
 
 				<section class="tab-content" id="webcamTab">

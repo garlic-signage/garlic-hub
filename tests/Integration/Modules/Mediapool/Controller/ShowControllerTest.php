@@ -304,6 +304,15 @@ class ShowControllerTest extends ControllerTestCase
 			'LANG_CONFIGURATION' => ['configuration', 'main'],
 			'LANG_IMAGES_SEARCH' => ['images_search', 'mediapool'],
 			'LANG_VIDEOS_SEARCH' => ['videos_search', 'mediapool'],
+			'LANG_UPLOAD_STREAM_URL' => ['upload_stream_url', 'mediapool'],
+			'LANG_UPLOAD_STREAM_NAME' => ['upload_stream_name', 'mediapool'],
+			'LANG_UPLOAD_STREAM_ENTER_STREAM_URL' => ['upload_stream_enter_stream_url', 'mediapool'],
+			'LANG_UPLOAD_STREAM_USE_AUTH' => ['upload_stream_use_auth', 'mediapool'],
+			'LANG_UPLOAD_STREAM_USERNAME' => ['upload_stream_username', 'mediapool'],
+			'LANG_UPLOAD_STREAM_PASSWORD' => ['upload_stream_password', 'mediapool'],
+			'LANG_UPLOAD_STREAM_URL_HELPER' => ['upload_stream_url_helper', 'mediapool'],
+			'LANG_UPLOAD_STREAM_NAME_HELPER' => ['upload_stream_name_helper', 'mediapool'],
+			'LANG_UPLOAD_STREAM_AUTHENTICATION_LABEL' => ['upload_stream_authentication_label', 'mediapool'],
 		] as $key => [$text, $module])
 			$expected[$key] = $translator->translate($text, $module);
 

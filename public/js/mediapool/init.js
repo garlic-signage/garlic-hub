@@ -46,6 +46,9 @@ import { LocalFilesUploader } from "./uploads/Local/LocalFilesUploader.js";
 import { ExternalFileUploader } from "./uploads/External/ExternalFileUploader.js";
 import { ExternalFileElements } from "./uploads/External/ExternalFileElements.js";
 
+import { StreamElements } from "./uploads/Stream/StreamElements.js";
+import { StreamUploader } from "./uploads/Stream/StreamUploader.js";
+
 import { SpicyCam } from "../external/spicy-camcast.min.js";
 import { WebcamElements } from "./uploads/Webcam/WebcamElements.js";
 import { WebcamUploader } from "./uploads/Webcam/WebcamUploader.js";
@@ -159,6 +162,14 @@ document.addEventListener("DOMContentLoaded", function()
         uploaderDialog,
         fetchClient
     );
+
+	// Section for stream URL uploads
+	new StreamUploader(
+		new StreamElements(),
+		directoryView,
+		uploaderDialog,
+		fetchClient
+	);
 
 	// Section for uploads from camera / webcam
     const webcamElements = new WebcamElements();
