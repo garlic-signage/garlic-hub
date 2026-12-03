@@ -34,6 +34,7 @@ use App\Framework\Services\AbstractBaseService;
 use App\Modules\Mediapool\Services\MediaService;
 use App\Modules\Playlists\Helper\Compose\ItemPreviewResolver;
 use App\Modules\Playlists\Helper\Compose\ItemThumbnailResolver;
+use App\Modules\Playlists\Helper\ItemDatasource;
 use App\Modules\Playlists\Helper\ItemType;
 use App\Modules\Playlists\Repositories\ItemsRepository;
 use Doctrine\DBAL\Exception;
@@ -227,6 +228,10 @@ class ItemsService extends AbstractBaseService
 		$item = $this->findItem($itemId);
 
 		$playlist = $this->playlistsService->loadPureById($item['playlist_id']); // will check for rights
+		// the player would never come to the next item
+		if ($wantedDuration === 0 && $item['datasource'] === ItemDatasource::STREAM->value)
+			throw new TranslatableModuleException('playlists', 'stream_needs_duration');
+
 		// if an item is a playlist, we need to get this limit first
 		if ($item['item_type'] === ItemType::PLAYLIST->value)
 		{
