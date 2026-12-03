@@ -42,6 +42,7 @@ most of the accepted risks below follow from it.
 | Playlists and schedules | Content composition and timing |
 | Player inventory | The set of devices registered to an account |
 | SMIL index | The generated playlist served to a player |
+| Third-party stream credentials | Username and password of streams in the mediapool, e.g. of IP cameras |
 
 Uploaded media, rendered template items and generated SMIL indexes are stored
 below `var/`, outside the web server's document root. They are never reachable
@@ -135,6 +136,10 @@ The controls in the application:
   request is pinned to the checked IP and every redirect is checked again
   (`SsrfValidator`, `UploadService`). The search of the stock platforms follows
   no redirects.
+- **Stream credentials** are stored encrypted. The mediapool never sends them to
+  the browser, only whether there are any. With a new URL they must be entered
+  again, so an editor cannot send the stored ones to a server of his own
+  (`StreamService`). The player needs them in plain text, see section 5.
 - **Audit log** (optional, off by default): failed logins, granted and revoked
   roles, shares, settings, created, changed and deleted users, password changes
   and resets, deleted units and restored versions. Only the module admin of
@@ -172,8 +177,20 @@ disclosure is equivalent to credential disclosure.
 retrieve that player's playlist. Operators must treat player UUIDs, and the
 configured content URL, as credentials.
 
+**Stream credentials.** A player connects to a stream itself, so the exported SMIL
+contains the URL with username and password in plain text. They have the
+protection of the SMIL index, not more.
+
+**Known limitation.** Two groups of users of the hub can read these credentials:
+
+- who may see a player, because its preview in the hub (`/smil-preview`) sends
+  the same SMIL to the browser
+- who may read the stream in the mediapool, because he can put it into a playlist
+  of his own and assign that to a player of his own
+
 **Operator requirement.** Deploy over HTTPS. Over plaintext HTTP the UUID is
-observable in transit, which defeats the mechanism entirely.
+observable in transit, which defeats the mechanism entirely. Give streams an
+account of their own which may only watch, never the admin account of a camera.
 
 ---
 
