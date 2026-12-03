@@ -60,6 +60,8 @@ main
 
 #editMediaDialog {width:40%; }
     #editMediaDialog textarea {height:200px;}
+    #editMediaDialog label:has(#editStreamUseAuth) {flex-direction: row;}
+    #editMediaDialog .helper {margin: 0 0 0.5rem 0; font-size: 0.8rem; font-style: italic;}
 
 /* tagging of a folder: the progress */
 #folderTaggingDialog {min-width: 20em;}

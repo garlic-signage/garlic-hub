@@ -21,7 +21,7 @@ import {assertEquals}    from "@std/assert";
 import {createDom}       from "@support/dom.js";
 import {MediaEditDialog} from "@js/mediapool/media/MediaEditDialog.js";
 
-// the dialog of templates/mediapool/overview.mustache and two media of the list
+// the dialog of templates/mediapool/overview.mustache, two media and a stream of the list
 const PAGE = `
 	<dialog id="editMediaDialog">
 		<button id="closeEditMediaDialog"></button>
@@ -29,6 +29,14 @@ const PAGE = `
 			<input type="text" id="editFilename">
 			<textarea id="editDescription"></textarea>
 			<input type="text" id="editTags">
+			<fieldset id="editStreamFieldset" hidden>
+				<input type="url" id="editStreamUrl">
+				<input type="checkbox" id="editStreamUseAuth">
+				<fieldset id="editStreamAuthFieldset">
+					<input type="text" id="editStreamUsername">
+					<input type="password" id="editStreamPassword">
+				</fieldset>
+			</fieldset>
 			<button id="submitEditMedia" type="submit"></button>
 		</form>
 	</dialog>
@@ -39,15 +47,21 @@ const PAGE = `
 	<article class="media-item" data-media-id="def">
 		<img data-title="Canteen">
 		<span class="media-filename">Canteen</span>
+	</article>
+	<article class="media-item" data-media-id="cam">
+		<img data-title="Camera" data-stream-url="rtsp://cam.example.com/1" data-stream-use-auth="true">
+		<span class="media-filename">Camera</span>
 	</article>`;
 
 class FakeMediaService
 {
-	edits = [];
-	error = null;
+	edits   = [];
+	streams = [];
+	error   = null;
 
-	editMedia(mediaId, filename, description, tags)
+	editMedia(mediaId, filename, description, tags, stream = null)
 	{
+		this.streams.push(stream);
 		this.edits.push([mediaId, filename, description, tags]);
 		return this.error === null ? Promise.resolve({success: true}) : Promise.reject(this.error);
 	}
@@ -211,4 +225,100 @@ Deno.test('the close button cancels', () =>
 
 	assertEquals(page.dialog.hasAttribute('open'), false);
 	assertEquals(page.dialog.returnValue, 'cancel');
+});
+
+function stream(page)
+{
+	const element = (id) => page.document.getElementById(id);
+	return {
+		fieldset:     element('editStreamFieldset'),
+		url:          element('editStreamUrl'),
+		useAuth:      element('editStreamUseAuth'),
+		authFieldset: element('editStreamAuthFieldset'),
+		username:     element('editStreamUsername'),
+		password:     element('editStreamPassword')
+	};
+}
+
+Deno.test('a stream starts with its URL and its authentication, the credentials are unknown', () =>
+{
+	using page = createEditDialog();
+	const {fieldset, url, useAuth, authFieldset, username, password} = stream(page);
+
+	page.editDialog.show(page.medium('cam'));
+
+	assertEquals([fieldset.hidden, authFieldset.disabled], [false, false]);
+	assertEquals([url.value, useAuth.checked], ['rtsp://cam.example.com/1', true]);
+	assertEquals([username.value, password.value], ['', '']);
+
+	page.medium('cam').querySelector('img').setAttribute('data-stream-use-auth', 'false');
+	page.editDialog.show(page.medium('cam'));
+
+	assertEquals([useAuth.checked, authFieldset.disabled], [false, true]);
+});
+
+Deno.test('only streams show the fields of a stream, also after a stream was shown', async () =>
+{
+	using page = createEditDialog();
+
+	page.editDialog.show(page.medium('cam'));
+	page.editDialog.show(page.medium('abc'));
+	assertEquals(stream(page).fieldset.hidden, true);
+
+	await save(page);
+	assertEquals(page.mediaService.streams, [null]);
+});
+
+Deno.test('the credentials can be entered with authentication only', () =>
+{
+	using page = createEditDialog();
+	const {useAuth, authFieldset} = stream(page);
+	page.editDialog.show(page.medium('cam'));
+
+	for (const isChecked of [false, true])
+	{
+		useAuth.checked = isChecked;
+		useAuth.dispatchEvent(new Event('change'));
+		assertEquals(authFieldset.disabled, !isChecked);
+	}
+});
+
+Deno.test('a changed stream is sent and the next edit starts with it', async () =>
+{
+	using page = createEditDialog();
+	const {url, username, password} = stream(page);
+	page.editDialog.show(page.medium('cam'));
+	url.value      = 'rtsp://cam.example.com/2';
+	username.value = 'admin';
+	password.value = 'secret';
+
+	await save(page);
+
+	assertEquals(page.mediaService.streams, [{
+		stream_url: 'rtsp://cam.example.com/2', stream_use_auth: '1', stream_auth_username: 'admin', stream_auth_password: 'secret'
+	}]);
+
+	page.editDialog.show(page.medium('cam'));
+	assertEquals(url.value, 'rtsp://cam.example.com/2');
+	// the credentials of the last edit do not stay in the page
+	assertEquals([username.value, password.value], ['', '']);
+});
+
+Deno.test('a stream without authentication is sent without credentials', async () =>
+{
+	using page = createEditDialog();
+	const {useAuth, username, password} = stream(page);
+	page.editDialog.show(page.medium('cam'));
+	username.value  = 'admin';
+	password.value  = 'secret';
+	useAuth.checked = false;
+
+	await save(page);
+
+	assertEquals(page.mediaService.streams, [{
+		stream_url: 'rtsp://cam.example.com/1', stream_use_auth: '', stream_auth_username: '', stream_auth_password: ''
+	}]);
+
+	page.editDialog.show(page.medium('cam'));
+	assertEquals(useAuth.checked, false);
 });

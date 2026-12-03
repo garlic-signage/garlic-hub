@@ -189,6 +189,11 @@ export class Media
 		// the edit dialog starts with them
 		img.setAttribute("data-description", this.#description ?? "");
 		img.setAttribute("data-tags", (this.#mediaData.tags ?? []).join(", "));
+		if (this.#mimetype === "video/x-stream")
+		{
+			img.setAttribute("data-stream-url", this.#mediaData.metadata.stream_url);
+			img.setAttribute("data-stream-use-auth", String(this.#mediaData.metadata.stream_use_auth));
+		}
 	}
 
 	#hasDetailedView(mimetype)

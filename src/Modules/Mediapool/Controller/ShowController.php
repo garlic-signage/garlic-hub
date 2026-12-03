@@ -194,6 +194,7 @@ class ShowController
 					'LANG_UPLOAD_STREAM_URL_HELPER' => $this->translator->translate('upload_stream_url_helper', 'mediapool'),
 					'LANG_UPLOAD_STREAM_NAME_HELPER' => $this->translator->translate('upload_stream_name_helper', 'mediapool'),
 					'LANG_UPLOAD_STREAM_AUTHENTICATION_LABEL' => $this->translator->translate('upload_stream_authentication_label', 'mediapool'),
+					'LANG_UPLOAD_STREAM_CREDENTIALS_HINT' => $this->translator->translate('upload_stream_credentials_hint', 'mediapool'),
 					'UPLOAD_STREAM_URL_PATTERN' => preg_replace('/(^\/|\/$)/', '', StreamProtocol::getStreamUrlPatterns()),
 				]
 			]

@@ -296,6 +296,26 @@
 						<label for="editTags">{{LANG_TAGS}}:
 							<input type="text" id="editTags" name="editTags" placeholder="{{LANG_TAGS_HINT}}">
 						</label>
+						<fieldset id="editStreamFieldset" hidden>
+							<legend>{{LANG_UPLOAD_STREAM_URL}}</legend>
+							<label for="editStreamUrl">{{LANG_UPLOAD_STREAM_ENTER_STREAM_URL}}:
+								<input type="url" id="editStreamUrl" name="editStreamUrl">
+							</label>
+							<label for="editStreamUseAuth">
+								<input type="checkbox" id="editStreamUseAuth" name="editStreamUseAuth">
+								{{LANG_UPLOAD_STREAM_USE_AUTH}}
+							</label>
+							<fieldset id="editStreamAuthFieldset">
+								<legend>{{LANG_UPLOAD_STREAM_AUTHENTICATION_LABEL}}</legend>
+								<p class="helper">{{LANG_UPLOAD_STREAM_CREDENTIALS_HINT}}</p>
+								<label for="editStreamUsername">{{LANG_UPLOAD_STREAM_USERNAME}}:
+									<input type="text" id="editStreamUsername" name="editStreamUsername" autocomplete="off">
+								</label>
+								<label for="editStreamPassword">{{LANG_UPLOAD_STREAM_PASSWORD}}:
+									<input type="password" id="editStreamPassword" name="editStreamPassword" autocomplete="new-password">
+								</label>
+							</fieldset>
+						</fieldset>
 						<footer>
 							<button id="submitEditMedia" type="submit" class="primary">{{LANG_SAVE}}</button>
 							<button value="cancel" formnovalidate autofocus>{{LANG_CANCEL}}</button>

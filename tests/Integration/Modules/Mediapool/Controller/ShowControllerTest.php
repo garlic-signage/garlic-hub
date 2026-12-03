@@ -313,6 +313,7 @@ class ShowControllerTest extends ControllerTestCase
 			'LANG_UPLOAD_STREAM_URL_HELPER' => ['upload_stream_url_helper', 'mediapool'],
 			'LANG_UPLOAD_STREAM_NAME_HELPER' => ['upload_stream_name_helper', 'mediapool'],
 			'LANG_UPLOAD_STREAM_AUTHENTICATION_LABEL' => ['upload_stream_authentication_label', 'mediapool'],
+			'LANG_UPLOAD_STREAM_CREDENTIALS_HINT' => ['upload_stream_credentials_hint', 'mediapool'],
 		] as $key => [$text, $module])
 			$expected[$key] = $translator->translate($text, $module);
 

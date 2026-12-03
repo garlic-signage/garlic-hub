@@ -130,6 +130,21 @@ Deno.test('the article carries the data the consumers need', () =>
 	assertEquals(img.getAttribute('data-tags'), 'lobby, hall');
 });
 
+Deno.test('only a stream carries its URL and whether it has credentials for the edit dialog', () =>
+{
+	for (const useAuth of [true, false])
+	{
+		using page = createMedia({mimetype: 'video/x-stream', metadata: {size: 0, stream_url: 'rtsp://cam.example.com/1', stream_use_auth: useAuth}});
+		const img  = page.media.renderForDisplayInMediaPool().querySelector('img');
+
+		assertEquals(img.getAttribute('data-stream-url'), 'rtsp://cam.example.com/1');
+		assertEquals(img.getAttribute('data-stream-use-auth'), String(useAuth));
+	}
+
+	using page = createMedia();
+	assertEquals(page.media.renderForDisplayInMediaPool().querySelector('img').hasAttribute('data-stream-url'), false);
+});
+
 Deno.test('without description and tags the edit dialog starts empty', () =>
 {
 	using page = createMedia({media_description: null, tags: undefined});
