@@ -27,10 +27,12 @@ use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Exceptions\ModuleException;
 use App\Framework\Exceptions\TranslatableModuleException;
 use App\Framework\Media\MimeTypeService;
+use App\Framework\Security\Crypt;
 use App\Modules\Mediapool\Repositories\FilesRepository;
 use App\Modules\Mediapool\Utils\AbstractMediaHandler;
 use App\Modules\Mediapool\Utils\MediaHandlerFactory;
 use App\Modules\Mediapool\Utils\SsrfValidator;
+use Defuse\Crypto\Crypto;
 use Doctrine\DBAL\Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
@@ -59,7 +61,8 @@ readonly class UploadService
 		private Client              $client,
 		private FilesRepository     $mediaRepository,
 		private MimeTypeService     $mimeTypeDetector,
-		private SsrfValidator       $ssrfValidator)
+		private SsrfValidator       $ssrfValidator,
+		private Crypt			          $crypt)
 	{
 	}
 
@@ -166,6 +169,55 @@ readonly class UploadService
 		}
 
 		return $this->insertDataset($mediaHandler, $uploadPath, $nodeId, $UID, $extMetadata);
+	}
+
+	/**
+	 * Add a stream to the media pool.
+	 *
+	 * @param array{username: string, password: string}|null $streamCredentials
+	 * @return array<string,bool|string>
+	 * @throws CoreException
+	 * @throws ModuleException
+	 * @throws Exception
+	 */
+	public function uploadStream(int $nodeId, int $UID, string $streamName, string $streamUrl, ?array $streamCredentials = null): array
+	{
+		$this->checkNodeUploadable($nodeId);
+		$checksum = $this->crypt->generateRandomString(32);
+		
+		$metadata = [
+			'size'            => 0,
+			'dimensions'      => [],
+			'duration'        => 0,
+			'stream_url'      => $streamUrl
+			];
+
+		if ($streamCredentials !== null)
+		{
+			$metadata['stream_username'] =  Crypto::encrypt($streamCredentials['username'], $this->crypt->getEncryptionKey());
+			$metadata['stream_password'] = Crypto::encrypt($streamCredentials['password'], $this->crypt->getEncryptionKey());
+		}
+
+		$mediaHandler = $this->mediaHandlerFactory->createMediaHandler('video/x-stream');
+
+		$fileData = [
+			'media_id'  => Uuid::uuid4()->toString(),
+			'node_id'   => $nodeId,
+			'UID'       => $UID,
+			'checksum'  => $checksum,
+			'mimetype'  => 'video/x-stream',
+			'metadata'  => json_encode($metadata),
+			'filename'  => $streamName,
+			'extension' => 'stream',
+			'thumb_extension' => $mediaHandler->getThumbExtension(),
+			'config_data' => $mediaHandler->getConfigData(),
+			'media_description' => '',
+			'tags'              => ''
+		];
+
+		$this->mediaRepository->insert($fileData);
+
+		return ['success' => true, 'message' => $streamName . ' successful uploaded', 'media_id' => $fileData['media_id']];
 	}
 
 	/**

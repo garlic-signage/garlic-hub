@@ -22,8 +22,6 @@ declare(strict_types=1);
 
 namespace App\Framework\Media;
 
-use App\Framework\Exceptions\ModuleException;
-
 final class StreamProtocol
 {
   private const HOST_REGEX = '([^\/\s:@]+|\[[0-9a-fA-F:]+\])';
@@ -50,6 +48,9 @@ final class StreamProtocol
     return array_key_exists($protocol, self::PATTERNS);
   }
 
+  /**
+   * @throws \InvalidArgumentException if the URL is invalid or does not have a scheme
+   */
   public static function isValidStreamUrl(string $url): bool
   {
     if (self::isSupported($url) === false) {
@@ -105,7 +106,7 @@ final class StreamProtocol
   private static function parseProtocolPattern(string $protocol): string
   {
     if (!array_key_exists($protocol, self::PATTERNS)) {
-      throw new ModuleException("Unsupported protocol: $protocol");
+      throw new \InvalidArgumentException("Unsupported protocol: $protocol");
     }
 
     $raw_pattern = self::PATTERNS[$protocol];

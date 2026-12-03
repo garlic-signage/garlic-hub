@@ -33,6 +33,7 @@ use App\Framework\Media\Ffmpeg;
 use App\Framework\Media\MediaProperties;
 use App\Framework\Media\MediaUrlSigner;
 use App\Framework\Media\MimeTypeService;
+use App\Framework\Security\Crypt;
 use App\Modules\Auth\UserSession;
 use App\Modules\Mediapool\Controller\MediaController;
 use App\Modules\Mediapool\Controller\NodesController;
@@ -128,7 +129,8 @@ $dependencies[UploadService::class] = DI\factory(function (ContainerInterface $c
 		new Client(),
 		new FilesRepository($container->get('SqlConnection')),
 		$container->get(MimeTypeService::class),
-		$container->get(SsrfValidator::class)
+		$container->get(SsrfValidator::class),
+		$container->get(Crypt::class)
 	);
 });
 

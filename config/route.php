@@ -183,6 +183,7 @@ $app->group('/async', function (RouteCollectorProxy $group) use ($container)
 	$group->post('/mediapool/node/move', resolve([NodesController::class, 'move'], $container));
 	$group->post('/mediapool/uploadLocalFile', resolve([UploadController::class, 'uploadLocalFile'], $container));
 	$group->post('/mediapool/uploadFromUrl', resolve([UploadController::class, 'uploadFromUrl'], $container));
+	$group->post('/mediapool/uploadStreamUrl', resolve([UploadController::class, 'uploadStreamUrl'], $container));
 	$group->post('/mediapool/searchStockImages', resolve([UploadController::class, 'searchStockImages'], $container));
 	$group->post('/mediapool/generateImage', resolve([ImageGenerationController::class, 'generate'], $container));
 	$group->get('/mediapool/media/list/{node_id:\d+}',resolve( [MediaController::class, 'list'], $container));

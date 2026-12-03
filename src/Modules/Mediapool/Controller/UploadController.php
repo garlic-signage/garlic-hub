@@ -17,6 +17,7 @@
  You should have received a copy of the GNU Affero General Public License
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
+
 declare(strict_types=1);
 
 namespace App\Modules\Mediapool\Controller;
@@ -92,5 +93,14 @@ readonly class UploadController
 
 		// no body, or one which could not be read: nothing was sent
 		return is_array($input) ? $input : [];
+	}
+
+	public function uploadStreamUrl(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+	{
+		$answer = $this->orchestrator->setInput($this->parsedBody($request))->validateUploadStream($response);
+		if ($answer !== null)
+			return $answer;
+
+		return $this->orchestrator->uploadStream($response);
 	}
 }

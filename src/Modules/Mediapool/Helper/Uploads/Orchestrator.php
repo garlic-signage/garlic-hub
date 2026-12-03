@@ -26,6 +26,7 @@ use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Exceptions\UserException;
 use App\Modules\Auth\UserSession;
 use App\Framework\Controller\ReadsInput;
+use App\Framework\Media\StreamProtocol;
 use App\Modules\Mediapool\Services\UploadService;
 use Doctrine\DBAL\Exception;
 use GuzzleHttp\Exception\GuzzleException;
@@ -167,6 +168,69 @@ class Orchestrator
 			$this->userSession->getUID(),
 			$this->text('external_link'),
 			$this->decodeMetadata()
+		);
+
+		return $this->responseBuilder->uploadResult($response, $result);
+	}
+
+	/**
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function validateUploadStream(ResponseInterface $response): ?ResponseInterface
+	{
+		$answer = $this->validateNode($response);
+		if ($answer !== null)
+			return $answer;
+
+		if (trim($this->text('stream_name')) === '')
+			return $this->responseBuilder->missingStreamName($response);
+
+		$stream_url = trim($this->text('stream_url'));
+		if ($stream_url === '')
+			return $this->responseBuilder->missingStreamUrl($response);
+
+		try
+		{
+			if (StreamProtocol::isValidStreamUrl($stream_url) === false)
+				return $this->responseBuilder->invalidStreamUrl($response);
+		}
+		catch (\InvalidArgumentException)
+		{
+			return $this->responseBuilder->invalidStreamUrl($response);
+		}
+
+		if (
+			trim($this->text('stream_use_auth')) !== ''
+			&& trim($this->text('stream_auth_username')) === ''
+		)
+			return $this->responseBuilder->missingStreamAuthUsername($response);
+
+		if (
+			trim($this->text('stream_use_auth')) !== ''
+			&& trim($this->text('stream_auth_password')) === ''
+		)
+			return $this->responseBuilder->missingStreamAuthPassword($response);
+
+		return null;
+	}
+
+	public function uploadStream(ResponseInterface $response): ResponseInterface
+	{
+		$credentials = (trim($this->text('stream_use_auth')) !== ''
+			? [
+				'username' => trim($this->text('stream_auth_username')),
+				'password' => $this->text('stream_auth_password'),
+			]
+			: null
+		);
+
+		$result = $this->uploadService->uploadStream(
+			$this->nodeId,
+			$this->userSession->getUID(),
+			trim($this->text('stream_name')),
+			trim($this->text('stream_url')),
+			$credentials
 		);
 
 		return $this->responseBuilder->uploadResult($response, $result);

@@ -27,6 +27,7 @@ use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Exceptions\ModuleException;
 use App\Framework\Exceptions\TranslatableModuleException;
 use App\Framework\Media\MimeTypeService;
+use App\Framework\Security\Crypt;
 use App\Modules\Mediapool\Repositories\FilesRepository;
 use App\Modules\Mediapool\Services\NodesService;
 use App\Modules\Mediapool\Services\UploadService;
@@ -111,7 +112,8 @@ class UploadServiceTest extends TestCase
 			new Client(['handler' => $stack]),
 			$this->createStub(FilesRepository::class),
 			$this->createStub(MimeTypeService::class),
-			new SsrfValidator(static fn(string $host): string => self::DNS[$host] ?? $host)
+			new SsrfValidator(static fn(string $host): string => self::DNS[$host] ?? $host),
+			$this->createStub(Crypt::class)
 		);
 	}
 
@@ -470,7 +472,7 @@ class UploadServiceTest extends TestCase
 		$mimeTypes->method('detectFromFile')->willReturn('image/png');
 		$mimeTypes->method('determineExtensionByMimeType')->willReturn('png');
 
-		return new UploadService($factory, $nodes, new Client(), $repository, $mimeTypes, new SsrfValidator(static fn(string $host): string => $host));
+		return new UploadService($factory, $nodes, new Client(), $repository, $mimeTypes, new SsrfValidator(static fn(string $host): string => $host), $this->createStub(Crypt::class));
 	}
 
 	/**

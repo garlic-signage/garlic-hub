@@ -59,6 +59,31 @@ class ResponseBuilder extends BaseResponseBuilder
 		return $this->jsonResponseHandler->jsonError($response, 'No external link submitted.');
 	}
 
+	public function missingStreamName(ResponseInterface $response): ResponseInterface
+	{
+		return $this->jsonResponseHandler->jsonError($response, $this->translator->translate('upload_stream_name_missing', 'mediapool'));
+	}
+
+	public function missingStreamUrl(ResponseInterface $response): ResponseInterface
+	{
+		return $this->jsonResponseHandler->jsonError($response, $this->translator->translate('upload_stream_url_missing', 'mediapool'));
+	}
+
+	public function invalidStreamUrl(ResponseInterface $response): ResponseInterface
+	{
+		return $this->jsonResponseHandler->jsonError($response, $this->translator->translate('upload_stream_url_invalid', 'mediapool'));
+	}
+
+	public function missingStreamAuthUsername(ResponseInterface $response): ResponseInterface
+	{
+		return $this->jsonResponseHandler->jsonError($response, $this->translator->translate('upload_stream_auth_username_missing', 'mediapool'));
+	}
+	
+	public function missingStreamAuthPassword(ResponseInterface $response): ResponseInterface
+	{
+		return $this->jsonResponseHandler->jsonError($response, $this->translator->translate('upload_stream_auth_password_missing', 'mediapool'));
+	}
+	
 	/**
 	 * The UploadService returns ['success' => true, 'message' => ...] or throws.
 	 *

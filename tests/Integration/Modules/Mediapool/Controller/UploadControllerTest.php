@@ -25,6 +25,7 @@ use App\Framework\Controller\JsonResponseHandler;
 use App\Framework\Exceptions\TranslatableModuleException;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\Media\MimeTypeService;
+use App\Framework\Security\Crypt;
 use App\Modules\Auth\UserSession;
 use App\Modules\Mediapool\Controller\UploadController;
 use App\Modules\Mediapool\Helper\Uploads\Orchestrator;
@@ -91,7 +92,8 @@ class UploadControllerTest extends ControllerTestCase
 			new Client(['handler' => $stack]),
 			new FilesRepository($this->connection),
 			$this->container->get(MimeTypeService::class),
-			new SsrfValidator(static fn(string $host): string => ['media.example.com' => '93.184.216.34', 'intranet.example' => '10.0.0.5'][$host] ?? $host)
+			new SsrfValidator(static fn(string $host): string => ['media.example.com' => '93.184.216.34', 'intranet.example' => '10.0.0.5'][$host] ?? $host),
+			$this->container->get(Crypt::class)
 		);
 
 		return new UploadController(new Orchestrator(
@@ -474,5 +476,93 @@ class UploadControllerTest extends ControllerTestCase
 
 		$this->assertError($this->controller()->searchStockImages($request, $this->newResponse()), 'Host not allowed.');
 		$this->assertError($this->controller()->uploadFromUrl($request, $this->newResponse()), 'node is missing');
+	}
+
+	/**
+	 * @return array<string,array{array<string,mixed>,string}>
+	 */
+	public static function invalidStreams(): array
+	{
+		return [
+			'without a name'                    => [['stream_url' => 'rtsp://media.example.com/cam1'], 'Enter a stream name.'],
+			'without an URL'                    => [['stream_name' => 'Cam 1'], 'Enter a stream URL.'],
+			'an empty URL'                      => [['stream_name' => 'Cam 1', 'stream_url' => ''], 'Enter a stream URL.'],
+			'an HTTP address'                   => [['stream_name' => 'Cam 1', 'stream_url' => 'http://media.example.com/cam1'], 'The stream URL is not valid.'],
+			'a local file'                      => [['stream_name' => 'Cam 1', 'stream_url' => 'file:///etc/passwd'], 'The stream URL is not valid.'],
+			'credentials in the URL'            => [['stream_name' => 'Cam 1', 'stream_url' => 'rtsp://user:pass@media.example.com/cam1'], 'The stream URL is not valid.'],
+			'authentication without a username' => [['stream_name' => 'Cam 1', 'stream_url' => 'rtsp://media.example.com/cam1', 'stream_use_auth' => '1', 'stream_auth_password' => 'secret'], 'Enter a username for the stream.'],
+			'authentication without a password' => [['stream_name' => 'Cam 1', 'stream_url' => 'rtsp://media.example.com/cam1', 'stream_use_auth' => '1', 'stream_auth_username' => 'admin'], 'Enter a password for the stream.'],
+		];
+	}
+
+	/**
+	 * @param array<string,mixed> $body
+	 */
+	#[DataProvider('invalidStreams')]
+	public function testAnInvalidStreamIsRefusedBeforeAnyRequest(array $body, string $message): void
+	{
+		$this->actingAs(2);
+		$before = $this->mediaCount();
+
+		$response = $this->controller()->uploadStreamUrl($this->request('POST', ['node_id' => '8'] + $body), $this->newResponse());
+
+		$this->assertError($response, $message);
+		static::assertSame([], $this->sent);
+		static::assertSame($before, $this->mediaCount());
+	}
+
+	public function testAStreamNeedsADirectory(): void
+	{
+		$this->actingAs(2);
+
+		$response = $this->controller()->uploadStreamUrl($this->request('POST', ['stream_name' => 'Cam 1', 'stream_url' => 'rtsp://media.example.com/cam1']), $this->newResponse());
+
+		$this->assertError($response, 'node is missing');
+		static::assertSame([], $this->sent);
+	}
+
+	public function testAStreamWithoutAuthenticationIsAddedWithoutAnyRequest(): void
+	{
+		$this->actingAs(2);
+		$before = $this->mediaCount();
+
+		// the credentials are ignored when the checkbox is not ticked: the browser does not send them then
+		$response = $this->controller()->uploadStreamUrl($this->request('POST', ['node_id' => '8', 'stream_name' => 'Cam 1', 'stream_url' => 'rtsp://media.example.com:554/cam1', 'stream_auth_username' => 'admin', 'stream_auth_password' => 'secret']), $this->newResponse());
+
+		static::assertSame(200, $response->getStatusCode());
+		$answer = $this->json($response);
+		static::assertTrue($answer['success']);
+		static::assertSame($before + 1, $this->mediaCount());
+		static::assertSame('video/x-stream', $this->databaseValue('SELECT mimetype FROM mediapool_files WHERE media_id = ?', $answer['media_id']));
+		static::assertSame([], $this->sent);
+	}
+
+	public function testAStreamWithAuthenticationIsAddedWithoutAnyRequestAndThePasswordStaysHidden(): void
+	{
+		$this->actingAs(2);
+		$before = $this->mediaCount();
+
+		$response = $this->controller()->uploadStreamUrl($this->request('POST', ['node_id' => '8', 'stream_name' => 'Cam 1', 'stream_url' => 'rtsp://media.example.com:554/cam1', 'stream_use_auth' => '1', 'stream_auth_username' => 'admin', 'stream_auth_password' => 'secret']), $this->newResponse());
+
+		static::assertSame(200, $response->getStatusCode());
+		static::assertTrue($this->json($response)['success']);
+		static::assertSame($before + 1, $this->mediaCount());
+		static::assertSame([], $this->sent);
+		static::assertStringNotContainsString('secret', (string) $response->getBody());
+	}
+
+	public function testTheSameStreamAddedTwiceGetsTwoChecksums(): void
+	{
+		$this->actingAs(2);
+		$controller = $this->controller();
+		$body       = ['node_id' => '8', 'stream_name' => 'Cam 1', 'stream_url' => 'rtsp://media.example.com:554/cam1'];
+
+		$first  = $this->json($controller->uploadStreamUrl($this->request('POST', $body), $this->newResponse()));
+		$second = $this->json($controller->uploadStreamUrl($this->request('POST', $body), $this->newResponse()));
+
+		$checksumOfFirst  = $this->databaseValue('SELECT checksum FROM mediapool_files WHERE media_id = ?', $first['media_id']);
+		$checksumOfSecond = $this->databaseValue('SELECT checksum FROM mediapool_files WHERE media_id = ?', $second['media_id']);
+		static::assertSame(64, strlen((string) $checksumOfFirst));
+		static::assertNotSame($checksumOfFirst, $checksumOfSecond);
 	}
 }
