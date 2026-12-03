@@ -400,4 +400,57 @@ class MediaControllerTest extends ControllerTestCase
 			static::assertSame(8, (int) $this->field(self::PHOTO, 'node_id'));
 		}
 	}
+
+	/**
+	 * Makes the photo a stream with credentials.
+	 *
+	 * @return string the stored metadata
+	 */
+	private function storeStream(): string
+	{
+		$metadata = '{"size":0,"dimensions":[],"duration":0,"stream_url":"rtsp:\/\/cam.example.com\/1","stream_username":"encrypted-user","stream_password":"encrypted-pass"}';
+		$this->connection->executeStatement("UPDATE mediapool_files SET mimetype = 'video/x-stream', metadata = ? WHERE media_id = ?", [$metadata, self::PHOTO]);
+
+		return $metadata;
+	}
+
+	/**
+	 * @return array<string,array{string}>
+	 */
+	public static function answersWithMedia(): array
+	{
+		return ['list' => ['list'], 'search' => ['search'], 'information' => ['getInfo'], 'clone' => ['clone']];
+	}
+
+	#[DataProvider('answersWithMedia')]
+	public function testTheCredentialsOfAStreamAreNotSentToTheBrowser(string $action): void
+	{
+		$this->actingAs(2);
+		$this->storeStream();
+
+		$response = match ($action)
+		{
+			'list'    => $this->controller->list($this->request('GET'), $this->newResponse(), ['node_id' => '8']),
+			'search'  => $this->controller->search($this->request('GET', [], ['term' => 'urlaub']), $this->newResponse()),
+			'getInfo' => $this->controller->getInfo($this->request('GET'), $this->newResponse(), ['media_id' => self::PHOTO]),
+			default   => $this->controller->clone($this->request('POST', ['media_id' => self::PHOTO]), $this->newResponse())
+		};
+
+		$this->assertSuccess($response);
+		$answer = (string) $response->getBody();
+		// the stream itself is in the answer, only its credentials are not
+		static::assertStringContainsString('cam.example.com', $answer);
+		static::assertStringNotContainsString('encrypted-user', $answer);
+		static::assertStringNotContainsString('encrypted-pass', $answer);
+	}
+
+	public function testTheCloneOfAStreamKeepsTheCredentialsInTheDatabase(): void
+	{
+		$this->actingAs(2);
+		$metadata = $this->storeStream();
+
+		$response = $this->controller->clone($this->request('POST', ['media_id' => self::PHOTO]), $this->newResponse());
+
+		static::assertSame($metadata, $this->field($this->json($response)['new_media']['media_id'], 'metadata'));
+	}
 }

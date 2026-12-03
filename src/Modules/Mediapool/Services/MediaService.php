@@ -102,7 +102,7 @@ class MediaService
 
 		foreach ($result as &$media)
 		{
-			$media['metadata'] = json_decode($media['metadata'], true);
+			$media['metadata'] = self::decodeMetadata($media['metadata']);
 			$media['tags']     = self::decodeTags($media['tags']);
 			$media = $this->addFileLocations($media);
 		}
@@ -123,7 +123,7 @@ class MediaService
 		$media = $this->fetchMediaById($mediaId);
 		$this->checkPermission($this->nodesRepository->findNodeOwner($media['node_id']), 'read');
 
-		$media['metadata'] = json_decode($media['metadata'], true);
+		$media['metadata'] = self::decodeMetadata($media['metadata']);
 		$media['tags']     = self::decodeTags($media['tags']);
 
 		return $this->addFileLocations($media);
@@ -153,7 +153,7 @@ class MediaService
 
 		foreach ($result as &$media)
 		{
-			$media['metadata'] = json_decode((string) $media['metadata'], true);
+			$media['metadata'] = self::decodeMetadata($media['metadata']);
 			$media['tags']     = self::decodeTags(is_string($media['tags']) ? $media['tags'] : null);
 			// @infection-ignore-all a key of digits is a number in PHP: the cast is for the type
 			$media['path']     = '/ ' . implode(' / ', $paths[(string) $media['node_id']] ?? []);
@@ -335,6 +335,7 @@ class MediaService
 		$dataSet['UID']      = $this->userSession->getUID();
 
 		$dataSet['uuid']     = $this->mediaRepository->insert($dataSet);
+		$dataSet['metadata'] = self::decodeMetadata($dataSet['metadata']);
 		$dataSet['tags']     = self::decodeTags(is_string($dataSet['tags'] ?? null) ? $dataSet['tags'] : null);
 
 		return $this->addFileLocations($dataSet);
@@ -431,5 +432,17 @@ class MediaService
 			throw new AccessDeniedException('mediapool', 'directory_not_' . ($permission === 'read' ? 'readable' : 'editable'), [
 				'node_id' => (int) ($node['node_id'] ?? 0)
 			]);
+	}
+
+	/**
+	 * The credentials of a stream never leave the server.
+	 */
+	private static function decodeMetadata(?string $json): mixed
+	{
+		$metadata = json_decode((string) $json, true);
+		if (is_array($metadata))
+			unset($metadata['stream_username'], $metadata['stream_password']);
+
+		return $metadata;
 	}
 }
