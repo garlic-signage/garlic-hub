@@ -189,6 +189,7 @@ class PlayerDeliveryTest extends MediapoolTestCase
 			'a template with capitals'      => ['/delivery.php/tpl/5-' . str_repeat('A', 32) . '.jpg'],
 			'a template with parents in it' => ['/delivery.php/tpl/5-../../.env.jpg'],
 			'a mediapool name with a hyphen' => ["/delivery.php/5-$name.png"],
+			'a stream has no file'          => ["/delivery.php/$name.stream"],
 		];
 	}
 
