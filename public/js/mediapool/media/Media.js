@@ -193,6 +193,8 @@ export class Media
 
 	#hasDetailedView(mimetype)
 	{
+		if (mimetype === "video/x-stream")
+			return false;
 		const first = mimetype.split("/")[0]
 		if (first === "audio" || first === "video" || first === "image")
 			return true;

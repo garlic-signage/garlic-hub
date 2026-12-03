@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="24"
+   height="24"
+   viewBox="0 0 24 24"
+   fill="none"
+   version="1.1"
+   id="svg6"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1">
+    <linearGradient
+       id="gradient-cam-body"
+       x1="0.74999976"
+       y1="-0.43301255"
+       x2="0.24999997"
+       y2="0.43301255">
+      <stop
+         style="stop-color:#3c76e4;stop-opacity:1;"
+         offset="0"
+         id="gcb-stop-1" />
+      <stop
+         style="stop-color:#3462be;stop-opacity:1;"
+         offset="0.03807488"
+         id="gcb-stop-2" />
+      <stop
+         style="stop-color:#3058ab;stop-opacity:1;"
+         offset="0.06995134"
+         id="gcb-stop-3" />
+      <stop
+         style="stop-color:#2c4e98;stop-opacity:1;"
+         offset="0.09760956"
+         id="gcb-stop-4" />
+      <stop
+         style="stop-color:#1c274c;stop-opacity:1;"
+         offset="0.21619008"
+         id="gcb-stop-5" />
+    </linearGradient>
+    <linearGradient
+       xlink:href="#gradient-cam-body"
+       id="linearGradient47"
+       x1="0"
+       y1="24"
+       x2="24"
+       y2="0"
+       gradientTransform="scale(.9,1)"
+       spreadMethod="pad"
+
+       gradientUnits="userSpaceOnUse" />
+  </defs>
+  <path
+     opacity="0.5"
+     d="m 18.04,9.15 3.28,-3.24 c 0.93,-0.93 1.41,-1.4 1.79,-1.03 0.39,0.35 0.39,1.25 0.39,3.06 v 8.13 c 0,1.8 0,2.7 -0.39,3.06 -0.38,0.36 -0.85,-0.11 -1.79,-1.04 l -3.28,-3.24 z"
+     fill="#1c274c"
+     id="path6"
+     style="display:inline;opacity:1;fill:#8d93a5;fill-opacity:1;stroke:none;stroke-width:0.5;stroke-dasharray:none;stroke-opacity:1" />
+  <path
+     d="M 0.5,10.5 C 0.5,7.66 0.5,6.25 1.36,5.38 2.21,4.5 3.58,4.5 6.35,4.5 h 5.85 c 2.76,0 4.14,0 5,0.88 0.86,0.87 0.86,2.28 0.86,5.12 v 3 c 0,2.84 0,4.25 -0.86,5.12 -0.87,0.88 -2.24,0.88 -5,0.88 H 6.35 c -2.76,0 -4.14,0 -4.99,-0.89 C 0.5,17.75 0.5,16.34 0.5,13.5 Z"
+     fill="#1c274c"
+     id="path5"
+     style="display:inline;stroke:url(#linearGradient47);stroke-width:0.5;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;paint-order:normal" />
+  <g
+     id="g9"
+     style="display:inline"
+     transform="matrix(0.87834903,0,0,0.87834903,1.1377045,1.4644441)">
+    <path
+       opacity="0.5"
+       d="m 4.19,7.53 a 0.77,0.79 0 0 1 0,1.12 4.62,4.74 0 0 0 0,6.69 0.77132841,0.79136291 0 1 1 -1.09,1.12 6.15,6.31 0 0 1 0,-8.92 0.77,0.79 0 0 1 1.09,0 z"
+       id="path1"
+       style="fill:#ffffff;fill-opacity:1;stroke-width:1.03894" />
+    <path
+       opacity="0.5"
+       d="m 14.35,7.53 a 0.77,0.79 0 0 1 1.09,0 6.15,6.31 0 0 1 0,8.92 0.77132841,0.79136291 0 1 1 -1.09,-1.12 4.62,4.74 0 0 0 0,-6.69 0.77,0.79 0 0 1 0,-1.12 z"
+       fill="#1c274c"
+       id="path2"
+       style="fill:#ffffff;fill-opacity:1;stroke-width:1.03894" />
+    <path
+       opacity="0.5"
+       d="m 6.37,9.76 a 0.77,0.79 0 0 1 0,1.12 1.54,1.58 0 0 0 0,2.23 0.77132841,0.79136291 0 1 1 -1.09,1.12 3.08,3.16 0 0 1 0,-4.46 0.77,0.79 0 0 1 1.09,0 z"
+       id="path3"
+       fill="#1c274c"
+       style="fill:#ffffff;fill-opacity:1;stroke-width:1.03894" />
+    <path
+       opacity="0.5"
+       d="m 12.17,9.76 a 0.77,0.79 0 0 1 1.09,0 3.08,3.16 0 0 1 0,4.46 0.77132841,0.79136291 0 1 1 -1.09,-1.12 1.54,1.58 0 0 0 0,-2.23 0.77,0.79 0 0 1 0,-1.12 z"
+       fill="#1c274c"
+       id="path4"
+       style="fill:#ffffff;fill-opacity:1;stroke-width:1.03894" />
+    <ellipse
+       cx="9.2719021"
+       cy="11.989808"
+       fill="#1c274c"
+       id="circle4"
+       style="fill:#ffffff;fill-opacity:1;stroke-width:1.03894"
+       rx="1.2821118"
+       ry="1.3154508" />
+  </g>
+  <!-- broadcast waves -->
+  <!-- video camera, shifted to be centered under the waves -->
+</svg>

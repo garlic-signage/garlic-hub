@@ -188,9 +188,9 @@ Deno.test('only a widget opens the preview, a picture with one opens its origina
 	assertEquals(link.dataset.type, undefined);
 });
 
-Deno.test('other files and widgets without preview have no eye', () =>
+Deno.test('streams, other files and widgets without preview have no eye', () =>
 {
-	for (const mimetype of ['application/zip', 'application/widget', 'text/plain'])
+	for (const mimetype of ['video/x-stream', 'application/zip', 'application/widget', 'text/plain'])
 	{
 		using page = createMedia({mimetype: mimetype});
 		const link = page.media.renderForDisplayInMediaPool().querySelector('a');

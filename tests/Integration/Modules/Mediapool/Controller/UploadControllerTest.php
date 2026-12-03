@@ -565,4 +565,15 @@ class UploadControllerTest extends ControllerTestCase
 		static::assertSame(64, strlen((string) $checksumOfFirst));
 		static::assertNotSame($checksumOfFirst, $checksumOfSecond);
 	}
+
+	public function testAStreamGetsAThumbnailNamedLikeItsChecksum(): void
+	{
+		$this->actingAs(2);
+
+		$answer = $this->json($this->controller()->uploadStreamUrl($this->request('POST', ['node_id' => '8', 'stream_name' => 'Cam 1', 'stream_url' => 'rtsp://media.example.com:554/cam1']), $this->newResponse()));
+
+		$checksum = $this->databaseValue('SELECT checksum FROM mediapool_files WHERE media_id = ?', $answer['media_id']);
+		static::assertSame('svg', $this->databaseValue('SELECT thumb_extension FROM mediapool_files WHERE media_id = ?', $answer['media_id']));
+		static::assertSame([$checksum . '.svg'], $this->workspace->listing('thumbs'));
+	}
 }

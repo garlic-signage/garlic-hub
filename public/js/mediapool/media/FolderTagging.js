@@ -105,7 +105,7 @@ export class FolderTagging
 	 */
 	static isTaggable(mimetype)
 	{
-		if (mimetype === "image/svg+xml")
+		if (mimetype === "image/svg+xml" || mimetype === "video/x-stream")
 			return false;
 
 		return mimetype.startsWith("image/") || mimetype.startsWith("video/") || mimetype === "application/pdf";

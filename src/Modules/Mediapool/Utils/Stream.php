@@ -67,17 +67,11 @@ class Stream extends AbstractMediaHandler
 
 	public function createThumbnail(string $filePath): void
 	{
-	/*	
-	$vidcapPath = $this->ffmpeg->createVideoThumbnail('/'.$this->originalPath);
+		$fileInfo  = pathinfo($filePath);
+		$thumbPath = '/' . $this->thumbPath . '/' . $fileInfo['filename'] . '.svg';
+		$iconPath  = '/' . $this->iconsPath . '/stream.svg';
+		$this->thumbExtension = 'svg';
 
-		$fileInfo = pathinfo($filePath);
-		$thumbPath = '/'.$this->thumbPath.'/'.$fileInfo['filename'].'.jpg';
-		$this->filesystem->move($vidcapPath, $thumbPath);
-
-		$absolutePath = $this->getAbsolutePath($thumbPath);
-		$this->imagick->readImage($absolutePath);
-		$this->imagick->thumbnailImage($this->thumbWidth, $this->thumbHeight, true);
-		$this->imagick->writeImage($absolutePath);
-		*/
+		$this->filesystem->copy($iconPath, $thumbPath);
 	}
 }

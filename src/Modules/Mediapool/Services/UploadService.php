@@ -199,7 +199,8 @@ readonly class UploadService
 		}
 
 		$mediaHandler = $this->mediaHandlerFactory->createMediaHandler('video/x-stream');
-
+		$mediaHandler->createThumbnail($checksum);
+		
 		$fileData = [
 			'media_id'  => Uuid::uuid4()->toString(),
 			'node_id'   => $nodeId,
