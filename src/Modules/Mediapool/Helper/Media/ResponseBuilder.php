@@ -58,4 +58,15 @@ class ResponseBuilder extends BaseResponseBuilder
 	{
 		return $this->jsonResponseHandler->jsonError($response, 'media id or node is missing');
 	}
+
+	public function missingStreamUrl(ResponseInterface $response): ResponseInterface
+	{
+		return $this->jsonResponseHandler->jsonError($response, $this->translator->translate('upload_stream_url_missing', 'mediapool'));
+	}
+
+
+	public function invalidStreamUrl(ResponseInterface $response): ResponseInterface
+	{
+		return $this->jsonResponseHandler->jsonError($response, $this->translator->translate('upload_stream_url_invalid', 'mediapool'));
+	}
 }

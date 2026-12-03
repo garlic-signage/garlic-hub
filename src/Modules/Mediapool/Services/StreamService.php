@@ -22,8 +22,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Mediapool\Services;
 
+use App\Framework\Exceptions\TranslatableModuleException;
 use App\Framework\Security\Crypt;
 use App\Modules\Mediapool\Utils\MediaHandlerFactory;
+use Defuse\Crypto\Crypto;
 
 readonly class StreamService
 {
@@ -49,5 +51,31 @@ readonly class StreamService
 		$dataSet['thumb_extension'] = $mediaHandler->getThumbExtension();
 
 		return $dataSet;
+	}
+
+	/**
+	 * An empty credential keeps the stored one, but only as long as the URL stays the same.
+	 *
+	 * @param array{url: string, use_auth: bool, username: string, password: string} $stream
+	 */
+	public function editMetadata(string $json, array $stream): string
+	{
+		$metadata = json_decode($json, true);
+		if (!$stream['use_auth'] || $metadata['stream_url'] !== $stream['url'])
+			unset($metadata['stream_username'], $metadata['stream_password']);
+
+		$metadata['stream_url'] = $stream['url'];
+		if ($stream['use_auth'])
+		{
+			foreach (['username', 'password'] as $field)
+			{
+				if ($stream[$field] !== '')
+					$metadata['stream_' . $field] = Crypto::encrypt($stream[$field], $this->crypt->getEncryptionKey());
+				elseif (!isset($metadata['stream_' . $field]))
+					throw new TranslatableModuleException('mediapool', 'upload_stream_auth_' . $field . '_missing');
+			}
+		}
+
+		return json_encode($metadata, JSON_THROW_ON_ERROR);
 	}
 }

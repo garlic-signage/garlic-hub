@@ -220,13 +220,14 @@ class MediaService
 
 	/**
 	 * @param list<string>|null $tags null keeps the tags
+	 * @param array{url: string, use_auth: bool, username: string, password: string}|null $stream null keeps the stream
 	 * @throws AccessDeniedException
 	 * @throws CoreException
 	 * @throws Exception
 	 * @throws NotFoundException
 	 * @throws UserException
 	 */
-	public function updateMedia(string $mediaId, string $filename, string $description, ?array $tags = null): int
+	public function updateMedia(string $mediaId, string $filename, string $description, ?array $tags = null, ?array $stream = null): int
 	{
 		$media = $this->fetchMediaById($mediaId);
 		$this->checkPermission($this->nodesRepository->findNodeOwner($media['node_id']), 'edit');
@@ -234,6 +235,13 @@ class MediaService
 		$fields = ['filename' => $filename, 'media_description' => $description];
 		if ($tags !== null)
 			$fields['tags'] = self::encodeTags($tags);
+
+		if ($stream !== null && $media['mimetype'] === StreamService::MIMETYPE)
+		{
+			$fields['metadata'] = $this->streamService->editMetadata($media['metadata'], $stream);
+			if ($fields['metadata'] !== $media['metadata'])
+				$this->mediaRepository->touchPlaylistItems($media['checksum']);
+		}
 
 		return $this->mediaRepository->update($mediaId, $fields);
 	}
@@ -443,8 +451,11 @@ class MediaService
 	private static function decodeMetadata(?string $json): mixed
 	{
 		$metadata = json_decode((string) $json, true);
-		if (is_array($metadata))
+		if (is_array($metadata) && isset($metadata['stream_url']))
+		{
+			$metadata['stream_use_auth'] = isset($metadata['stream_password']);
 			unset($metadata['stream_username'], $metadata['stream_password']);
+		}
 
 		return $metadata;
 	}
