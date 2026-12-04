@@ -129,19 +129,34 @@ class SettingsFormBuilderTest extends TestCase
 	#[Group('units')]
 	public function testTheLinksOfTheTokensAreShownOnce(): void
 	{
-		$this->session->set('password_reset_token', 'abc123');
+		$this->session->set('password_reset_3_token', 'abc123');
 		$tokens = [
 			['token' => 'x', 'UID' => 3, 'purpose' => 'password_reset', 'expires_at' => '2026-12-01', 'used_at' => null],
 			['token' => 'y', 'UID' => 3, 'purpose' => 'autologin', 'expires_at' => '2026-12-01', 'used_at' => null],
 			['token' => 'z', 'UID' => 3, 'purpose' => 'initial_password', 'expires_at' => '2026-12-02', 'used_at' => null],
 		];
 
-		$form = $this->builder->buildForm(['tokens' => $tokens]);
+		$form = $this->builder->buildForm(['UID' => 3, 'tokens' => $tokens]);
 
 		static::assertSame(['password_reset', 'initial_password'], array_column($form['visible'], 'HTML_ELEMENT_ID'));
 		static::assertStringEndsWith('/force-password?token=abc123', HtmlFields::fromPrepared($form)['password_reset']['value']);
 		static::assertStringEndsWith('/force-password?token=', HtmlFields::fromPrepared($form)['initial_password']['value']);
-		static::assertFalse($this->session->exists('password_reset_token'));
+		static::assertFalse($this->session->exists('password_reset_3_token'));
+	}
+
+	/**
+	 * The admin creates user 4 and opens user 3 first, who has an open link too: the link of 4 must not appear there.
+	 */
+	#[Group('units')]
+	public function testTheLinkOfAnotherUserIsNotShown(): void
+	{
+		$this->session->set('initial_password_4_token', 'def456');
+		$tokens = [['token' => 'z', 'UID' => 3, 'purpose' => 'initial_password', 'expires_at' => '2026-12-02', 'used_at' => null]];
+
+		$form = $this->builder->buildForm(['UID' => 3, 'tokens' => $tokens]);
+
+		static::assertStringEndsWith('/force-password?token=', HtmlFields::fromPrepared($form)['initial_password']['value']);
+		static::assertSame('def456', $this->session->get('initial_password_4_token'));
 	}
 
 	#[Group('units')]

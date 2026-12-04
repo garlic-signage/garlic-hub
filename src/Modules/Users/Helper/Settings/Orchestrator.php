@@ -168,7 +168,7 @@ class Orchestrator
 		$saveData = $this->sanitizeStatus($this->formInputHandler->getParsed(), UserStatus::NOT_VERIFIED->value);
 		try
 		{
-			$this->usersAdminService->insertNewUser($saveData);
+			$UID = $this->usersAdminService->insertNewUser($saveData);
 		}
 		catch (TranslatableModuleException $e)
 		{
@@ -176,7 +176,7 @@ class Orchestrator
 		}
 
 		// Todo: Eliminate this workaround with a better process
-		$this->session->set(TokenPurposes::INITIAL_PASSWORD->value.'_token', bin2hex($this->usersAdminService->getToken()));
+		$this->session->set(SettingsFormBuilder::tokenSessionKey(TokenPurposes::INITIAL_PASSWORD->value, $UID), bin2hex($this->usersAdminService->getToken()));
 
 		return ['success' => true];
 	}
@@ -240,7 +240,7 @@ class Orchestrator
 		}
 
 		// Todo: Eliminate this workaround with a better process
-		$this->session->set(TokenPurposes::PASSWORD_RESET->value.'_token', bin2hex($token));
+		$this->session->set(SettingsFormBuilder::tokenSessionKey(TokenPurposes::PASSWORD_RESET->value, $UID), bin2hex($token));
 
 		return ['success' => true];
 	}

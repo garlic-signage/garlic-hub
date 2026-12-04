@@ -35,6 +35,15 @@ readonly class SettingsFormBuilder
 	{}
 
 	/**
+	 * The new link waits in the session of the admin until the form of this user is opened. The UID belongs to the
+	 * key: otherwise the form of another user with an open link would show it.
+	 */
+	public static function tokenSessionKey(string $purpose, int $UID): string
+	{
+		return $purpose . '_' . $UID . '_token';
+	}
+
+	/**
 	 * @param array<string,mixed> $user
 	 * @return array{hidden:list<array<string,string>>, visible: list<array<string,string>>}
 	 * @throws CoreException
@@ -64,18 +73,20 @@ readonly class SettingsFormBuilder
 			$form[Parameters::PARAMETER_USER_LOCALE] = $this->formElementsCreator->createUserLocaleField($user[Parameters::PARAMETER_USER_LOCALE] ?? 'en_US');
 
 		$tokens = $user['tokens'] ?? [];
+		$UID    = (int) ($user[Parameters::PARAMETER_USER_ID] ?? 0);
 		foreach ($tokens as $token)
 		{
 			if ($token['purpose'] === TokenPurposes::AUTOLOGIN->value)
 				continue;
 
 			$value = '';
-			if ($this->session->exists($token['purpose'].'_token'))
+			$key   = self::tokenSessionKey($token['purpose'], $UID);
+			if ($this->session->exists($key))
 			{
 				// Todo: This is just a workaround for now, we should another token process via JS
-				$value = $this->session->get($token['purpose'].'_token');
+				$value = $this->session->get($key);
 				$value = is_string($value) ? $value : '';
-				$this->session->delete($token['purpose'].'_token');
+				$this->session->delete($key);
 			}
 
 			$form['token_' . $token['purpose']] = $this->formElementsCreator->createClipboardTextField(

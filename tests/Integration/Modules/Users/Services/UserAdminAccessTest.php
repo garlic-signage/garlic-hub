@@ -60,7 +60,7 @@ class UserAdminAccessTest extends ContainerTestCase
 
 		static::assertSame($before, $this->passwordOf(1));
 		static::assertSame(0, $this->countTokens(1));
-		static::assertFalse($this->container->get(\App\Framework\Http\Session::class)->exists('password_reset_token'));
+		static::assertFalse($this->container->get(\App\Framework\Http\Session::class)->exists('password_reset_1_token'));
 	}
 
 	public function testUserMayNotChangeAnotherUser(): void
@@ -128,7 +128,7 @@ class UserAdminAccessTest extends ContainerTestCase
 
 		static::assertSame('', $this->passwordOf(3));
 		static::assertSame(1, $this->countTokens(3));
-		static::assertTrue($this->container->get(\App\Framework\Http\Session::class)->exists('password_reset_token'));
+		static::assertTrue($this->container->get(\App\Framework\Http\Session::class)->exists('password_reset_3_token'));
 	}
 
 	public function testAdminMayResetAPasswordOfAUserWithRememberMeLogins(): void

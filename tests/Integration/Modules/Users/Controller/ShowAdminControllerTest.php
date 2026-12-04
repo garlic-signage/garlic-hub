@@ -204,7 +204,7 @@ class ShowAdminControllerTest extends UsersControllerTestCase
 		static::assertSame(['carla@example.com', 2, 'de_DE'], [$user['email'], (int) $user['status'], $user['locale']]);
 		static::assertSame(1, $this->countTokens((int) $user['UID'], TokenPurposes::INITIAL_PASSWORD->value));
 		// the admin gets the token to pass it on
-		static::assertTrue($this->container->get(Session::class)->exists(TokenPurposes::INITIAL_PASSWORD->value . '_token'));
+		static::assertTrue($this->container->get(Session::class)->exists(TokenPurposes::INITIAL_PASSWORD->value . '_' . $user['UID'] . '_token'));
 	}
 
 	public function testANewUserWithoutUidFieldIsCreatedToo(): void
@@ -361,7 +361,7 @@ class ShowAdminControllerTest extends UsersControllerTestCase
 	{
 		$this->actingAs(1);
 		$this->assertRedirect($this->store(['UID' => '3', 'resetPassword' => '1', 'username' => 'bernd', 'email' => 'bernd@example.com']), '/users/edit/3');
-		$token = $this->container->get(Session::class)->get(TokenPurposes::PASSWORD_RESET->value . '_token');
+		$token = $this->container->get(Session::class)->get(TokenPurposes::PASSWORD_RESET->value . '_3_token');
 		static::assertIsString($token);
 
 		$first = $this->fields($this->page($this->edit('3')));
@@ -382,7 +382,7 @@ class ShowAdminControllerTest extends UsersControllerTestCase
 		static::assertSame(['User “bernd“ Password reset was successfully.'], $this->flash('success'));
 		static::assertSame('', $this->databaseValue('SELECT password FROM user_main WHERE UID = 3'));
 		static::assertSame(1, $this->countTokens(3, TokenPurposes::PASSWORD_RESET->value));
-		static::assertTrue($this->container->get(Session::class)->exists(TokenPurposes::PASSWORD_RESET->value . '_token'));
+		static::assertTrue($this->container->get(Session::class)->exists(TokenPurposes::PASSWORD_RESET->value . '_3_token'));
 	}
 
 	public function testAPasswordIsNotResetTwiceWhileTheLinkIsValid(): void
