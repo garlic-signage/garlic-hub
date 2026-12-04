@@ -295,14 +295,11 @@ readonly class UploadService
 				$mediaHandler->validateStoredFile($newFilePath);
 				$mediaHandler->createThumbnail($newFilePath);
 				$configData  = $mediaHandler->getConfigData();
-				$metadata    =  $this->combineMetaData($mediaHandler, $extMetadata);
-				$description = '';
-				if (array_key_exists('description', $metadata))
-					$description = $metadata['description'];
-				// the tags of a stock platform, e.g. "beach, sea, sand", have their own field
-				$tags = is_string($metadata['tags'] ?? null) ? MediaService::encodeTags(explode(',', $metadata['tags'])) : '';
-				unset($metadata['tags']);
-				$metadata  = json_encode($metadata);
+				$metadata    = $this->combineMetaData([
+					'size'       => $mediaHandler->getFileSize(),
+					'dimensions' => $mediaHandler->getDimensions(),
+					'duration'   => $mediaHandler->getDuration()
+				], $mediaHandler, $extMetadata);
 				$extension = pathinfo($newFilePath, PATHINFO_EXTENSION);
 				$thumbExtension = $mediaHandler->getThumbExtension();
 			}
@@ -318,14 +315,21 @@ readonly class UploadService
 		}
 		else
 		{
+			// the same file: the same measured values. Description, tags and source belong to this upload, not to the
+			// entry of another user which happens to have the file
+			$stored         = json_decode((string) $dataSet['metadata'], true);
+			$measured       = array_intersect_key(is_array($stored) ? $stored : [], array_flip(['size', 'dimensions', 'duration']));
 			$mimetype       = $dataSet['mimetype'];
 			$configData     = $dataSet['config_data'];
-			$metadata       = $dataSet['metadata'];
+			$metadata       = $this->combineMetaData($measured, $mediaHandler, $extMetadata);
 			$extension      = $dataSet['extension'];
-			$description    = $dataSet['media_description'];
-			$tags           = $dataSet['tags'] ?? '';
 			$thumbExtension = $dataSet['thumb_extension'];
 		}
+		$description = is_string($metadata['description'] ?? null) ? $metadata['description'] : '';
+		// the tags of a stock platform, e.g. "beach, sea, sand", have their own field
+		$tags = is_string($metadata['tags'] ?? null) ? MediaService::encodeTags(explode(',', $metadata['tags'])) : '';
+		unset($metadata['tags']);
+		$metadata = json_encode($metadata);
 		// the upload has its place in the storage now (or was there already), the directory of the upload is not needed
 		$mediaHandler->removeUploadedFile($uploadedPath);
 
@@ -349,10 +353,6 @@ readonly class UploadService
 		return ['success' => true, 'message' => $pathInfo['basename'].' successful uploaded', 'media_id' => $fileData['media_id']];
 	}
 
-	/**
-	 * A file which the libraries can not read is the problem of the file, not of the server: the user gets a text.
-	 * The checks of the sizes and the resolution have their own texts already.
-	 */
 	/**
 	 * The handler was chosen by the type which the client or the foreign server named. The checks have to fit the file
 	 * itself: a picture named as JSON would pass without limits and without Imagick otherwise.
@@ -382,6 +382,10 @@ readonly class UploadService
 		return $handler;
 	}
 
+	/**
+	 * A file which the libraries can not read is the problem of the file, not of the server: the user gets a text.
+	 * The checks of the sizes and the resolution have their own texts already.
+	 */
 	private function explainFailure(Throwable $e): Throwable
 	{
 		if ($e instanceof ImagickException || $e instanceof FrameworkException || $e instanceof CoreException)
@@ -415,31 +419,15 @@ readonly class UploadService
 	 *  we must combine them and prevent the double handling of duration
 	 *
 	 * Todo: Fix this when we have a better solution
+	 * @param array<string,mixed> $measured size, dimensions and duration of the file
 	 * @param array<string,string|int|float|bool|array<string,string>> $extMetadata
 	 * @return array<string,mixed>
 	 */
-	private function combineMetaData(AbstractMediaHandler$mediaHandler, array $extMetadata): array
+	private function combineMetaData(array $measured, AbstractMediaHandler $mediaHandler, array $extMetadata): array
 	{
-		// base metadata
-		$metadata         = [
-			'size'       => $mediaHandler->getFileSize(),
-			'dimensions' => $mediaHandler->getDimensions(),
-			'duration'   => $mediaHandler->getDuration()
-		];
-
-		// metadata from external sources
-		foreach ($extMetadata as $key => $value)
-		{
-			$metadata[$key] = $value;
-		}
-
-		foreach ($mediaHandler->getMetadata() as $key => $value)
-		{
-			if ($key !== 'duration') // we have already duration from ffmpeg or metadata
-				$metadata[$key] = $value;
-		}
-
-		return $metadata;
+		// the measured values come last: playlists take duration and size from here, the request must not set them.
+		// A duration of the client (a recording of the browser has none in the file) reaches it only through ffprobe.
+		return array_replace(array_merge($measured, $extMetadata, $mediaHandler->getMetadata()), $measured);
 	}
 
 	/**

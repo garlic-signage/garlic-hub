@@ -207,7 +207,7 @@ class SsoProvidersTest extends UsersControllerTestCase
 		$service = new SsoProvidersService(new SsoProvidersRepository($this->connection), new UserSsoRepository($this->connection), $this->container->get(AclValidator::class),
 			$this->container->get(UsersService::class), $this->container->get(Crypt::class), $this->container->get(Transactions::class), new DatabaseAuditLog($this->container->get(AuditLogRepository::class)));
 
-		$errors = $service->save(1, null, ['name' => 'Google', 'issuer' => 'https://accounts.google.com', 'client_id' => 'the-client', 'client_secret' => 'very-secret', 'allowed_domains' => '', 'enabled' => true]);
+		$errors = $service->save(1, null, ['name' => 'Google', 'issuer' => 'https://accounts.google.com', 'client_id' => 'the-client', 'client_secret' => 'very-secret', 'allowed_domains' => 'example.com', 'enabled' => true]);
 
 		static::assertSame([], $errors);
 		$details = (string) $this->connection->fetchOne("SELECT details FROM audit_log WHERE action = 'sso_provider_saved'");

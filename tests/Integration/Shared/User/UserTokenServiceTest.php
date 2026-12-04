@@ -135,7 +135,6 @@ class UserTokenServiceTest extends RepositoryTestCase
 	{
 		$old = $this->service->generateToken();
 		$this->service->insertToken(10, $old, $purpose);
-		$this->service->useToken($old);
 		$this->connection->executeStatement("UPDATE user_tokens SET expires_at = '2000-01-01 00:00:00'");
 
 		$new = $this->service->refreshToken(10, $purpose->value);
@@ -144,6 +143,19 @@ class UserTokenServiceTest extends RepositoryTestCase
 		static::assertNull($this->service->findByTokenForAction($old));
 		static::assertSame($purpose->value, $this->service->findByToken($new)['purpose'] ?? null);
 		static::assertEqualsWithDelta(strtotime($lifetime), strtotime((string) $this->connection->fetchOne('SELECT expires_at FROM user_tokens WHERE UID = 10')), 5);
+	}
+
+	/**
+	 * A used link stays used: a new one would set the password again without the reset (and its audit entry).
+	 */
+	public function testAUsedTokenIsNotRefreshed(): void
+	{
+		$used = $this->service->generateToken();
+		$this->service->insertToken(10, $used, TokenPurposes::PASSWORD_RESET);
+		$this->service->useToken($used);
+
+		static::assertSame('', $this->service->refreshToken(10, TokenPurposes::PASSWORD_RESET->value));
+		static::assertNotNull($this->connection->fetchOne('SELECT used_at FROM user_tokens WHERE UID = 10'), 'the used link stays used');
 	}
 
 	public function testNothingIsRefreshedForAnUnknownPurposeOrWithoutToken(): void

@@ -22,6 +22,9 @@ declare(strict_types=1);
 namespace Tests\Integration\Modules\Users\Controller;
 
 use App\Modules\Users\Controller\UserTokenController;
+use App\Shared\Audit\AuditAction;
+use DI\Container;
+use App\Shared\Audit\AuditLog;
 use App\Shared\User\TokenPurposes;
 use App\Shared\User\UserTokenService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -84,6 +87,41 @@ class UserTokenControllerTest extends UsersControllerTestCase
 		static::assertNotNull($this->container->get(UserTokenService::class)->findByToken((string) hex2bin($new)));
 		static::assertNull($this->container->get(UserTokenService::class)->findByToken($old));
 		static::assertSame(1, $this->countTokens(3));
+	}
+
+	/**
+	 * A new link sets the password of the user: like the reset it is in the audit log. A used link stays used.
+	 */
+	public function testARefreshIsRecordedAndAUsedLinkIsNotRefreshed(): void
+	{
+		$audit = new class implements AuditLog
+		{
+			/** @var list<array{AuditAction,int|null,array<string,mixed>}> */
+			public array $entries = [];
+
+			public function isEnabled(): bool
+			{
+				return true;
+			}
+
+			public function record(int $UID, string $module, AuditAction $action, int|string|null $unitId = null, ?int $targetUID = null, array $details = []): void
+			{
+				$this->entries[] = [$action, $targetUID, $details];
+			}
+		};
+		$container = $this->container;
+		static::assertInstanceOf(Container::class, $container);
+		$container->set(AuditLog::class, $audit);
+		$this->controller = $container->make(UserTokenController::class);
+		$this->actingAs(1);
+		$this->createToken(3, TokenPurposes::PASSWORD_RESET);
+		$used = $this->createToken(2, TokenPurposes::PASSWORD_RESET);
+		$this->container->get(UserTokenService::class)->useToken($used);
+
+		$this->assertSuccess($this->send('refresh', ['UID' => '3', 'purpose' => 'password_reset']));
+		$this->assertError($this->send('refresh', ['UID' => '2', 'purpose' => 'password_reset']), 'Token not editable.');
+
+		static::assertSame([[AuditAction::PASSWORD_RESET_CREATED, 3, ['purpose' => 'password_reset']]], $audit->entries);
 	}
 
 	public function testTheAdminDeletesAToken(): void

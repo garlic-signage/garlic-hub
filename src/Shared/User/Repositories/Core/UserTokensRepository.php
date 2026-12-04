@@ -107,12 +107,17 @@ class UserTokensRepository extends SqlBase
 	}
 
 	/**
-	 * @param array{token:string, expires_at: string, used_at:null} $fields
+	 * Only a link which was not used yet: a used one must not come back to life.
+	 *
+	 * @param array{token:string, expires_at: string} $fields
 	 * @throws Exception
 	 */
 	public function refresh(array $fields, int $UID, TokenPurposes $purpose): int
 	{
-		return $this->updateWithWhere($fields, ['UID' => $UID, 'purpose' => $purpose->value]);
+		return (int) $this->connection->executeStatement(
+			'UPDATE ' . $this->table . ' SET token = ?, expires_at = ? WHERE UID = ? AND purpose = ? AND used_at IS NULL',
+			[$fields['token'], $fields['expires_at'], $UID, $purpose->value]
+		);
 	}
 
 }

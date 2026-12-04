@@ -149,7 +149,8 @@ $dependencies[PlayerService::class] = DI\factory(function (ContainerInterface $c
 		$container->get(AclValidator::class),
 		$container->get(UserSession::class),
 		$container->get(AclGrantService::class),
-		$container->get(Transactions::class));
+		$container->get(Transactions::class),
+		$container->get(PlayerTokenService::class));
 });
 
 
@@ -214,14 +215,18 @@ $dependencies[PlayerDashboard::class] = DI\factory(function (ContainerInterface 
 		$container->get(Translator::class)
 	);
 });
+$dependencies[PlayerTokenService::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new PlayerTokenService(
+		new PlayerTokenRepository($container->get('SqlConnection')),
+		$container->get(Crypt::class)
+	);
+});
 $dependencies[PlayerRestAPIService::class] = DI\factory(function (ContainerInterface $container)
 {
 	return new PlayerRestAPIService(
 		new SimpleApiExecutor(new Client()),
-		new PlayerTokenService(
-			new PlayerTokenRepository($container->get('SqlConnection')),
-			$container->get(Crypt::class)
-		)
+		$container->get(PlayerTokenService::class)
 	);
 });
 $dependencies[Orchestrator::class] = DI\factory(function (ContainerInterface $container)

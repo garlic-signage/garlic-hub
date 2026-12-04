@@ -159,4 +159,29 @@ class AccountServiceTest extends TestCase
 		static::assertSame(['token', 'password'], $this->steps());
 		static::assertFalse($this->connection->isTransactionActive());
 	}
+
+	/**
+	 * A request between the update and the commit reads the old state into the cache again: the cache is cleared
+	 * once more after the commit, so the old sessions end.
+	 *
+	 * @throws \Throwable
+	 */
+	#[Group('units')]
+	public function testTheCacheIsClearedAfterTheCommit(): void
+	{
+		$this->prepareRepository(['status' => UserStatus::REGISTERED->value], 1);
+		$inTransaction = [];
+		$usersService  = $this->createStub(UsersService::class);
+		$usersService->method('invalidateCache')->willReturnCallback(function () use (&$inTransaction): void
+		{
+			$inTransaction[] = $this->connection->isTransactionActive();
+		});
+		$crypt = $this->createStub(Crypt::class);
+		$crypt->method('createPasswordHash')->willReturn('hashed');
+		$service = new AccountService($this->userMainRepository, $this->userTokenService, $crypt, new Transactions($this->connection), $usersService, new NullAuditLog());
+
+		$service->storeNewForcedPassword(5, 'token', 'New-Pass1!');
+
+		static::assertFalse(end($inTransaction), 'the last clearing comes after the commit');
+	}
 }

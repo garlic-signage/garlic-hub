@@ -26,6 +26,8 @@ use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Exceptions\UserException;
 use App\Modules\Auth\UserSession;
+use App\Shared\Audit\AuditAction;
+use App\Shared\Audit\AuditLog;
 use App\Shared\User\TokenPurposes;
 use App\Shared\User\UserTokenService;
 use App\Modules\Users\Services\AclValidator;
@@ -48,7 +50,8 @@ class Orchestrator
 		private readonly ResponseBuilder $responseBuilder,
 		private readonly UserSession $userSession,
 		private readonly AclValidator $aclValidator,
-		private readonly UserTokenService $userTokenService
+		private readonly UserTokenService $userTokenService,
+		private readonly AuditLog $auditLog
 	) {}
 
 	/**
@@ -87,6 +90,9 @@ class Orchestrator
 		$token = $this->userTokenService->refreshToken($this->UID, $this->purpose);
 		if ($token === '')
 			return $this->responseBuilder->tokenNotEditable($response);
+
+		// a new link sets the password of the user: like the reset it belongs into the audit log
+		$this->auditLog->record($this->userSession->getUID(), 'users', AuditAction::PASSWORD_RESET_CREATED, null, $this->UID, ['purpose' => $this->purpose]);
 
 		return $this->responseBuilder->generalSuccess($response, ['token' => bin2hex($token)]);
 	}

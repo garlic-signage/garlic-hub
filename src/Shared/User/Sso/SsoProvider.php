@@ -26,6 +26,8 @@ namespace App\Shared\User\Sso;
  */
 final readonly class SsoProvider
 {
+	public const string GOOGLE_ISSUER = 'https://accounts.google.com';
+
 	/**
 	 * @param list<string> $allowedDomains lower case, empty: everybody whom the provider lets in
 	 */
@@ -59,6 +61,14 @@ final readonly class SsoProvider
 			self::parseDomains($text('allowed_domains')),
 			(string) ($row['enabled'] ?? '0') === '1'
 		);
+	}
+
+	/**
+	 * Everybody has a Google account: a Google provider needs allowed domains.
+	 */
+	public static function isGoogle(string $issuer): bool
+	{
+		return strtolower(rtrim($issuer, '/')) === self::GOOGLE_ISSUER;
 	}
 
 	/**

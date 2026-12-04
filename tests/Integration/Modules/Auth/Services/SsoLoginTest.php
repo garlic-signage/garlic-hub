@@ -303,10 +303,10 @@ class SsoLoginTest extends ContainerTestCase
 		$this->provider->claims = ['hd' => 'Example.com'];
 		static::assertGreaterThan(3, $this->login());
 
-		// without allowed domains the admin lets in every Google account
+		// without allowed domains (stored before the form required them) nobody gets in: everybody has a Google account
 		$this->changeProvider(['allowed_domains' => '']);
 		$this->provider->claims = ['sub' => 'subject-private', 'email' => 'private@gmail.example'];
-		static::assertGreaterThan(4, $this->login());
+		$this->assertRefused('sso_domain', fn() => $this->login());
 	}
 
 	/**

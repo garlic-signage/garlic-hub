@@ -70,6 +70,19 @@ class PlaylistMetricsUpdaterTest extends ContainerTestCase
 		static::assertSame(10, (int) $this->connection->fetchOne('SELECT item_duration FROM playlists_items WHERE item_id = 1'));
 	}
 
+	/**
+	 * A template item keeps the id of its template in file_resource: template 2 is not playlist 2.
+	 */
+	public function testAnItemOfATemplateWithTheSameIdKeepsItsMetrics(): void
+	{
+		$this->connection->executeStatement("UPDATE playlists_items SET item_type = 'template', file_resource = '2' WHERE item_id = 1");
+
+		$this->updater->updateItemsMetrics(2, new PlaylistMetrics(fileSize: 20, duration: 11));
+
+		static::assertSame(10, (int) $this->connection->fetchOne('SELECT item_duration FROM playlists_items WHERE item_id = 1'));
+		static::assertSame(11, (int) $this->connection->fetchOne('SELECT item_duration FROM playlists_items WHERE item_id = 3'));
+	}
+
 	public function testEveryLevelAboveGetsNewMetrics(): void
 	{
 		$this->updater->updateMetricsRecursively(3);

@@ -29,6 +29,7 @@ use App\Framework\Exceptions\TranslatableModuleException;
 use App\Framework\Media\MimeTypeService;
 use App\Framework\Security\Crypt;
 use App\Modules\Mediapool\Repositories\FilesRepository;
+use App\Modules\Mediapool\Services\MediaService;
 use App\Modules\Mediapool\Services\NodesService;
 use App\Modules\Mediapool\Services\UploadService;
 use App\Modules\Mediapool\Utils\AbstractMediaHandler;
@@ -43,6 +44,7 @@ use GuzzleHttp\Psr7\Response;
 use Psr\Http\Message\RequestInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Slim\Psr7\UploadedFile;
 
@@ -587,7 +589,10 @@ class UploadServiceTest extends TestCase
 	/**
 	 * @return AbstractMediaHandler&\PHPUnit\Framework\MockObject\Stub
 	 */
-	private function passingHandler(): AbstractMediaHandler
+	/**
+	 * @param array<string,mixed> $metadata the metadata of the request, as the handler passes them on
+	 */
+	private function passingHandler(array $metadata = ['duration' => 99, 'codec' => 'png']): AbstractMediaHandler&Stub
 	{
 		$handler = $this->createStub(AbstractMediaHandler::class);
 		$handler->method('uploadFromLocal')->willReturn('/var/uploads/x/a.png');
@@ -596,7 +601,7 @@ class UploadServiceTest extends TestCase
 		$handler->method('getFileSize')->willReturn(10);
 		$handler->method('getDimensions')->willReturn(['width' => 8, 'height' => 6]);
 		$handler->method('getDuration')->willReturn(12.5);
-		$handler->method('getMetadata')->willReturn(['duration' => 99, 'codec' => 'png']);
+		$handler->method('getMetadata')->willReturn($metadata);
 		$handler->method('getThumbExtension')->willReturn('png');
 		$handler->method('getConfigData')->willReturn('');
 
@@ -624,30 +629,49 @@ class UploadServiceTest extends TestCase
 	}
 
 	/**
+	 * Playlists take duration and size from the metadata: the values of the request do not replace the measured ones,
+	 * the other values of the request stay.
+	 */
+	#[Group('units')]
+	public function testTheRequestDoesNotReplaceTheMeasuredValues(): void
+	{
+		$this->upload($this->storingService($this->passingHandler(['size' => 1, 'dimensions' => ['width' => 1, 'height' => 1], 'duration' => 1, 'origin' => 'File upload'])));
+
+		static::assertSame(
+			['size' => 10, 'dimensions' => ['width' => 8, 'height' => 6], 'duration' => 12.5, 'origin' => 'File upload'],
+			json_decode((string) $this->inserted[0]['metadata'], true)
+		);
+	}
+
+	/**
 	 * @return array<string,array{string|null,string}>
 	 */
 	public static function tagsOfTheKnownFile(): array
 	{
 		return [
-			'tags'    => ['strand,meer', 'strand,meer'],
-			'no tags' => [null, ''],
+			'own tags' => ['meer', MediaService::encodeTags(['meer'])],
+			'no tags'  => [null, ''],
 		];
 	}
 
 	/**
-	 * A file which is in the mediapool already takes the data of the stored one, with its tags.
+	 * A file which is in the mediapool already (maybe in the private folder of another user) takes its measured values,
+	 * but not its description and tags: those belong to this upload.
 	 */
 	#[Group('units')]
 	#[DataProvider('tagsOfTheKnownFile')]
-	public function testTheSameFileAgainTakesTheTagsOfTheStoredOne(?string $tags, string $expected): void
+	public function testTheSameFileAgainKeepsItsOwnDescriptionAndTags(?string $tags, string $expected): void
 	{
-		$existing = ['mimetype' => 'image/png', 'config_data' => '', 'metadata' => '{}', 'extension' => 'png', 'media_description' => 'Strand', 'tags' => $tags, 'thumb_extension' => 'png'];
+		$existing = ['mimetype' => 'image/png', 'config_data' => '', 'metadata' => '{"size":10,"dimensions":{"width":8,"height":6},"duration":0,"description":"Strand","author":"Bernd"}',
+			'extension' => 'png', 'media_description' => 'Strand', 'tags' => 'strand,privat', 'thumb_extension' => 'png'];
+		$own      = ['origin' => 'File upload'] + ($tags === null ? [] : ['tags' => $tags]);
 
-		$this->upload($this->storingService($this->passingHandler(), $existing));
+		$this->upload($this->storingService($this->passingHandler($own), $existing));
 
 		static::assertCount(1, $this->inserted);
 		static::assertSame($expected, $this->inserted[0]['tags']);
-		static::assertSame('Strand', $this->inserted[0]['media_description']);
+		static::assertSame('', $this->inserted[0]['media_description']);
+		static::assertSame(['size' => 10, 'dimensions' => ['width' => 8, 'height' => 6], 'duration' => 0, 'origin' => 'File upload'], json_decode((string) $this->inserted[0]['metadata'], true));
 	}
 
 	/**

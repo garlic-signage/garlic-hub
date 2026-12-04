@@ -94,6 +94,10 @@ class AccountService
 			$this->transactions->rollBack();
 			throw $e;
 		}
+
+		// once more after the commit: a request in between has read the old state and put it into the cache again,
+		// its sessions would stay valid against the old time of the password change
+		$this->usersService->invalidateCache($UID);
 	}
 
 	/**

@@ -124,6 +124,16 @@ readonly class PlayerTokenService
 	}
 
 	/**
+	 * The token belongs to the device which issued it: a new address or a refusal makes it useless.
+	 *
+	 * @throws Exception
+	 */
+	public function deleteToken(int $playerId): void
+	{
+		$this->playerTokenRepository->deleteByField('player_id', $playerId);
+	}
+
+	/**
 	 * @throws Exception
 	 */
 	public function cleanupExpiredTokens(): int

@@ -142,7 +142,8 @@ class Orchestrator
 		$companyId = (int) ($user['company_id'] ?? 0);
 		$form['additional_buttons'] = $this->settingsFormBuilder->buildButtons(
 			$this->usersAdminService->hasTwoFactor((int) $user['UID']),
-			$this->usersAdminService->canSwitchToSso((int) $user['UID'], $companyId)
+			$this->usersAdminService->canSwitchToSso((int) $user['UID'], $companyId),
+			$this->usersAdminService->isOwnAccount((int) $user['UID'])
 		);
 
 		return $form;

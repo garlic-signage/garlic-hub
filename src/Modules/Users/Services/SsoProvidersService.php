@@ -172,6 +172,9 @@ class SsoProvidersService
 		if ($provider === null && $secret === '')
 			$errors[] = 'sso_client_secret_missing';
 
+		if ($domains === [] && SsoProvider::isGoogle($issuer))
+			$errors[] = 'sso_google_domains_missing';
+
 		foreach ($domains as $domain)
 		{
 			if (filter_var($domain, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false || !str_contains($domain, '.'))

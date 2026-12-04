@@ -27,6 +27,7 @@ use App\Framework\Exceptions\TranslatableModuleException;
 use App\Modules\Player\Services\PlayerService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use App\Modules\Player\Services\PlayerTokenService;
 use Tests\Integration\Support\ContainerTestCase;
 
 /**
@@ -234,5 +235,22 @@ class PlayerManagementTest extends ContainerTestCase
 		$this->connection->executeStatement('DELETE FROM player');
 
 		static::assertEqualsCanonicalizing(['active' => 0, 'inactive' => 0, 'pending' => 0], array_map('intval', $this->playerService->findAllForDashboard()));
+	}
+
+	/**
+	 * The token belongs to the device at the old address: it must not go to the new one. The same address keeps it.
+	 */
+	public function testANewAddressDropsTheTokenOfThePlayer(): void
+	{
+		$this->actingAs(1);
+		$tokens = $this->container->get(PlayerTokenService::class);
+		$this->playerService->updatePlayer(3, ['api_endpoint' => 'http://10.0.0.7:8080/api']);
+		$tokens->storeToken(3, 'token-of-the-device', '2999-12-31 23:59:59');
+
+		$this->playerService->updatePlayer(3, ['api_endpoint' => 'http://10.0.0.7:8080/api', 'is_intranet' => 1]);
+		static::assertTrue($tokens->hasValidToken(3));
+
+		$this->playerService->updatePlayer(3, ['api_endpoint' => 'http://10.0.0.8:8080/api']);
+		static::assertFalse($tokens->hasValidToken(3));
 	}
 }

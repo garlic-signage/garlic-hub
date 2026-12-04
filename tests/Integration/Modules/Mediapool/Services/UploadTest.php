@@ -192,7 +192,10 @@ class UploadTest extends ContainerTestCase
 		$rows = $this->rows();
 		static::assertCount(2, $rows, 'Both directories have their media.');
 		static::assertSame([8, 9], array_map('intval', array_column($rows, 'node_id')));
-		static::assertSame($rows[0]['metadata'], $rows[1]['metadata']);
+		// the same measured values, but the description belongs to the first upload only
+		static::assertSame(['size' => 98, 'dimensions' => ['width' => 8, 'height' => 6], 'duration' => 0], json_decode($rows[1]['metadata'], true));
+		static::assertSame('Strand', $rows[0]['media_description']);
+		static::assertSame('', $rows[1]['media_description']);
 		static::assertSame($rows[0]['mimetype'], $rows[1]['mimetype']);
 		static::assertNotSame($rows[0]['media_id'], $rows[1]['media_id']);
 	}

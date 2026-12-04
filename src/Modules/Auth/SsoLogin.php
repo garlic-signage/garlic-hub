@@ -54,7 +54,6 @@ use Throwable;
  */
 readonly class SsoLogin
 {
-	private const string GOOGLE_ISSUER = 'https://accounts.google.com';
 	private const string PENDING = 'sso_pending';
 	private const int PENDING_SECONDS = 600;
 	// discovery and keys of the provider change rarely
@@ -220,11 +219,12 @@ readonly class SsoLogin
 
 	/**
 	 * Without a list everybody whom the provider lets in. With Google a list is needed: everybody has a Google account.
+	 * The form refuses a Google provider without one, a provider stored before lets nobody in.
 	 */
 	private function isAllowedDomain(SsoProvider $provider, string $email): bool
 	{
 		if ($provider->allowedDomains === [])
-			return true;
+			return !SsoProvider::isGoogle($provider->issuer);
 
 		$at = strrpos($email, '@');
 
@@ -240,7 +240,7 @@ readonly class SsoLogin
 	private function isGoogleWorkspaceOfTheDomains(SsoProvider $provider, array $claims): bool
 	{
 		// @infection-ignore-all the slash is stripped on saving already
-		if ($provider->allowedDomains === [] || rtrim($provider->issuer, '/') !== self::GOOGLE_ISSUER)
+		if ($provider->allowedDomains === [] || !SsoProvider::isGoogle($provider->issuer))
 			return true;
 
 		return is_string($claims['hd'] ?? null) && in_array(strtolower($claims['hd']), $provider->allowedDomains, true);

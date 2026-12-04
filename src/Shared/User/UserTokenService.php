@@ -188,8 +188,7 @@ class UserTokenService extends AbstractBaseService
 
 		$fields = [
 			'token'      => $this->crypt->createHmacSha256($token),
-			'expires_at' => $this->determineExpireAtByPurpose($purpose),
-			'used_at'    => null
+			'expires_at' => $this->determineExpireAtByPurpose($purpose)
 		];
 
 		if ($this->userTokensRepository->refresh($fields, $UID, $purpose) === 0)

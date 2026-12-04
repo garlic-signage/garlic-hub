@@ -58,7 +58,7 @@ class SsoProvidersServiceTest extends ContainerTestCase
 	 */
 	private function save(array $changes = [], int $providerId = 0): array
 	{
-		$input = array_merge(['name' => 'Google', 'issuer' => 'https://accounts.google.com', 'client_id' => 'the-client', 'client_secret' => 'very-secret', 'allowed_domains' => '', 'enabled' => true], $changes);
+		$input = array_merge(['name' => 'Google', 'issuer' => 'https://accounts.google.com', 'client_id' => 'the-client', 'client_secret' => 'very-secret', 'allowed_domains' => 'example.com', 'enabled' => true], $changes);
 
 		/** @var array{name:string, issuer:string, client_id:string, client_secret:string, allowed_domains:string, enabled:bool} $input */
 		return $this->service->save(1, $providerId === 0 ? null : $this->service->find(1, $providerId), $input);
@@ -131,6 +131,9 @@ class SsoProvidersServiceTest extends ContainerTestCase
 	public function testWrongDomainsAreOneError(): void
 	{
 		static::assertSame(['sso_domains_invalid'], $this->save(['allowed_domains' => 'localhost']));
+		static::assertSame(['sso_google_domains_missing'], $this->save(['allowed_domains' => '']));
+		static::assertSame(['sso_google_domains_missing'], $this->save(['issuer' => 'https://Accounts.Google.com/', 'allowed_domains' => '']));
+		static::assertSame([], $this->save(['issuer' => 'https://login.example.com', 'allowed_domains' => '']));
 		static::assertSame(['sso_domains_invalid'], $this->save(['allowed_domains' => 'localhost, intranet']));
 	}
 
@@ -141,8 +144,8 @@ class SsoProvidersServiceTest extends ContainerTestCase
 		$this->save(['client_secret' => ''], $providerId);
 
 		static::assertSame([
-			'{"name":"Google","issuer":"https:\/\/accounts.google.com","client_id":"the-client","allowed_domains":"","enabled":1,"secret_changed":true}',
-			'{"name":"Google","issuer":"https:\/\/accounts.google.com","client_id":"the-client","allowed_domains":"","enabled":1,"secret_changed":false}',
+			'{"name":"Google","issuer":"https:\/\/accounts.google.com","client_id":"the-client","allowed_domains":"example.com","enabled":1,"secret_changed":true}',
+			'{"name":"Google","issuer":"https:\/\/accounts.google.com","client_id":"the-client","allowed_domains":"example.com","enabled":1,"secret_changed":false}',
 		], $this->connection->fetchFirstColumn("SELECT details FROM audit_log WHERE action = 'sso_provider_saved' ORDER BY id"));
 	}
 

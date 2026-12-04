@@ -26,6 +26,7 @@ use App\Framework\Exceptions\ModuleException;
 use App\Framework\Exceptions\TranslatableModuleException;
 use App\Framework\SimpleApiExecutor;
 use Doctrine\DBAL\Exception;
+use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\TransferException;
 
@@ -150,6 +151,14 @@ readonly class PlayerRestAPIService
 		catch (ConnectException $e)
 		{
 			throw new TranslatableModuleException('player', 'player_not_reachable', ['player_id' => $playerId], $e);
+		}
+		catch (ClientException $e)
+		{
+			// a refused token stays refused (restart, reset, another device): the next push authenticates again
+			if (in_array($e->getResponse()->getStatusCode(), [401, 403], true))
+				$this->playerTokenService->deleteToken($playerId);
+
+			throw $this->requestFailed($playerId, 'Request rejected', $e);
 		}
 		catch (TransferException|FrameworkException $e)
 		{

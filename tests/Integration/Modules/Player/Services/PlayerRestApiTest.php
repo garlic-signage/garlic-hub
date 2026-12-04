@@ -364,6 +364,44 @@ class PlayerRestApiTest extends ContainerTestCase
 		}
 	}
 
+	/**
+	 * A device which refuses the token (restart, reset, another device) gets a new login at the next push.
+	 */
+	public function testARefusedTokenIsDropped(): void
+	{
+		$this->giveToken();
+		$service = $this->service([new Response(401, [], '{"error":"invalid_token"}')]);
+
+		try
+		{
+			$service->startPlaybackOnce(self::BASE, 1, 'http://x');
+			static::fail('Expected a TranslatableModuleException');
+		}
+		catch (TranslatableModuleException $e)
+		{
+			static::assertSame('player_request_failed', $e->getTranslationKey());
+		}
+
+		static::assertFalse($this->tokenService->hasValidToken(1));
+	}
+
+	public function testATokenIsKeptWhenThePlayerFailsOtherwise(): void
+	{
+		$this->giveToken();
+		$service = $this->service([new Response(500)]);
+
+		try
+		{
+			$service->startPlaybackOnce(self::BASE, 1, 'http://x');
+			static::fail('Expected a TranslatableModuleException');
+		}
+		catch (TranslatableModuleException)
+		{
+		}
+
+		static::assertTrue($this->tokenService->hasValidToken(1));
+	}
+
 	public function testATokenOfAnotherPlayerIsNotUsed(): void
 	{
 		$this->giveToken(2, 'token-of-2');

@@ -109,9 +109,12 @@ readonly class SettingsFormBuilder
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
-	public function buildButtons(bool $hasTwoFactor, bool $canSwitchToSso = false): array
+	public function buildButtons(bool $hasTwoFactor, bool $canSwitchToSso = false, bool $isOwnAccount = false): array
 	{
-		$buttons = [$this->formElementsCreator->addResetPasswordButton()];
+		$buttons = [];
+		// the reset of the own password ends the own session and with it the only copy of the new link
+		if (!$isOwnAccount)
+			$buttons[] = $this->formElementsCreator->addResetPasswordButton();
 		// only a user with the second factor has something to reset
 		if ($hasTwoFactor)
 			$buttons[] = $this->formElementsCreator->addResetTwoFactorButton();

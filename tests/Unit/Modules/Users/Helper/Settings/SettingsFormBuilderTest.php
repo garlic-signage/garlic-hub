@@ -165,6 +165,8 @@ class SettingsFormBuilderTest extends TestCase
 		static::assertSame(['resetPassword'], array_column($this->builder->buildButtons(false), 'ADDITIONAL_BUTTON_NAME'));
 		static::assertSame(['resetPassword', 'resetTwoFactor'], array_column($this->builder->buildButtons(true), 'ADDITIONAL_BUTTON_NAME'));
 		static::assertSame(['resetPassword', 'switchToSso'], array_column($this->builder->buildButtons(false, true), 'ADDITIONAL_BUTTON_NAME'));
+		// the own password is changed in the account: the reset would lock the admin out
+		static::assertSame(['resetTwoFactor'], array_column($this->builder->buildButtons(true, false, true), 'ADDITIONAL_BUTTON_NAME'));
 	}
 
 	#[Group('units')]

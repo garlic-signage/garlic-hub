@@ -26,6 +26,7 @@ use App\Modules\Auth\UserSession;
 use App\Modules\Player\Repositories\PlayerRepository;
 use App\Modules\Player\Services\AclValidator;
 use App\Modules\Player\Services\PlayerService;
+use App\Modules\Player\Services\PlayerTokenService;
 use App\Modules\Playlists\Services\PlaylistsService;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -45,7 +46,7 @@ class PlayerServiceTest extends TestCase
 	{
 		$repository = $this->createStub(PlayerRepository::class);
 		$repository->method('findAllForDashboard')->willReturn([]);
-		$service = new PlayerService($repository, $this->createStub(PlaylistsService::class), $this->createStub(AclValidator::class), $this->createStub(UserSession::class), $this->createStub(AclGrantService::class), $this->createStub(Transactions::class));
+		$service = new PlayerService($repository, $this->createStub(PlaylistsService::class), $this->createStub(AclValidator::class), $this->createStub(UserSession::class), $this->createStub(AclGrantService::class), $this->createStub(Transactions::class), $this->createStub(PlayerTokenService::class));
 
 		static::assertSame(['active' => 0, 'inactive' => 0, 'pending' => 0], $service->findAllForDashboard());
 	}
@@ -58,7 +59,7 @@ class PlayerServiceTest extends TestCase
 	{
 		$repository = $this->createStub(PlayerRepository::class);
 		$repository->method('findAllForDashboard')->willReturn(['active' => '2', 'inactive' => null, 'pending' => '1']);
-		$service = new PlayerService($repository, $this->createStub(PlaylistsService::class), $this->createStub(AclValidator::class), $this->createStub(UserSession::class), $this->createStub(AclGrantService::class), $this->createStub(Transactions::class));
+		$service = new PlayerService($repository, $this->createStub(PlaylistsService::class), $this->createStub(AclValidator::class), $this->createStub(UserSession::class), $this->createStub(AclGrantService::class), $this->createStub(Transactions::class), $this->createStub(PlayerTokenService::class));
 
 		static::assertSame(['active' => 2, 'inactive' => 0, 'pending' => 1], $service->findAllForDashboard());
 	}
@@ -106,6 +107,6 @@ class PlayerServiceTest extends TestCase
 		$userSession = $this->createStub(UserSession::class);
 		$userSession->method('getUID')->willReturn($UID);
 
-		return new PlayerService($repository, $this->createStub(PlaylistsService::class), $validator, $userSession, $this->createStub(AclGrantService::class), $this->createStub(Transactions::class));
+		return new PlayerService($repository, $this->createStub(PlaylistsService::class), $validator, $userSession, $this->createStub(AclGrantService::class), $this->createStub(Transactions::class), $this->createStub(PlayerTokenService::class));
 	}
 }

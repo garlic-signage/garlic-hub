@@ -91,15 +91,9 @@ class UserTokensRepositoryTest extends RepositoryTestCase
 	/**
 	 * @throws Exception
 	 */
-	public function testRefreshReplacesTokenAndResetsUsage(): void
+	public function testRefreshReplacesTheToken(): void
 	{
-		$this->connection->executeStatement("UPDATE user_tokens SET used_at = '2025-01-01 10:00:00' WHERE token = 'tok-valid'");
-
-		$affected = $this->repository->refresh(
-			['token' => 'tok-new', 'expires_at' => '2999-01-01 00:00:00', 'used_at' => null],
-			10,
-			TokenPurposes::PASSWORD_RESET
-		);
+		$affected = $this->repository->refresh(['token' => 'tok-new', 'expires_at' => '2999-01-01 00:00:00'], 10, TokenPurposes::PASSWORD_RESET);
 
 		static::assertSame(1, $affected);
 		static::assertSame([], $this->repository->findFirstByToken('tok-valid'));
@@ -111,12 +105,25 @@ class UserTokensRepositoryTest extends RepositoryTestCase
 	}
 
 	/**
+	 * A used link must not come back to life.
+	 *
+	 * @throws Exception
+	 */
+	public function testAUsedTokenIsNotRefreshed(): void
+	{
+		$this->connection->executeStatement("UPDATE user_tokens SET used_at = '2025-01-01 10:00:00' WHERE token = 'tok-valid'");
+
+		static::assertSame(0, $this->repository->refresh(['token' => 'tok-new', 'expires_at' => '2999-01-01 00:00:00'], 10, TokenPurposes::PASSWORD_RESET));
+		static::assertSame('2025-01-01 10:00:00', $this->repository->findFirstByToken('tok-valid')['used_at']);
+	}
+
+	/**
 	 * @throws Exception
 	 */
 	public function testRefreshOfAMissingTokenChangesNothing(): void
 	{
 		$affected = $this->repository->refresh(
-			['token' => 'tok-x', 'expires_at' => '2999-01-01 00:00:00', 'used_at' => null],
+			['token' => 'tok-x', 'expires_at' => '2999-01-01 00:00:00'],
 			14,
 			TokenPurposes::EMAIL_VERIFICATION
 		);

@@ -24,6 +24,7 @@ namespace App\Modules\Playlists\Services;
 use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\ModuleException;
 use App\Framework\Exceptions\UserException;
+use App\Modules\Playlists\Helper\ItemType;
 use App\Modules\Playlists\Helper\PlaylistMetrics;
 use App\Modules\Playlists\Repositories\ItemsRepository;
 use Doctrine\DBAL\Exception;
@@ -47,7 +48,8 @@ readonly class PlaylistMetricsUpdater
 	 */
 	public function updateItemsMetrics(int $playlistId, PlaylistMetrics $metrics): void
 	{
-		$this->itemsRepository->updateWithWhere($metrics->toItemArray(), ['file_resource' => $playlistId]);
+		// only items of nested playlists: a template item has the id of its template in file_resource
+		$this->itemsRepository->updateWithWhere($metrics->toItemArray(), ['file_resource' => $playlistId, 'item_type' => ItemType::PLAYLIST->value]);
 	}
 
 	/**

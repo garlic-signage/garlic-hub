@@ -53,7 +53,7 @@ class PlayerService
 	private readonly UserSession $userSession;
 	private readonly AclGrantService $aclGrantService;
 
-	public function __construct(PlayerRepository $playerRepository, PlaylistsService $playlistService, AclValidator $playerValidator, UserSession $userSession, AclGrantService $aclGrantService, private readonly Transactions $transactions)
+	public function __construct(PlayerRepository $playerRepository, PlaylistsService $playlistService, AclValidator $playerValidator, UserSession $userSession, AclGrantService $aclGrantService, private readonly Transactions $transactions, private readonly PlayerTokenService $playerTokenService)
 	{
 		$this->aclGrantService  = $aclGrantService;
 		$this->playerRepository = $playerRepository;
@@ -102,7 +102,11 @@ class PlayerService
 	public function updatePlayer(int $playerId, array $saveData): int
 	{
 		// the caller may have checked the rights already, a method which writes does not rely on that
-		$this->fetchAclCheckedPlayerData($playerId);
+		$player = $this->fetchAclCheckedPlayerData($playerId);
+
+		// the token of the old device must not go to the new address
+		if (isset($saveData['api_endpoint']) && $saveData['api_endpoint'] !== ($player['api_endpoint'] ?? ''))
+			$this->playerTokenService->deleteToken($playerId);
 
 		return $this->playerRepository->update($playerId, $this->collectData($saveData));
 	}

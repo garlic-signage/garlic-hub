@@ -199,6 +199,11 @@ class UsersAdminService
 		}
 	}
 
+	public function isOwnAccount(int $UID): bool
+	{
+		return $UID === $this->userSession->getUID();
+	}
+
 	/**
 	 * @throws Exception
 	 * @throws TranslatableModuleException
@@ -206,6 +211,7 @@ class UsersAdminService
 	 */
 	public function createPasswordResetToken(int $UID): string
 	{
+
 		// a link which can still be used is refreshed with the token buttons, not replaced by a second one
 		if ($this->hasUsableLinkToken($UID))
 			throw new TranslatableModuleException('users', 'tokens_exists', ['UID' => $UID]);

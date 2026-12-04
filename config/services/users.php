@@ -149,7 +149,8 @@ $dependencies[UserTokenController::class] = DI\factory(function (ContainerInterf
 			new \App\Modules\Users\Helper\Tokens\ResponseBuilder($container->get(JsonResponseHandler::class), $container->get(Translator::class)),
 			$container->get(UserSession::class),
 			$container->get(AclValidator::class),
-			$container->get(UserTokenService::class)
+			$container->get(UserTokenService::class),
+			$container->get(AuditLog::class)
 		)
 	);
 });
