@@ -1,4 +1,4 @@
-#!/bin/bash
+  #!/bin/bash
 # Updates garlic-hub on a Pi with the garlic-hub image to the latest release. Installed as /usr/local/sbin/garlic-hub-update.
 # Started by hand (sudo garlic-hub-update) or by the button on the page /system/update: PHP writes
 # shared/var/update/requested, garlic-hub-update.path sees it and starts garlic-hub-update.service.
@@ -10,8 +10,9 @@
 # migrated, only then current switches over. If something fails before, the old release keeps running.
 # Rollback: point current back to the old release and restore the backup in shared/var/backups.
 #
-# The progress is in shared/var/update/status.json for the page. The directory belongs to www-data: the script
-# writes there only by a new temporary file and a rename, never through a name PHP could have made a link.
+# The progress is in shared/var/update/status.json for the page. shared/var belongs to www-data, so PHP could put a
+# link anywhere in it: everything below shared/var runs as www-data, a link leads only where www-data may write anyway.
+# Root works only in releases/ and current, which belong to root.
 set -euo pipefail
 
 BASE=/var/www/garlic-hub
@@ -39,21 +40,23 @@ fi
 exec 9> /run/garlic-hub-update.lock
 flock -n 9 || { echo "an update is already running" >&2; exit 1; }
 
+as_www() { runuser -u www-data -- "$@"; }
+
 # the request of the page is taken, the path unit must not start the service again
-[ -d "$UPDATE_DIR" ] && rm -f "$UPDATE_DIR/requested"
+[ -d "$UPDATE_DIR" ] && as_www rm -f "$UPDATE_DIR/requested"
 
 STEP=download
 OLD="$(head -n1 "$BASE/current/VERSION" | tr -cd 'A-Za-z0-9.+_-')"
 NEW=""
 
+# a new temporary file and a rename: the page never reads half a file
 status() {
     [ -d "$UPDATE_DIR" ] || return 0
-    local tmp
-    tmp="$(mktemp "$UPDATE_DIR/.status.XXXXXX")"
-    printf '{"state":"%s","step":"%s","from":"%s","to":"%s","time":"%s"}\n' \
-        "$1" "$STEP" "$OLD" "$NEW" "$(date -u +%FT%TZ)" > "$tmp"
-    chmod 644 "$tmp"
-    mv -fT "$tmp" "$UPDATE_DIR/status.json"
+    local json
+    json="$(printf '{"state":"%s","step":"%s","from":"%s","to":"%s","time":"%s"}' \
+        "$1" "$STEP" "$OLD" "$NEW" "$(date -u +%FT%TZ)")"
+    as_www sh -c 'tmp="$(mktemp "$1/.status.XXXXXX")" && printf "%s\n" "$2" > "$tmp" && chmod 644 "$tmp" && mv -fT "$tmp" "$1/status.json"' \
+        status "$UPDATE_DIR" "$json"
 }
 trap 'status failed' ERR
 
@@ -94,11 +97,10 @@ status running
 echo "== Database: backup, migration"
 DB="$SHARED/var/garlic-hub.sqlite"
 if [ -f "$DB" ]; then
-    mkdir -p "$SHARED/var/backups"
-    chown www-data:www-data "$SHARED/var/backups"
-    runuser -u www-data -- sqlite3 "$DB" ".backup $SHARED/var/backups/before-$NEW.sqlite"
+    as_www mkdir -p "$SHARED/var/backups"
+    as_www sqlite3 "$DB" ".backup $SHARED/var/backups/before-$NEW.sqlite"
 fi
-(cd "$REL" && runuser -u www-data -- php bin/console.php db:migrate)
+(cd "$REL" && as_www php bin/console.php db:migrate)
 
 STEP=switch
 status running
