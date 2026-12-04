@@ -77,6 +77,8 @@ class Template extends AbstractInsertItem
      */
 	public function insert(int $playlistId, string|int $insertId, int $position): array
 	{
+		// the ACL check and the copied file paths must use the same number
+		$insertId = (int) $insertId;
 		$this->transactions->begin();
 		try
 		{
@@ -84,7 +86,7 @@ class Template extends AbstractInsertItem
 			$playlistData = $this->checkPlaylistAcl($playlistId);
 
 			// a viewer of the template may use it
-			$template = $this->templatesService->loadUsableById((int) $insertId);
+			$template = $this->templatesService->loadUsableById($insertId);
 
 			/*			if (!$this->allowedByTimeLimit($playlistId, $playlistData['time_limit']))
 							throw new ModuleException('items', 'Playlist time limit exceeds');

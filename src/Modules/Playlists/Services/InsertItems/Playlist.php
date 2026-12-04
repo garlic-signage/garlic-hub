@@ -60,16 +60,18 @@ class Playlist extends AbstractInsertItem
 	 */
 	public function insert(int $playlistId, string|int $insertId, int $position): array
 	{
+		// the ACL check and the stored placeholder {ITEMS_<id>} must use the same number
+		$insertId = (int) $insertId;
 		$this->transactions->begin();
 		try
 		{
 
 			$playlistTargetData = $this->checkPlaylistAcl($playlistId);
 			// a viewer of the nested playlist may use it
-			$playlistInsertData = $this->playlistsService->loadUsableById((int) $insertId);
+			$playlistInsertData = $this->playlistsService->loadUsableById($insertId);
 
 			if (new PlaylistNesting($this->itemsRepository)->wouldRecurse((int) $playlistTargetData['playlist_id'], (int) $playlistInsertData['playlist_id']))
-				throw new TranslatableModuleException('playlists', 'playlist_recursion', ['playlist_id' => $playlistId, 'insert_id' => (int) $insertId]);
+				throw new TranslatableModuleException('playlists', 'playlist_recursion', ['playlist_id' => $playlistId, 'insert_id' => $insertId]);
 
 			/*			if (!$this->allowedByTimeLimit($targetId, $playlistTargetData['time_limit']))
 							throw new ModuleException('items', 'Playlist time limit exceeds');
