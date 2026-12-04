@@ -63,13 +63,17 @@ export class MediaService extends BaseService
 	}
 
 
-	async editMedia(mediaId, filename, description, tags)
+	/**
+	 * @param {Object|null} stream the fields of a stream, null for all other media
+	 */
+	async editMedia(mediaId, filename, description, tags, stream = null)
 	{
 		const data = {
 			"media_id": mediaId,
 			"filename": filename,
 			"description": description,
-			"tags": tags
+			"tags": tags,
+			...stream
 		};
 		return this.#ensureSuccess(await this._sendRequest(MediaApiConfig.EDIT_URI, "POST",  data));
 	}

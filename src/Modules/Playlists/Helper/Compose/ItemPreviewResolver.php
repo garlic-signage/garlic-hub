@@ -25,6 +25,7 @@ use App\Framework\Config\Config;
 use App\Framework\Exceptions\CoreException;
 use App\Framework\Media\MediaUrlSigner;
 use App\Framework\Helper\Serialization;
+use App\Modules\Playlists\Helper\ItemDatasource;
 use App\Modules\Playlists\Helper\ItemType;
 
 /**
@@ -75,6 +76,10 @@ readonly class ItemPreviewResolver
 
 		if ($mimetype === 'application/widget')
 			return ['type' => self::TYPE_WIDGET, 'url' => $this->mediaUrlSigner->widgetUrl($checksum, $this->determinePreferences($item))];
+
+		// a browser can not play streams
+		if (($item['datasource'] ?? '') === ItemDatasource::STREAM->value)
+			return null;
 
 		// @infection-ignore-all the cast is for databases which give no text, ours gives text
 		$extension = (string) ($item['extension'] ?? '');

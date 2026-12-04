@@ -26,6 +26,7 @@ use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Helper\Json;
 use App\Framework\Middleware\SecurityHeadersMiddleware;
 use App\Framework\Localization\Translate\Translator;
+use App\Framework\Media\StreamProtocol;
 use App\Modules\Auth\UserSession;
 use App\Framework\TemplateEngine\PageResponse;
 use App\Framework\Config\Config;
@@ -184,6 +185,17 @@ class ShowController
 					'LANG_CONFIGURATION' => $this->translator->translate('configuration', 'main'),
 					'LANG_IMAGES_SEARCH' => $this->translator->translate('images_search', 'mediapool'),
 					'LANG_VIDEOS_SEARCH' => $this->translator->translate('videos_search', 'mediapool'),
+					'LANG_UPLOAD_STREAM_URL' => $this->translator->translate('upload_stream_url', 'mediapool'),
+					'LANG_UPLOAD_STREAM_NAME' => $this->translator->translate('upload_stream_name', 'mediapool'),
+					'LANG_UPLOAD_STREAM_ENTER_STREAM_URL' => $this->translator->translate('upload_stream_enter_stream_url', 'mediapool'),
+					'LANG_UPLOAD_STREAM_USE_AUTH' => $this->translator->translate('upload_stream_use_auth', 'mediapool'),
+					'LANG_UPLOAD_STREAM_USERNAME' => $this->translator->translate('upload_stream_username', 'mediapool'),
+					'LANG_UPLOAD_STREAM_PASSWORD' => $this->translator->translate('upload_stream_password', 'mediapool'),
+					'LANG_UPLOAD_STREAM_URL_HELPER' => $this->translator->translate('upload_stream_url_helper', 'mediapool'),
+					'LANG_UPLOAD_STREAM_NAME_HELPER' => $this->translator->translate('upload_stream_name_helper', 'mediapool'),
+					'LANG_UPLOAD_STREAM_AUTHENTICATION_LABEL' => $this->translator->translate('upload_stream_authentication_label', 'mediapool'),
+					'LANG_UPLOAD_STREAM_CREDENTIALS_HINT' => $this->translator->translate('upload_stream_credentials_hint', 'mediapool'),
+					'UPLOAD_STREAM_URL_PATTERN' => preg_replace('/(^\/|\/$)/', '', StreamProtocol::getStreamUrlPatterns()),
 				]
 			]
 		];

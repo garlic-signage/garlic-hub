@@ -112,11 +112,11 @@ function createTagging()
 	};
 }
 
-Deno.test('pictures, videos and PDFs can be tagged, but no SVG', () =>
+Deno.test('pictures, videos and PDFs can be tagged, but no SVG and no stream', () =>
 {
 	const taggable = {
 		'image/jpeg': true, 'image/png': true, 'video/mp4': true, 'application/pdf': true,
-		'image/svg+xml': false, 'audio/mpeg': false, 'application/widget': false, 'text/plain': false, '': false,
+		'image/svg+xml': false, 'video/x-stream': false, 'audio/mpeg': false, 'application/widget': false, 'text/plain': false, '': false,
 	};
 
 	for (const [mimetype, expected] of Object.entries(taggable))

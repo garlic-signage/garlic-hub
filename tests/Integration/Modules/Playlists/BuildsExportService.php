@@ -25,6 +25,7 @@ use App\Framework\Database\BaseRepositories\Transactions;
 use App\Framework\Config\Config;
 use App\Framework\Media\DeliveryUrlBuilder;
 use App\Framework\Media\MimeTypeExtensionMapper;
+use App\Modules\Mediapool\Services\MediaService;
 use App\Modules\Playlists\Helper\ExportSmil\items\ItemsFactory;
 use App\Modules\Playlists\Helper\ExportSmil\LocalWriter;
 use App\Modules\Playlists\Helper\ExportSmil\PlaylistContent;
@@ -57,7 +58,7 @@ trait BuildsExportService
 		return new ExportService(
 			$workspace->config,
 			$playlistsService,
-			new ExportItemsLoader($itemsRepository, $calculator),
+			new ExportItemsLoader($itemsRepository, $calculator, $this->container->get(MediaService::class)),
 			new PlaylistMetricsUpdater($itemsRepository, $playlistsService, $calculator, new NullLogger()),
 			$this->container->get(Transactions::class),
 			new LocalWriter($workspace->config, $workspace->filesystem),

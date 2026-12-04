@@ -333,7 +333,8 @@ $dependencies[ExportService::class] = DI\factory(function (ContainerInterface $c
 		$container->get(PlaylistsService::class),
 		new ExportItemsLoader(
 			$container->get(ItemsRepository::class),
-			$container->get(PlaylistMetricsCalculator::class)
+			$container->get(PlaylistMetricsCalculator::class),
+			$container->get(MediaService::class)
 		),
 		new PlaylistMetricsUpdater(
 			$container->get(ItemsRepository::class),

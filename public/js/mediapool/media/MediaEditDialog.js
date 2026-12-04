@@ -25,6 +25,12 @@ export class MediaEditDialog
 	#editFilename     = document.getElementById("editFilename");
 	#editDescription  = document.getElementById("editDescription");
 	#editTags         = document.getElementById("editTags");
+	#streamFieldset     = document.getElementById("editStreamFieldset");
+	#streamUrl          = document.getElementById("editStreamUrl");
+	#streamUseAuth      = document.getElementById("editStreamUseAuth");
+	#streamAuthFieldset = document.getElementById("editStreamAuthFieldset");
+	#streamUsername     = document.getElementById("editStreamUsername");
+	#streamPassword     = document.getElementById("editStreamPassword");
 	#currentMedia     = null;
 	#submitEditMedia = document.getElementById("submitEditMedia");
 	#flashMessageHandler = null;
@@ -35,6 +41,7 @@ export class MediaEditDialog
 		this.#flashMessageHandler = flashMessageHandler;
         this.#addCancelEvent();
         this.#addSaveEvent();
+				this.#streamUseAuth.addEventListener("change", () => this.#toggleStreamAuth());
     }
 
     /**
@@ -58,9 +65,45 @@ export class MediaEditDialog
 		this.#editFilename.value    = img.getAttribute("data-title");
 		this.#editDescription.value = description;
 		this.#editTags.value        = tags.join(", ");
+		this.#showStream(img);
         this.#dialogElement.showModal();
 
     }
+
+	/**
+	 * The server never sends the credentials: their fields start empty, and empty fields keep the stored ones.
+	 */
+	#showStream(img)
+	{
+		this.#streamFieldset.hidden = !img.hasAttribute("data-stream-url");
+		this.#streamUrl.value       = img.getAttribute("data-stream-url") ?? "";
+		this.#streamUseAuth.checked = img.getAttribute("data-stream-use-auth") === "true";
+		this.#streamUsername.value  = "";
+		this.#streamPassword.value  = "";
+		this.#toggleStreamAuth();
+	}
+
+	#toggleStreamAuth()
+	{
+		this.#streamAuthFieldset.disabled = !this.#streamUseAuth.checked;
+	}
+
+	/**
+	 * @return {Object|null} the fields of the stream, null for all other media
+	 */
+	#readStream()
+	{
+		if (this.#streamFieldset.hidden)
+			return null;
+
+		const useAuth = this.#streamUseAuth.checked;
+		return {
+			"stream_url": this.#streamUrl.value.trim(),
+			"stream_use_auth": useAuth ? "1" : "",
+			"stream_auth_username": useAuth ? this.#streamUsername.value : "",
+			"stream_auth_password": useAuth ? this.#streamPassword.value : ""
+		};
+	}
 
 	#splitTags(text)
 	{
@@ -72,13 +115,15 @@ export class MediaEditDialog
         this.#submitEditMedia.addEventListener('click', async (event) => {
 			// the form would close the dialog at once: after a failed save the input would be lost
 			event.preventDefault();
+			const stream = this.#readStream();
 			try
 			{
 				await this.#mediaService.editMedia(
 					this.#currentMedia.getAttribute("data-media-id"),
 					this.#editFilename.value,
 					this.#editDescription.value,
-					this.#splitTags(this.#editTags.value)
+					this.#splitTags(this.#editTags.value),
+					stream
 				)
 			}
 			catch (err)
@@ -90,6 +135,11 @@ export class MediaEditDialog
 			this.#currentMedia.querySelector("img").setAttribute("data-title", this.#editFilename.value);
 			this.#currentMedia.querySelector("img").setAttribute("data-description", this.#editDescription.value);
 			this.#currentMedia.querySelector("img").setAttribute("data-tags", this.#splitTags(this.#editTags.value).join(", "));
+			if (stream !== null)
+			{
+				this.#currentMedia.querySelector("img").setAttribute("data-stream-url", stream.stream_url);
+				this.#currentMedia.querySelector("img").setAttribute("data-stream-use-auth", String(stream.stream_use_auth !== ""));
+			}
 			this.#dialogElement.close();
         });
     }

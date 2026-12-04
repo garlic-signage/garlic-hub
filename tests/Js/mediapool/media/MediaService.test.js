@@ -97,6 +97,19 @@ Deno.test('an edit is posted with the CSRF token', async () =>
 	assertEquals(client.bodyOf(), {media_id: 'abc', filename: 'name', description: 'description', tags: 'a, b', csrf_token: 'the-token'});
 });
 
+Deno.test('the edit of a stream is posted with its fields', async () =>
+{
+	using _dom   = createDom(CSRF_META);
+	const client = new FakeFetchClient({success: true});
+
+	await new MediaService(client).editMedia('abc', 'name', 'description', [], {stream_url: 'rtsp://cam.example.com/1', stream_use_auth: ''});
+
+	assertEquals(client.bodyOf(), {
+		media_id: 'abc', filename: 'name', description: 'description', tags: [],
+		stream_url: 'rtsp://cam.example.com/1', stream_use_auth: '', csrf_token: 'the-token'
+	});
+});
+
 Deno.test('the suggested tags wait as long as the AI and return only description and tags', async () =>
 {
 	using _dom   = createDom(CSRF_META);

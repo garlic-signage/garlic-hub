@@ -151,4 +151,13 @@ class FilesRepository extends SqlBase
 		return $this->findAllByWithFields($select, $where, $join, ['first' => 0, 'max' => $max], '', $orderBy);
 	}
 
+	/**
+	 * The triggers of the items mark their playlists as changed, so they have to be exported again.
+	 *
+	 * @throws Exception
+	 */
+	public function touchPlaylistItems(string $checksum): void
+	{
+		$this->connection->executeStatement('UPDATE playlists_items SET last_update = CURRENT_TIMESTAMP WHERE file_resource = ?', [$checksum]);
+	}
 }

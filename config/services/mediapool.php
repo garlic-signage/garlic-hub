@@ -33,6 +33,7 @@ use App\Framework\Media\Ffmpeg;
 use App\Framework\Media\MediaProperties;
 use App\Framework\Media\MediaUrlSigner;
 use App\Framework\Media\MimeTypeService;
+use App\Framework\Security\Crypt;
 use App\Modules\Auth\UserSession;
 use App\Modules\Mediapool\Controller\MediaController;
 use App\Modules\Mediapool\Controller\NodesController;
@@ -45,6 +46,7 @@ use App\Modules\Mediapool\Services\MediaService;
 use App\Modules\Mediapool\Services\MediaTaggingService;
 use App\Modules\Mediapool\Services\NodesService;
 use App\Modules\Mediapool\Services\UploadService;
+use App\Modules\Mediapool\Services\StreamService;
 use App\Modules\Mediapool\Utils\ImagickFactory;
 use App\Modules\Mediapool\Utils\MediaHandlerFactory;
 use App\Modules\Mediapool\Utils\SsrfValidator;
@@ -128,7 +130,8 @@ $dependencies[UploadService::class] = DI\factory(function (ContainerInterface $c
 		new Client(),
 		new FilesRepository($container->get('SqlConnection')),
 		$container->get(MimeTypeService::class),
-		$container->get(SsrfValidator::class)
+		$container->get(SsrfValidator::class),
+		$container->get(Crypt::class)
 	);
 });
 
@@ -150,7 +153,8 @@ $dependencies[MediaService::class] = DI\factory(function (ContainerInterface $co
 		$container->get(NodesRepository::class),
 		$container->get(AclValidator::class),
 		$container->get(MediaUrlSigner::class),
-		$container->get(UserSession::class)
+		$container->get(UserSession::class),
+		$container->get(StreamService::class)
 	);
 });
 $dependencies[MediaController::class] = DI\factory(function (ContainerInterface $container)
@@ -180,6 +184,11 @@ $dependencies[MediaTaggingService::class] = DI\factory(function (ContainerInterf
 		$container->get(MediaTagging::class),
 		$container->get(UserSession::class)
 	);
+});
+
+$dependencies[StreamService::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new StreamService($container->get(MediaHandlerFactory::class), $container->get(Crypt::class));
 });
 
 return $dependencies;

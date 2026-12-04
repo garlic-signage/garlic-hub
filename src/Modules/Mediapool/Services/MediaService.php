@@ -63,7 +63,7 @@ class MediaService
 	 * @param MediaUrlSigner $mediaUrlSigner
 	 * @param UserSession $userSession
 	 */
-	public function __construct(FilesRepository $mediaRepository, NodesRepository $nodesRepository, AclValidator $aclValidator, MediaUrlSigner $mediaUrlSigner, UserSession $userSession)
+	public function __construct(FilesRepository $mediaRepository, NodesRepository $nodesRepository, AclValidator $aclValidator, MediaUrlSigner $mediaUrlSigner, UserSession $userSession, private readonly StreamService $streamService)
 	{
 		$this->mediaRepository = $mediaRepository;
 		$this->nodesRepository = $nodesRepository;
@@ -102,7 +102,7 @@ class MediaService
 
 		foreach ($result as &$media)
 		{
-			$media['metadata'] = json_decode($media['metadata'], true);
+			$media['metadata'] = self::decodeMetadata($media['metadata']);
 			$media['tags']     = self::decodeTags($media['tags']);
 			$media = $this->addFileLocations($media);
 		}
@@ -123,7 +123,7 @@ class MediaService
 		$media = $this->fetchMediaById($mediaId);
 		$this->checkPermission($this->nodesRepository->findNodeOwner($media['node_id']), 'read');
 
-		$media['metadata'] = json_decode($media['metadata'], true);
+		$media['metadata'] = self::decodeMetadata($media['metadata']);
 		$media['tags']     = self::decodeTags($media['tags']);
 
 		return $this->addFileLocations($media);
@@ -153,7 +153,7 @@ class MediaService
 
 		foreach ($result as &$media)
 		{
-			$media['metadata'] = json_decode((string) $media['metadata'], true);
+			$media['metadata'] = self::decodeMetadata($media['metadata']);
 			$media['tags']     = self::decodeTags(is_string($media['tags']) ? $media['tags'] : null);
 			// @infection-ignore-all a key of digits is a number in PHP: the cast is for the type
 			$media['path']     = '/ ' . implode(' / ', $paths[(string) $media['node_id']] ?? []);
@@ -219,14 +219,25 @@ class MediaService
 	}
 
 	/**
+	 * Only for the export to the players: the URL contains the credentials.
+	 *
+	 * @throws Exception
+	 */
+	public function fetchStreamUrl(string $checksum): string
+	{
+		return $this->streamService->buildPlayerUrl($this->fetchMediaByChecksum($checksum)['metadata']);
+	}
+
+	/**
 	 * @param list<string>|null $tags null keeps the tags
+	 * @param array{url: string, use_auth: bool, username: string, password: string}|null $stream null keeps the stream
 	 * @throws AccessDeniedException
 	 * @throws CoreException
 	 * @throws Exception
 	 * @throws NotFoundException
 	 * @throws UserException
 	 */
-	public function updateMedia(string $mediaId, string $filename, string $description, ?array $tags = null): int
+	public function updateMedia(string $mediaId, string $filename, string $description, ?array $tags = null, ?array $stream = null): int
 	{
 		$media = $this->fetchMediaById($mediaId);
 		$this->checkPermission($this->nodesRepository->findNodeOwner($media['node_id']), 'edit');
@@ -234,6 +245,13 @@ class MediaService
 		$fields = ['filename' => $filename, 'media_description' => $description];
 		if ($tags !== null)
 			$fields['tags'] = self::encodeTags($tags);
+
+		if ($stream !== null && $media['mimetype'] === StreamService::MIMETYPE)
+		{
+			$fields['metadata'] = $this->streamService->editMetadata($media['metadata'], $stream);
+			if ($fields['metadata'] !== $media['metadata'])
+				$this->mediaRepository->touchPlaylistItems($media['checksum']);
+		}
 
 		return $this->mediaRepository->update($mediaId, $fields);
 	}
@@ -331,10 +349,14 @@ class MediaService
 		/** @var array<string,mixed> $dataSet */
 		$dataSet = $this->mediaRepository->getFirstDataSet($this->mediaRepository->findById($mediaId));
 
+		if ($dataSet['mimetype'] === StreamService::MIMETYPE)
+			$dataSet = $this->streamService->prepareClone($dataSet);
+
 		$dataSet['media_id'] = Uuid::uuid4()->toString();
 		$dataSet['UID']      = $this->userSession->getUID();
 
 		$dataSet['uuid']     = $this->mediaRepository->insert($dataSet);
+		$dataSet['metadata'] = self::decodeMetadata($dataSet['metadata']);
 		$dataSet['tags']     = self::decodeTags(is_string($dataSet['tags'] ?? null) ? $dataSet['tags'] : null);
 
 		return $this->addFileLocations($dataSet);
@@ -431,5 +453,20 @@ class MediaService
 			throw new AccessDeniedException('mediapool', 'directory_not_' . ($permission === 'read' ? 'readable' : 'editable'), [
 				'node_id' => (int) ($node['node_id'] ?? 0)
 			]);
+	}
+
+	/**
+	 * The credentials of a stream never leave the server.
+	 */
+	private static function decodeMetadata(?string $json): mixed
+	{
+		$metadata = json_decode((string) $json, true);
+		if (is_array($metadata) && isset($metadata['stream_url']))
+		{
+			$metadata['stream_use_auth'] = isset($metadata['stream_password']);
+			unset($metadata['stream_username'], $metadata['stream_password']);
+		}
+
+		return $metadata;
 	}
 }

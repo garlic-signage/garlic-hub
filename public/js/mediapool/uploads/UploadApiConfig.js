@@ -21,5 +21,6 @@ export const UploadApiConfig = {
 	UPLOAD_LOCAL_FILE: "/async/mediapool/uploadLocalFile",
 	UPLOAD_FROM_URL: "/async/mediapool/uploadFromUrl",
 	GENERATE_IMAGE: "/async/mediapool/generateImage",
+	UPLOAD_STREAM_URL: "/async/mediapool/uploadStreamUrl",
 	SEARCH_STOCK_IMAGES: "/async/mediapool/searchStockImages"
 };

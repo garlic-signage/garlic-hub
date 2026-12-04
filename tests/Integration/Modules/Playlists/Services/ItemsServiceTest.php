@@ -69,6 +69,47 @@ class ItemsServiceTest extends ContainerTestCase
 		static::assertSame(15, $this->itemsService->fetchItemById(1)['default_duration']);
 	}
 
+	/**
+	 * The composer offers this duration to reset the item.
+	 */
+	public function testAStreamGetsTheDefaultDuration(): void
+	{
+		$this->actingAs(2);
+		$this->connection->executeStatement("UPDATE mediapool_files SET mimetype = 'video/x-stream', metadata = '{\"size\":0,\"duration\":0}' WHERE checksum = 'checksum-video'");
+		$this->connection->executeStatement("UPDATE playlists_items SET mimetype = 'video/x-stream' WHERE item_id = 2");
+
+		static::assertSame(15, $this->itemsService->fetchItemById(2)['default_duration']);
+	}
+
+	/**
+	 * Without a duration the player would never come to the next item.
+	 */
+	public function testAStreamNeedsADuration(): void
+	{
+		$this->actingAs(2);
+		$this->connection->executeStatement("UPDATE playlists_items SET datasource = 'stream' WHERE item_id = 2");
+		static::assertSame(30, $this->itemsService->updateItemDuration(2, 30));
+
+		try
+		{
+			$this->itemsService->updateItemDuration(2, 0);
+			static::fail('Expected a TranslatableModuleException');
+		}
+		catch (TranslatableModuleException $e)
+		{
+			static::assertSame('stream_needs_duration', $e->getTranslationKey());
+		}
+
+		static::assertSame(30, (int) $this->connection->fetchOne('SELECT item_duration FROM playlists_items WHERE item_id = 2'));
+	}
+
+	public function testAFileNeedsNoDuration(): void
+	{
+		$this->actingAs(2);
+
+		static::assertSame(0, $this->itemsService->updateItemDuration(2, 0));
+	}
+
 	public function testAMediaWhichIsNotInTheMediapoolAnymoreIsNotFound(): void
 	{
 		$this->actingAs(2);

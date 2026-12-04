@@ -26,6 +26,7 @@ use App\Framework\Exceptions\DatabaseException;
 use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Exceptions\UserException;
 use App\Framework\Controller\ReadsInput;
+use App\Framework\Media\StreamProtocol;
 use App\Modules\Mediapool\Services\MediaService;
 use Doctrine\DBAL\Exception;
 use Psr\Http\Message\ResponseInterface;
@@ -131,6 +132,10 @@ class Orchestrator
 		if (!is_string($this->input['description'] ?? null))
 			return $this->responseBuilder->missingDescription($response);
 
+		// only the edit of a stream sends an URL
+		if (array_key_exists('stream_url', $this->input))
+			return $this->validateStreamUrl($response);
+
 		return null;
 	}
 
@@ -140,7 +145,7 @@ class Orchestrator
 	 */
 	public function edit(ResponseInterface $response): ResponseInterface
 	{
-		$this->mediaService->updateMedia($this->text('media_id'), $this->text('filename'), $this->text('description'), $this->tags());
+		$this->mediaService->updateMedia($this->text('media_id'), $this->text('filename'), $this->text('description'), $this->tags(), $this->stream());
 
 		return $this->responseBuilder->generalSuccess($response, []);
 	}
@@ -215,5 +220,41 @@ class Orchestrator
 		$count = $this->mediaService->moveMedia($this->text('media_id'), $this->id('node_id'));
 
 		return $this->responseBuilder->generalSuccess($response, ['data' => ['deleted_media' => $count]]);
+	}
+
+	/**
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function validateStreamUrl(ResponseInterface $response): ?ResponseInterface
+	{
+		$url = trim($this->text('stream_url'));
+		if ($url === '')
+			return $this->responseBuilder->missingStreamUrl($response);
+
+		try
+		{
+			return StreamProtocol::isValidStreamUrl($url) ? null : $this->responseBuilder->invalidStreamUrl($response);
+		}
+		catch (\InvalidArgumentException)
+		{
+			return $this->responseBuilder->invalidStreamUrl($response);
+		}
+	}
+
+	/**
+	 * @return array{url: string, use_auth: bool, username: string, password: string}|null null when no stream is edited
+	 */
+	private function stream(): ?array
+	{
+		if (!array_key_exists('stream_url', $this->input))
+			return null;
+
+		return [
+			'url'      => trim($this->text('stream_url')),
+			'use_auth' => $this->text('stream_use_auth') !== '',
+			'username' => trim($this->text('stream_auth_username')),
+			'password' => $this->text('stream_auth_password')
+		];
 	}
 }

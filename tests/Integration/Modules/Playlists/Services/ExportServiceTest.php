@@ -23,12 +23,15 @@ namespace Tests\Integration\Modules\Playlists\Services;
 
 use App\Framework\Exceptions\AccessDeniedException;
 use App\Framework\Exceptions\TranslatableModuleException;
+use App\Framework\Security\Crypt;
 use App\Modules\Playlists\Collector\Builder\BuildHelper;
 use App\Modules\Playlists\Collector\ContentReader;
 use App\Modules\Playlists\Collector\ExternalContentReader;
 use App\Modules\Playlists\Helper\TemplateItemName;
+use Defuse\Crypto\Crypto;
 use GuzzleHttp\Client;
 use App\Modules\Playlists\Services\ExportService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\NullLogger;
 use Tests\Integration\Modules\Playlists\BuildsExportService;
@@ -77,6 +80,42 @@ class ExportServiceTest extends ContainerTestCase
 		static::assertSame([68, 1170, 63], array_map(intval(...), (array) $this->connection->fetchNumeric('SELECT duration, filesize, owner_duration FROM playlists WHERE playlist_id = 1')));
 		static::assertNotSame('0000-00-00 00:00:00', $this->connection->fetchOne('SELECT export_time FROM playlists WHERE playlist_id = 1'));
 		static::assertFalse($this->connection->isTransactionActive());
+	}
+
+	/**
+	 * @return array<string,array{string,array<string,string>,string}>
+	 */
+	public static function streams(): array
+	{
+		return [
+			'without credentials' => ['rtsp://cam.example.com:554/live/1', [], 'rtsp://cam.example.com:554/live/1'],
+			'with credentials'    => ['rtsp://cam.example.com:554/live/1', ['stream_username' => 'admin', 'stream_password' => 'secret'], 'rtsp://admin:secret@cam.example.com:554/live/1'],
+			'encrypted'           => ['rtsps://cam.example.com', ['stream_username' => 'admin', 'stream_password' => 'secret'], 'rtsps://admin:secret@cam.example.com'],
+			'special characters'  => ['rtsp://cam.example.com/1', ['stream_username' => 'me@home', 'stream_password' => 'a:b/c d&+'], 'rtsp://me%40home:a%3Ab%2Fc%20d%26%2B@cam.example.com/1'],
+		];
+	}
+
+	/**
+	 * The player connects to the stream itself, so it needs the credentials. There is no file to load before.
+	 *
+	 * @param array<string,string> $credentials
+	 */
+	#[DataProvider('streams')]
+	public function testAStreamIsPlayedFromItsUrlAndNotPrefetched(string $url, array $credentials, string $expected): void
+	{
+		$this->actingAs(2);
+		$key      = $this->container->get(Crypt::class)->getEncryptionKey();
+		$metadata = ['size' => 0, 'dimensions' => [], 'duration' => 0, 'stream_url' => $url]
+			+ array_map(static fn(string $credential): string => Crypto::encrypt($credential, $key), $credentials);
+		$this->connection->executeStatement("UPDATE mediapool_files SET mimetype = 'video/x-stream', extension = 'stream', metadata = ? WHERE checksum = 'checksum-video'", [json_encode($metadata)]);
+		$this->connection->executeStatement("UPDATE playlists_items SET mimetype = 'video/x-stream', datasource = 'stream' WHERE item_id = 2");
+
+		$this->exportService->exportToSmil(1);
+
+		$read = fn(string $file): string => (string) file_get_contents($this->workspace->absolute('/var/smil/playlists/1/' . $file . '.smil'));
+		static::assertStringContainsString('src="' . $expected . '"', $read('items'));
+		static::assertStringNotContainsString('cam.example.com', $read('prefetch'));
+		static::assertStringNotContainsString('checksum-video', $read('prefetch') . $read('items'));
 	}
 
 	/**
