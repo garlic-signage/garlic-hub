@@ -1,4 +1,4 @@
-  #!/bin/bash
+#!/bin/bash
 # Updates garlic-hub on a Pi with the garlic-hub image to the latest release. Installed as /usr/local/sbin/garlic-hub-update.
 # Started by hand (sudo garlic-hub-update) or by the button on the page /system/update: PHP writes
 # shared/var/update/requested, garlic-hub-update.path sees it and starts garlic-hub-update.service.

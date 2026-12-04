@@ -31,7 +31,8 @@ namespace App\Modules\Auth;
  * An attempt counts before the password is checked: parallel requests must not all pass a limit which none of them
  * raised yet. A right password takes its attempt back.
  *
- * The address is the one of the visitor (ClientIp), also behind a trusted reverse proxy.
+ * The address is the one of the visitor (ClientIp), also behind a trusted reverse proxy. An IPv6 address counts by its
+ * /64 network: every connection has one, and who changes the address in it for every attempt must not start anew.
  */
 readonly class LoginThrottle
 {
@@ -141,12 +142,28 @@ readonly class LoginThrottle
 
 	private function userKey(string $identifier, string $ip): string
 	{
-		return 'login_fail_user_' . hash('sha256', strtolower(trim($identifier)) . '|' . $ip);
+		return 'login_fail_user_' . hash('sha256', strtolower(trim($identifier)) . '|' . self::network($ip));
 	}
 
 	private function ipKey(string $ip): string
 	{
 		// @infection-ignore-all the prefix only separates it from the other keys, which are hashes, too
-		return 'login_fail_ip_' . hash('sha256', $ip);
+		return 'login_fail_ip_' . hash('sha256', self::network($ip));
+	}
+
+	/**
+	 * IPv4 as it is, IPv6 as its /64 network, an IPv4 address in IPv6 (::ffff:a.b.c.d) as the IPv4 address.
+	 * Anything else, e.g. an empty address without a request, stays as it is.
+	 */
+	private static function network(string $ip): string
+	{
+		$binary = @inet_pton($ip);
+		if ($binary === false || strlen($binary) !== 16)
+			return $ip;
+
+		if (str_starts_with($binary, str_repeat("\0", 10) . "\xff\xff"))
+			return (string) inet_ntop(substr($binary, 12));
+
+		return inet_ntop(substr($binary, 0, 8) . str_repeat("\0", 8)) . '/64';
 	}
 }

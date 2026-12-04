@@ -39,7 +39,7 @@ class GarlicPlayer {
 
         this.#player = new core.Player({
             root: ROOT,
-            index: this.#ownIndex(),
+            index: this.#indexFromUrl(),
             seed: crypto.getRandomValues(new Uint32Array(1))[0],
             preview: this.#preview, // the core sends no reports and fetches no tasks
         });
@@ -66,12 +66,13 @@ class GarlicPlayer {
         this.#tick();
     }
 
-    /// The index of the URL only from this server: a link with a foreign index would run its widgets and web pages in
-    /// the origin of the hub, with the session of whoever opens it. Without one the settings ask (garlic-lib).
-    #ownIndex() {
+    /// The index of the URL. In garlic-hub only one of the own origin: a link with a foreign index would run its widgets
+    /// and web pages in the origin of the hub, with the session of whoever opens it. scripts/player-builds/wasm.sh marks
+    /// the copy for the hub with <meta name="garlic-index-origin" content="same">. Refused, the settings ask (garlic-lib).
+    #indexFromUrl() {
         const index = this.#params.get('index') ?? '';
-        if (index === '')
-            return '';
+        if (index === '' || document.querySelector('meta[name="garlic-index-origin"]')?.content !== 'same')
+            return index;
         try {
             return new URL(index, location.href).origin === location.origin ? index : '';
         } catch {

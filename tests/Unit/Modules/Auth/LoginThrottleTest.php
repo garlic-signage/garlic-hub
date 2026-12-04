@@ -72,6 +72,43 @@ class LoginThrottleTest extends TestCase
 		static::assertTrue($this->throttle->attempt('admin', '10.0.0.2'));
 	}
 
+	/**
+	 * Every connection has a /64 network: a new address in it for every attempt starts no new count.
+	 */
+	public function testAnotherIpv6AddressInTheSameNetworkCountsTogether(): void
+	{
+		for ($i = 1; $i <= LoginThrottle::MAX_FAILURES_PER_USER_AND_IP; $i++)
+			static::assertTrue($this->throttle->attempt('admin', '2001:db8:1:2::' . dechex($i)));
+
+		static::assertFalse($this->throttle->attempt('admin', '2001:db8:1:2:ffff:ffff:ffff:ffff'));
+	}
+
+	public function testTheAddressOfAnIpv6NetworkIsBlockedWithDifferentUsers(): void
+	{
+		for ($i = 1; $i <= LoginThrottle::MAX_FAILURES_PER_IP; $i++)
+			static::assertTrue($this->throttle->attempt('user' . $i, '2001:db8:1:2::' . dechex($i)));
+
+		static::assertTrue($this->throttle->isBlocked('another', '2001:db8:1:2::abcd'));
+	}
+
+	public function testAnotherIpv6NetworkIsNotBlocked(): void
+	{
+		$this->attempts('admin', '2001:db8:1:2::1', LoginThrottle::MAX_FAILURES_PER_USER_AND_IP);
+
+		static::assertTrue($this->throttle->attempt('admin', '2001:db8:1:3::1'));
+	}
+
+	/**
+	 * A dual stack server may see an IPv4 visitor as ::ffff:a.b.c.d.
+	 */
+	public function testAnIpv4AddressInIpv6CountsLikeTheIpv4Address(): void
+	{
+		$this->attempts('admin', '::ffff:10.0.0.1', LoginThrottle::MAX_FAILURES_PER_USER_AND_IP);
+
+		static::assertFalse($this->throttle->attempt('admin', '10.0.0.1'));
+		static::assertTrue($this->throttle->attempt('admin', '10.0.0.2'));
+	}
+
 	public function testUsernameIsCaseAndWhitespaceInsensitive(): void
 	{
 		$this->attempts(' Admin ', '10.0.0.1', LoginThrottle::MAX_FAILURES_PER_USER_AND_IP);
