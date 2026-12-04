@@ -207,6 +207,8 @@ class UploadTest extends ContainerTestCase
 			'another image type' => ['bild.jpg', 'image/jpeg'],
 			'no ending'          => ['bild', 'image/png'],
 			'double ending'      => ['bild.php.png', 'image/png'],
+			'json'               => ['bild.json', 'application/json'],
+			'any binary'         => ['bild.bin', 'application/octet-stream'],
 		];
 	}
 
@@ -368,6 +370,48 @@ class UploadTest extends ContainerTestCase
 		static::assertSame([], $this->rows());
 	}
 
+	/**
+	 * The checks belong to the file, not to the type the client names: a picture named as JSON gets the limits and the
+	 * check of a picture all the same.
+	 */
+	public function testAnImageNamedAsAnotherTypeGetsTheChecksOfAnImage(): void
+	{
+		$this->actingAs(2);
+		$imagick = new Imagick();
+		$imagick->newImage(3841, 2, 'red');
+		$imagick->setImageFormat('png');
+		$path = $this->dir . '/incoming/wide-json.tmp';
+		file_put_contents($path, $imagick->getImagesBlob());
+
+		try
+		{
+			$this->uploadService->uploadMediaFile(8, 2, new UploadedFile($path, 'wide.json', 'application/json', (int) filesize($path)), []);
+			static::fail('Expected a TranslatableModuleException');
+		}
+		catch (\App\Framework\Exceptions\TranslatableModuleException $e)
+		{
+			static::assertSame('width_exceeded', $e->getTranslationKey());
+		}
+
+		static::assertSame([], $this->listing('originals'));
+		static::assertSame([], $this->listing('uploads'));
+		static::assertSame([], $this->rows());
+	}
+
+	/**
+	 * The dimensions are measured by the handler of the picture, also when the client named another type.
+	 */
+	public function testAnImageNamedAsJsonHasItsDimensions(): void
+	{
+		$this->actingAs(2);
+
+		$this->uploadService->uploadMediaFile(8, 2, $this->png('bild.json', 90, 'application/json'), []);
+
+		$metadata = json_decode($this->rows()[0]['metadata'], true);
+		static::assertSame(['width' => 8, 'height' => 6], $metadata['dimensions']);
+		static::assertCount(1, $this->listing('thumbs'));
+	}
+
 	public function testAnExternalImageIsStoredLikeAnUploadedOne(): void
 	{
 		$this->actingAs(2);
@@ -481,14 +525,15 @@ class UploadTest extends ContainerTestCase
 	}
 
 	/**
-	 * @return array<string,array{string,string}>
+	 * @return array<string,array{string,string,string}> the name, the content, the message for the user
 	 */
 	public static function filesWhichCanNotBeRead(): array
 	{
 		return [
-			'text as png'        => ['x.png', 'this is no image'],
-			'script as gif'      => ['evil.php', "GIF89a<?php echo 1;"],
-			'cut off png header' => ['kaputt.png', "\x89PNG\r\n\x1a\n\x00\x00"],
+			// the file is text: there is no handler for it, whatever type the client names
+			'text as png'        => ['x.png', 'this is no image', 'unsupported_mimetype'],
+			'script as gif'      => ['evil.php', "GIF89a<?php echo 1;", 'file_not_readable'],
+			'cut off png header' => ['kaputt.png', "\x89PNG\r\n\x1a\n\x00\x00", 'file_not_readable'],
 		];
 	}
 
@@ -497,7 +542,7 @@ class UploadTest extends ContainerTestCase
 	 * the file stays in the storage.
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('filesWhichCanNotBeRead')]
-	public function testAFileWhichCanNotBeReadLeavesNothingBehind(string $name, string $content): void
+	public function testAFileWhichCanNotBeReadLeavesNothingBehind(string $name, string $content, string $message): void
 	{
 		$this->actingAs(2);
 		$type = str_ends_with($name, 'php') ? 'image/gif' : 'image/png';
@@ -509,8 +554,9 @@ class UploadTest extends ContainerTestCase
 		}
 		catch (\App\Framework\Exceptions\TranslatableModuleException $e)
 		{
-			static::assertSame('file_not_readable', $e->getTranslationKey());
-			static::assertNotNull($e->getPrevious(), 'the reason stays for the log');
+			static::assertSame($message, $e->getTranslationKey());
+			if ($message === 'file_not_readable')
+				static::assertNotNull($e->getPrevious(), 'the reason stays for the log');
 		}
 
 		static::assertSame([], $this->listing('originals'));

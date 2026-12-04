@@ -30,8 +30,10 @@ use App\Framework\Media\MimeTypeService;
 use App\Framework\Security\Crypt;
 use App\Modules\Mediapool\Repositories\FilesRepository;
 use App\Modules\Mediapool\Utils\AbstractMediaHandler;
+use App\Modules\Mediapool\Utils\Audio;
 use App\Modules\Mediapool\Utils\MediaHandlerFactory;
 use App\Modules\Mediapool\Utils\SsrfValidator;
+use App\Modules\Mediapool\Utils\Widget;
 use Defuse\Crypto\Crypto;
 use Doctrine\DBAL\Exception;
 use GuzzleHttp\Client;
@@ -284,7 +286,8 @@ readonly class UploadService
 			$newFilePath = null;
 			try
 			{
-				$mimetype    = $this->mimeTypeDetector->detectFromFile($mediaHandler->getAbsolutePath($uploadedPath));
+				$mimetype     = $this->mimeTypeDetector->detectFromFile($mediaHandler->getAbsolutePath($uploadedPath));
+				$mediaHandler = $this->handlerForDetectedType($mediaHandler, $mimetype);
 				// extensions can be wrong we get from mimetype
 				$ext         = $this->mimeTypeDetector->determineExtensionByMimeType($mimetype);
 				$newFilePath = $mediaHandler->determineNewFilePath($uploadedPath, $fileHash, $ext);
@@ -350,6 +353,35 @@ readonly class UploadService
 	 * A file which the libraries can not read is the problem of the file, not of the server: the user gets a text.
 	 * The checks of the sizes and the resolution have their own texts already.
 	 */
+	/**
+	 * The handler was chosen by the type which the client or the foreign server named. The checks have to fit the file
+	 * itself: a picture named as JSON would pass without limits and without Imagick otherwise.
+	 *
+	 * @throws TranslatableModuleException when there is no handler for the detected type
+	 */
+	private function handlerForDetectedType(AbstractMediaHandler $named, string $detected): AbstractMediaHandler
+	{
+		// finfo does not know the file: the check of the named handler decides (Imagick, ffprobe, the ZIP of a widget)
+		if ($detected === 'application/octet-stream')
+			return $named;
+
+		// a widget without the extension .wgt is a ZIP archive for finfo; its own check reads the config.xml
+		if ($named instanceof Widget && $detected === 'application/zip')
+			return $named;
+
+		// the containers of audio are video types for finfo (e.g. audio in WebM or MP4); ffprobe checks the file
+		if ($named instanceof Audio && str_starts_with($detected, 'video/'))
+			return $named;
+
+		$handler = $this->mediaHandlerFactory->createMediaHandler($detected);
+		if ($handler::class === $named::class)
+			return $named;
+
+		$handler->setMetadata($named->getMetadata());
+
+		return $handler;
+	}
+
 	private function explainFailure(Throwable $e): Throwable
 	{
 		if ($e instanceof ImagickException || $e instanceof FrameworkException || $e instanceof CoreException)
