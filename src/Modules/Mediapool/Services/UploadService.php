@@ -37,11 +37,11 @@ use Doctrine\DBAL\Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\TransferException;
+use GuzzleHttp\Psr7\Uri;
+use GuzzleHttp\Psr7\UriResolver;
 use ImagickException;
 use League\Flysystem\FilesystemException;
-use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\UriInterface;
 use Ramsey\Uuid\Uuid;
 use Slim\Psr7\UploadedFile;
 use Throwable;
@@ -134,23 +134,10 @@ readonly class UploadService
 	public function uploadExternalMedia(int $nodeId, int $UID, string $externalLink, array $extMetadata): array
 	{
 		$this->checkNodeUploadable($nodeId);
-		$resolved = $this->ssrfValidator->validateAndResolveUrl($externalLink);
-		// The host is pinned to the checked IP. A redirect leads to another address, which is checked the same way:
-		// otherwise a page of the user could send the server to its own network.
-		$curlOpts = [
-			'curl'            => [CURLOPT_RESOLVE => ["{$resolved['host']}:{$resolved['port']}:{$resolved['ip']}"]],
-			'allow_redirects' => [
-				'max'         => self::MAX_REDIRECTS,
-				'on_redirect' => function (RequestInterface $request, ResponseInterface $response, UriInterface $uri): void
-				{
-					$this->ssrfValidator->validateAndResolveUrl((string) $uri);
-				}
-			]
-		];
 
 		try
 		{
-			$response    = $this->client->head($externalLink, $curlOpts);
+			[$finalLink, $options, $response] = $this->headWithCheckedRedirects($externalLink);
 			$preMimeType = $response->getHeaderLine('Content-Type');
 			// workaround if no content-type sent
 			if ($preMimeType === '' && (str_contains($externalLink, 'mp4') ||
@@ -160,7 +147,13 @@ readonly class UploadService
 			$contentLength = $response->getHeaderLine('Content-Length');
 			$mediaHandler  = $this->mediaHandlerFactory->createMediaHandler($preMimeType);
 			$mediaHandler->checkFileBeforeUpload((int) $contentLength);
-			$uploadPath    = $mediaHandler->uploadFromExternal($this->client, $externalLink, $curlOpts);
+			// the GET goes to the checked target directly: a redirect now would lead to an unchecked address
+			$options['on_headers'] = static function (ResponseInterface $response) use ($finalLink): void
+			{
+				if ($response->getStatusCode() >= 300)
+					throw new \RuntimeException('Unexpected answer ' . $response->getStatusCode() . ' from ' . $finalLink);
+			};
+			$uploadPath = $mediaHandler->uploadFromExternal($this->client, $finalLink, $options);
 		}
 		catch (TransferException $e)
 		{
@@ -169,6 +162,57 @@ readonly class UploadService
 		}
 
 		return $this->insertDataset($mediaHandler, $uploadPath, $nodeId, $UID, $extMetadata);
+	}
+
+	/**
+	 * Follows the redirects itself: every target is checked and the request to it pinned to the checked IP. Guzzle
+	 * would ask the name server again for a new host, which could answer with an address of the own network then.
+	 *
+	 * @return array{string, array<string,mixed>, ResponseInterface} the last address, its options and its answer
+	 * @throws TranslatableModuleException
+	 * @throws GuzzleException
+	 */
+	private function headWithCheckedRedirects(string $url): array
+	{
+		for ($redirects = 0; ; $redirects++)
+		{
+			$options  = $this->pinnedOptions($url);
+			$response = $this->client->head($url, $options);
+			$location = $response->getHeaderLine('Location');
+			$status   = $response->getStatusCode();
+			if ($status < 300 || $status >= 400 || $location === '')
+				return [$url, $options, $response];
+
+			if ($redirects >= self::MAX_REDIRECTS)
+				throw new TranslatableModuleException('mediapool', 'external_media_not_loadable', ['url' => $url]);
+
+			try
+			{
+				$url = (string) UriResolver::resolve(new Uri($url), new Uri($location));
+			}
+			catch (\InvalidArgumentException $e)
+			{
+				throw new TranslatableModuleException('mediapool', 'external_media_not_loadable', ['url' => $url], $e);
+			}
+		}
+	}
+
+	/**
+	 * @return array<string,mixed> Guzzle options which bind the host to the checked IP and follow no redirect
+	 * @throws TranslatableModuleException
+	 */
+	private function pinnedOptions(string $url): array
+	{
+		$resolved = $this->ssrfValidator->validateAndResolveUrl($url);
+		$options  = ['allow_redirects' => false];
+		// an IP address as host is not resolved by curl, there is nothing to pin
+		if ($resolved['host'] !== $resolved['ip'])
+		{
+			$ip = str_contains($resolved['ip'], ':') ? '[' . $resolved['ip'] . ']' : $resolved['ip'];
+			$options['curl'] = [CURLOPT_RESOLVE => ["{$resolved['host']}:{$resolved['port']}:{$ip}"]];
+		}
+
+		return $options;
 	}
 
 	/**

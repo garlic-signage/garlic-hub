@@ -53,13 +53,15 @@ use Slim\Psr7\UploadedFile;
  */
 class UploadServiceTest extends TestCase
 {
-	/** @var array<string,string> */
+	/** @var array<string,list<string>> */
 	private const array DNS = [
-		'media.example.com' => '93.184.216.34',
-		'cdn.example.com'   => '93.184.216.35',
-		'internal.example'  => '10.0.0.5',
-		'metadata.example'  => '169.254.169.254',
-		'loopback.example'  => '127.0.0.1',
+		'media.example.com' => ['93.184.216.34'],
+		'cdn.example.com'   => ['93.184.216.35'],
+		'v6.example.com'    => ['2606:2800:220:1::1'],
+		'internal.example'  => ['10.0.0.5'],
+		'metadata.example'  => ['169.254.169.254'],
+		'loopback.example'  => ['127.0.0.1'],
+		'dual.example'      => ['93.184.216.34', 'fd00::5'],
 	];
 
 	/** @var list<array{request:RequestInterface,options:array<string,mixed>}> every request which was sent */
@@ -68,6 +70,8 @@ class UploadServiceTest extends TestCase
 	/** @var list<string> the types for which a handler was asked */
 	private array $askedTypes = [];
 	private bool $factoryGivesAHandler = false;
+	/** the handler makes the GET with the options it gets and stops the upload then */
+	private bool $handlerFetches = false;
 
 	protected function setUp(): void
 	{
@@ -76,6 +80,7 @@ class UploadServiceTest extends TestCase
 		$this->uploadable = true;
 		$this->askedTypes = [];
 		$this->factoryGivesAHandler = false;
+		$this->handlerFetches       = false;
 	}
 
 	/**
@@ -100,6 +105,17 @@ class UploadServiceTest extends TestCase
 		$factory->method('createMediaHandler')->willReturnCallback(function (string $mimeType): AbstractMediaHandler
 		{
 			$this->askedTypes[] = $mimeType;
+			if ($this->handlerFetches)
+			{
+				$handler = $this->createStub(AbstractMediaHandler::class);
+				$handler->method('uploadFromExternal')->willReturnCallback(static function (Client $client, string $uri, array $options): string
+				{
+					$client->request('GET', $uri, $options);
+					throw new TranslatableModuleException('mediapool', 'fetched');
+				});
+
+				return $handler;
+			}
 			if ($this->factoryGivesAHandler)
 				return $this->createStub(AbstractMediaHandler::class);
 
@@ -112,7 +128,7 @@ class UploadServiceTest extends TestCase
 			new Client(['handler' => $stack]),
 			$this->createStub(FilesRepository::class),
 			$this->createStub(MimeTypeService::class),
-			new SsrfValidator(static fn(string $host): string => self::DNS[$host] ?? $host),
+			new SsrfValidator(static fn(string $host): array => self::DNS[$host] ?? []),
 			$this->createStub(Crypt::class)
 		);
 	}
@@ -297,6 +313,8 @@ class UploadServiceTest extends TestCase
 			'metadata'        => ['http://metadata.example/latest/meta-data/'],
 			'loopback'        => ['http://loopback.example:8080/a.png'],
 			'ip address'      => ['http://127.0.0.1/a.png'],
+			'internal AAAA'   => ['http://dual.example/a.png'],
+			'ipv6 loopback'   => ['http://[::1]/a.png'],
 		];
 	}
 
@@ -348,6 +366,8 @@ class UploadServiceTest extends TestCase
 			'loopback'        => ['http://loopback.example/admin'],
 			'ip address'      => ['http://127.0.0.1:9000/'],
 			'unknown host'    => ['http://nowhere.example/a.png'],
+			'internal AAAA'   => ['http://dual.example/a.png'],
+			'ipv6 unique'     => ['http://[fd00::1]/a.png'],
 		];
 	}
 
@@ -375,7 +395,7 @@ class UploadServiceTest extends TestCase
 	}
 
 	/**
-	 * Guzzle itself follows only http and https.
+	 * Only http and https are followed.
 	 */
 	#[Group('units')]
 	public function testARedirectToAnotherProtocolIsAMessageForTheUser(): void
@@ -389,10 +409,99 @@ class UploadServiceTest extends TestCase
 		}
 		catch (TranslatableModuleException $e)
 		{
-			static::assertSame('external_media_not_loadable', $e->getTranslationKey());
+			static::assertSame('url_invalid', $e->getTranslationKey());
 		}
 
 		static::assertCount(1, $this->sent);
+	}
+
+	/**
+	 * @return array<string,array{string,string,string}> the Location, the address of the GET, the pin of the target
+	 */
+	public static function redirectTargets(): array
+	{
+		return [
+			'another host'   => ['https://cdn.example.com/b.png', 'https://cdn.example.com/b.png', 'cdn.example.com:443:93.184.216.35'],
+			'relative path'  => ['/b.png', 'https://media.example.com/b.png', 'media.example.com:443:93.184.216.34'],
+			'ipv6 only host' => ['https://v6.example.com/b.png', 'https://v6.example.com/b.png', 'v6.example.com:443:[2606:2800:220:1::1]'],
+		];
+	}
+
+	/**
+	 * Every target of a redirect is pinned to its own checked IP. The GET goes to the last target directly and
+	 * follows no redirect itself.
+	 */
+	#[Group('units')]
+	#[DataProvider('redirectTargets')]
+	public function testARedirectIsPinnedToTheIpOfItsTarget(string $location, string $target, string $pin): void
+	{
+		$this->handlerFetches = true;
+		$service = $this->service([
+			new Response(302, ['Location' => $location]),
+			new Response(200, ['Content-Type' => 'image/png']),
+			new Response(200),
+		]);
+
+		try
+		{
+			$service->uploadExternalMedia(7, 1, 'https://media.example.com/a.png', []);
+			static::fail('The handler has to stop the upload');
+		}
+		catch (TranslatableModuleException $e)
+		{
+			static::assertSame('fetched', $e->getTranslationKey());
+		}
+
+		static::assertCount(3, $this->sent);
+		static::assertSame('HEAD', $this->sent[1]['request']->getMethod());
+		static::assertSame([$pin], $this->sent[1]['options']['curl'][CURLOPT_RESOLVE] ?? null);
+		static::assertSame('GET', $this->sent[2]['request']->getMethod());
+		static::assertSame($target, (string) $this->sent[2]['request']->getUri());
+		static::assertSame([$pin], $this->sent[2]['options']['curl'][CURLOPT_RESOLVE] ?? null);
+		static::assertFalse($this->sent[2]['options']['allow_redirects']);
+	}
+
+	/**
+	 * A server which redirects the GET differently than the HEAD would lead to an unchecked address.
+	 */
+	#[Group('units')]
+	public function testARedirectOfTheDownloadIsAMessageForTheUser(): void
+	{
+		$this->handlerFetches = true;
+		$service = $this->service([
+			new Response(200, ['Content-Type' => 'image/png']),
+			new Response(302, ['Location' => 'http://internal.example/secret']),
+		]);
+
+		try
+		{
+			$service->uploadExternalMedia(7, 1, 'https://media.example.com/a.png', []);
+			static::fail('Expected a TranslatableModuleException');
+		}
+		catch (TranslatableModuleException $e)
+		{
+			static::assertSame('external_media_not_loadable', $e->getTranslationKey());
+		}
+
+		static::assertCount(2, $this->sent);
+	}
+
+	/**
+	 * An IP address as host is not resolved by curl, so there is nothing to pin.
+	 */
+	#[Group('units')]
+	public function testAnIpAddressAsHostIsNotPinned(): void
+	{
+		try
+		{
+			$this->service([new Response(404)])->uploadExternalMedia(7, 1, 'https://[2606:4700::1111]/a.png', []);
+		}
+		catch (TranslatableModuleException)
+		{
+		}
+
+		static::assertCount(1, $this->sent);
+		static::assertArrayNotHasKey('curl', $this->sent[0]['options']);
 	}
 
 	/**
@@ -472,7 +581,7 @@ class UploadServiceTest extends TestCase
 		$mimeTypes->method('detectFromFile')->willReturn('image/png');
 		$mimeTypes->method('determineExtensionByMimeType')->willReturn('png');
 
-		return new UploadService($factory, $nodes, new Client(), $repository, $mimeTypes, new SsrfValidator(static fn(string $host): string => $host), $this->createStub(Crypt::class));
+		return new UploadService($factory, $nodes, new Client(), $repository, $mimeTypes, new SsrfValidator(static fn(string $host): array => []), $this->createStub(Crypt::class));
 	}
 
 	/**

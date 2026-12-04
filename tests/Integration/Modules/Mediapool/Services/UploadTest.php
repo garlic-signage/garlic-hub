@@ -91,7 +91,7 @@ class UploadTest extends ContainerTestCase
 			new Client(['handler' => HandlerStack::create(new MockHandler($answers))]),
 			new FilesRepository($this->connection),
 			$this->container->get(MimeTypeService::class),
-			new SsrfValidator(static fn(string $host): string => $host === 'media.example.com' ? '93.184.216.34' : $host),
+			new SsrfValidator(static fn(string $host): array => $host === 'media.example.com' ? ['93.184.216.34'] : []),
 			$this->container->get(Crypt::class)
 		);
 	}

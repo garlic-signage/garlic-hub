@@ -32,23 +32,27 @@ use PHPUnit\Framework\TestCase;
  */
 class SsrfValidatorTest extends TestCase
 {
-	/** @var array<string,string> host => IP */
+	/** @var array<string,list<string>> host => IPs */
 	private const array DNS = [
-		'media.example.com' => '93.184.216.34',
-		'intranet.example'  => '10.0.0.5',
-		'router.example'    => '192.168.1.1',
-		'docker.example'    => '172.17.0.2',
-		'loopback.example'  => '127.0.0.1',
-		'metadata.example'  => '169.254.169.254',
-		'carrier.example'   => '100.100.100.200',
-		'zero.example'      => '0.0.0.0',
-		'multicast.example' => '224.0.0.1',
-		'broadcast.example' => '255.255.255.255',
+		'media.example.com' => ['93.184.216.34'],
+		'v6.example.com'    => ['2606:2800:220:1::1'],
+		'both.example.com'  => ['93.184.216.34', '2606:2800:220:1::1'],
+		'intranet.example'  => ['10.0.0.5'],
+		'router.example'    => ['192.168.1.1'],
+		'docker.example'    => ['172.17.0.2'],
+		'loopback.example'  => ['127.0.0.1'],
+		'metadata.example'  => ['169.254.169.254'],
+		'carrier.example'   => ['100.100.100.200'],
+		'zero.example'      => ['0.0.0.0'],
+		'multicast.example' => ['224.0.0.1'],
+		'broadcast.example' => ['255.255.255.255'],
+		'dual.example'      => ['93.184.216.34', '::1'],
+		'ula.example'       => ['fd00::5'],
 	];
 
 	private function validator(): SsrfValidator
 	{
-		return new SsrfValidator(static fn(string $host): string => self::DNS[$host] ?? $host);
+		return new SsrfValidator(static fn(string $host): array => self::DNS[$host] ?? []);
 	}
 
 	/**
@@ -101,6 +105,19 @@ class SsrfValidatorTest extends TestCase
 			'metadata as address'       => ['http://169.254.169.254/latest/meta-data/'],
 			'shared space as address'   => ['http://100.64.0.1/'],
 			'user info trick'           => ['http://media.example.com@loopback.example/a.jpg'],
+			'public A, internal AAAA'   => ['http://dual.example/a.jpg'],
+			'unique local by name'      => ['http://ula.example/a.jpg'],
+			'ipv6 loopback'             => ['http://[::1]/a.jpg'],
+			'ipv6 unspecified'          => ['http://[::]/a.jpg'],
+			'ipv6 link local'           => ['http://[fe80::1]/a.jpg'],
+			'ipv6 unique local'         => ['http://[fd12:3456::1]/a.jpg'],
+			'ipv6 multicast'            => ['http://[ff02::1]/a.jpg'],
+			'ipv6 site local'           => ['http://[fec0::1]/a.jpg'],
+			'ipv4 mapped'               => ['http://[::ffff:127.0.0.1]/a.jpg'],
+			'nat64'                     => ['http://[64:ff9b::7f00:1]/a.jpg'],
+			'teredo'                    => ['http://[2001::1]/a.jpg'],
+			'documentation'             => ['http://[2001:db8::1]/a.jpg'],
+			'6to4'                      => ['http://[2002:7f00:1::1]/a.jpg'],
 		];
 	}
 
@@ -120,15 +137,15 @@ class SsrfValidatorTest extends TestCase
 	public static function notResolvableProvider(): array
 	{
 		return [
-			'unknown host'  => ['http://nowhere.example/a.jpg'],
-			'ipv6 literal'  => ['http://[::1]/a.jpg'],
-			'ipv6 public'   => ['http://[2001:db8::1]/a.jpg'],
+			'unknown host'         => ['http://nowhere.example/a.jpg'],
+			'loopback as a number' => ['http://2130706433/a.jpg'],
+			'loopback short'       => ['http://127.1/a.jpg'],
 		];
 	}
 
 	#[Group('units')]
 	#[DataProvider('notResolvableProvider')]
-	public function testAHostWithoutAnIpv4AddressIsNotResolvable(string $url): void
+	public function testAHostWithoutAnAddressIsNotResolvable(string $url): void
 	{
 		$this->expectException(TranslatableModuleException::class);
 		$this->expectExceptionMessage('url_not_resolvable');
@@ -188,8 +205,40 @@ class SsrfValidatorTest extends TestCase
 	}
 
 	/**
-	 * Without an own resolver the system is asked: localhost is always the own machine.
+	 * The brackets belong to the URL, not to the address.
+	 *
+	 * @throws TranslatableModuleException
 	 */
+	#[Group('units')]
+	public function testAPublicIpv6AddressIsAllowed(): void
+	{
+		$result = $this->validator()->validateAndResolveUrl('https://[2606:4700::1111]/a.jpg');
+
+		static::assertSame('2606:4700::1111', $result['ip']);
+		static::assertSame('2606:4700::1111', $result['host']);
+	}
+
+	/**
+	 * @return array<string, array{string,string}>
+	 */
+	public static function publicHostProvider(): array
+	{
+		return [
+			'only AAAA'      => ['https://v6.example.com/a.jpg', '2606:2800:220:1::1'],
+			'A and AAAA'     => ['https://both.example.com/a.jpg', '93.184.216.34'],
+		];
+	}
+
+	/**
+	 * @throws TranslatableModuleException
+	 */
+	#[Group('units')]
+	#[DataProvider('publicHostProvider')]
+	public function testAHostWithPublicAddressesGivesTheFirstToPin(string $url, string $ip): void
+	{
+		static::assertSame($ip, $this->validator()->validateAndResolveUrl($url)['ip']);
+	}
+
 	/**
 	 * The edges of the blocked ranges: link local 169.254/16, shared space 100.64/10, multicast 224/4.
 	 *
@@ -241,6 +290,9 @@ class SsrfValidatorTest extends TestCase
 		$this->validator()->validateAndResolveUrl('http://' . $ip . '/a.jpg');
 	}
 
+	/**
+	 * Without an own resolver the name server is asked: localhost is always the own machine.
+	 */
 	#[Group('units')]
 	public function testTheSystemResolverKnowsLocalhost(): void
 	{

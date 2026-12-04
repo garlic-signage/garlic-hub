@@ -92,7 +92,7 @@ class UploadControllerTest extends ControllerTestCase
 			new Client(['handler' => $stack]),
 			new FilesRepository($this->connection),
 			$this->container->get(MimeTypeService::class),
-			new SsrfValidator(static fn(string $host): string => ['media.example.com' => '93.184.216.34', 'intranet.example' => '10.0.0.5'][$host] ?? $host),
+			new SsrfValidator(static fn(string $host): array => (['media.example.com' => ['93.184.216.34'], 'intranet.example' => ['10.0.0.5']])[$host] ?? []),
 			$this->container->get(Crypt::class)
 		);
 
