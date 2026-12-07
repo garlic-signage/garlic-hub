@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '0 5 * * *' # daily, so a new advisory shows up without a push
+    - cron: '0 5 * * *' # daily, only the security checks: a new advisory shows up without a push
   workflow_dispatch:
 
 permissions:
@@ -22,6 +22,7 @@ concurrency:
 jobs:
   static:
     name: static analysis and architecture
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,6 +37,7 @@ jobs:
 
   unit:
     name: unit tests
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -47,6 +49,7 @@ jobs:
 
   integration:
     name: integration tests (real database)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -58,6 +61,7 @@ jobs:
 
   blackbox:
     name: blackbox tests (real server over HTTP)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -70,6 +74,7 @@ jobs:
 
   javascript:
     name: javascript unit tests (Deno)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
