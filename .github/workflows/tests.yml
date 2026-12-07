@@ -55,6 +55,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-app
+        with:
+          media-tools: 'true'
 
       - name: PHPUnit integration
         run: vendor/bin/phpunit --testsuite integration
@@ -98,6 +100,7 @@ jobs:
       - uses: ./.github/actions/setup-app
         with:
           coverage: pcov
+          media-tools: 'true'
 
       - name: PHPUnit with coverage
         run: |

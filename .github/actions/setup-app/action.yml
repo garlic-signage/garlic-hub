@@ -6,6 +6,10 @@ inputs:
     description: Coverage driver for PHPUnit (none or pcov)
     required: false
     default: none
+  media-tools:
+    description: Ghostscript and ffmpeg, for the pdf and video tests (true or false)
+    required: false
+    default: 'false'
 
 runs:
   using: composite
@@ -43,3 +47,15 @@ runs:
                -e 's|^DB_MASTER_DRIVER=.*|DB_MASTER_DRIVER="PDO_SQLITE"|' \
                -e 's|^DB_MASTER_PATH=.*|DB_MASTER_PATH="/tmp/garlic-hub-ci.db"|' .env
         bash dev-install.sh
+
+    # the pdf and video tests skip themselves without Ghostscript and ffmpeg. The policy of the Docker image
+    # allows ImageMagick to read pdf, the one of Ubuntu does not
+    - name: Ghostscript and ffmpeg
+      if: inputs.media-tools == 'true'
+      shell: bash
+      run: |
+        sudo apt-get update -q
+        sudo apt-get install -y -q --no-install-recommends ghostscript ffmpeg
+        for dir in /etc/ImageMagick-*; do
+          if [ -d "$dir" ]; then sudo cp dockerapp-configs/policy.xml "$dir/policy.xml"; fi
+        done
