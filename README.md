@@ -34,6 +34,7 @@ The demo is deleted and rebuilt regularly.
 ## Installation
 
 - [User Installation Guide](https://garlic-signage.com/garlic-hub/installation/)
+- [Raspberry Pi Image](docs/raspberry-pi.md) — ready-to-run image for the Raspberry Pi, written with the Raspberry Pi Imager; updates by button or, when switched on, at night
 - [Connecting Media Players](https://garlic-signage.com/garlic-hub/docs/tutorials/connect-media-player/)
 - [Proxmox LXC Helper Script](https://forge.canaryblue.org/CanaryBlue-Public/garlic-hub-lxc) (community contribution, maintained by @SB-CanaryBlue)
 
@@ -42,7 +43,7 @@ The demo is deleted and rebuilt regularly.
 | Feature                   | Status | Description                                                                                                             |
 |---------------------------|--------|-------------------------------------------------------------------------------------------------------------------------|
 | **Media management**      | ✅      | Hierarchical folders, uploads from local files, external links, screencasts, camera and stock platforms (with API key) |
-| **Media search**          | 🧪      | Search by tags, name and description in all readable folders, filter by kind of media                                  |
+| **Media search**          | ✅      | Search by tags, name and description in all readable folders, filter by kind of media                                  |
 | **SMIL playlists**        | ✅      | Create playlists and export them in the industry-standard SMIL format                                                  |
 | **Multi-zone content**    | ✅      | Graphical editor for display zones                                                                                     |
 | **Template editor**       | ✅      | Image templates based on fabric.js                                                                                     |
@@ -53,18 +54,18 @@ The demo is deleted and rebuilt regularly.
 | **Push**                  | ✅      | Push a playlist directly to players reachable over their REST API, e.g. in the intranet                               |
 | **User management**       | ✅      | Basic user management with roles per module; initial admin user set up after installation                             |
 | **Authentication**        | ✅      | Session login with remember-me and basic OAuth2 token authorization                                                    |
-| **Two-factor authentication** | 🧪 | TOTP with Aegis and compatible apps, recovery codes, reset by the admin; can be required for all users |
-| **Single sign-on** | 🧪 | OpenID Connect with Google, Entra ID, Okta, Keycloak and other providers, several at once; the first login creates the user without rights |
+| **Two-factor authentication** | ✅ | TOTP with Aegis and compatible apps, recovery codes, reset by the admin; can be required for all users |
+| **Single sign-on** | ✅ | OpenID Connect with Google, Entra ID, Okta, Keycloak and other providers, several at once; the first login creates the user without rights |
 | **Internationalization**  | ✅      | UI in English, German, Spanish, French, Greek and Russian                                                              |
-| **Preview player**        | 🧪      | Preview playlists in the browser with the WASM player in a resizable overlay                                           |
-| **Thumbnail preview**     | 🧪      | Enlarged thumbnail of playlist items on hover and touch                                                                |
-| **Sharing**               | 🧪      | Share units and mediapool folders with users and grant roles from the context menu                                     |
-| **Versioning**            | 🧪      | Exported playlists and saved templates are versioned and can be restored, including the template items of a playlist |
-| **Release**               | 🧪      | Editors mark playlists as ready for release, only admins export; status in the list and on the dashboard; off by default |
-| **System settings**       | 🧪      | Settings per module, e.g. playlist defaults and mediapool file sizes                                                   |
-| **Audit log**             | 🧪      | Log of rights, shares, settings, users, deletions and failed logins; off by default                                   |
-| **Scheduler**             | 🧪      | Background jobs run by cron every 5 minutes; off by default                                                            |
-| **AI helpers**            | 🧪      | Correct texts, tag media and whole folders, fill a playlist on a theme, generate images; with a local model (e.g. Ollama) or a provider over the OpenAI compatible API, per company or per user; off by default, see [AI Helpers](docs/ai.md) |
+| **Preview player**        | ✅      | Preview playlists in the browser with the WASM player in a resizable overlay                                           |
+| **Thumbnail preview**     | ✅      | Enlarged thumbnail of playlist items on hover and touch                                                                |
+| **Sharing**               | ✅      | Share units and mediapool folders with users and grant roles from the context menu                                     |
+| **Versioning**            | ✅      | Exported playlists and saved templates are versioned and can be restored, including the template items of a playlist |
+| **Release**               | ✅      | Editors mark playlists as ready for release, only admins export; status in the list and on the dashboard; off by default |
+| **System settings**       | ✅      | Settings per module, e.g. playlist defaults and mediapool file sizes                                                   |
+| **Audit log**             | ✅      | Log of rights, shares, settings, users, deletions and failed logins; off by default                                   |
+| **Scheduler**             | ✅      | Background jobs run by cron every 5 minutes; off by default                                                            |
+| **AI helpers**            | ✅      | Correct texts, tag media and whole folders, fill a playlist on a theme, generate images; with a local model (e.g. Ollama) or a provider over the OpenAI compatible API, per company or per user; off by default, see [AI Helpers](docs/ai.md) |
 
 ✅ released · 🧪 in testing on `main`, not yet in a release
 
