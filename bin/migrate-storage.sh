@@ -32,7 +32,8 @@ for dir in mediapool templates playlists/items; do
 
     [ "$(find "$src" -type f | wc -l)" = "$(find "$tmp" -type f | wc -l)" ] \
       || { echo "ERROR: file count differs ($dir)" >&2; exit 1; }
-    [ "$(du -sb "$src" | cut -f1)" = "$(du -sb "$tmp" | cut -f1)" ] \
+    # only the files: the size of a directory entry differs between filesystems
+    [ "$(find "$src" -type f -printf '%s\n' | awk '{s+=$1} END {print s+0}')" = "$(find "$tmp" -type f -printf '%s\n' | awk '{s+=$1} END {print s+0}')" ] \
       || { echo "ERROR: size differs ($dir)" >&2; exit 1; }
 
     mv "$tmp" "$dst"
