@@ -103,7 +103,7 @@ class TextCorrectionControllerTest extends TemplatesControllerTestCase
 
 		$this->assertSuccess($response);
 		static::assertSame("Willkommen im\nBüro", $this->json($response)['text']);
-		$body = json_decode((string) $this->endpoint?->getLastRequest()?->getBody(), true);
+		$body = json_decode((string) $this->endpoint->getLastRequest()?->getBody(), true);
 		static::assertIsArray($body);
 		static::assertSame('qwen3', $body['model']);
 		static::assertSame(['role' => 'user', 'content' => "Wilkommen im\nBüro"], $body['messages'][1]);
@@ -114,7 +114,7 @@ class TextCorrectionControllerTest extends TemplatesControllerTestCase
 		$this->actingAs(3);
 
 		$this->assertError($this->correct('Text'), $this->text('llm_not_configured', 'main'));
-		static::assertNull($this->endpoint?->getLastRequest());
+		static::assertNull($this->endpoint->getLastRequest());
 	}
 
 	public function testATooLongTextIsNotSent(): void
@@ -123,7 +123,7 @@ class TextCorrectionControllerTest extends TemplatesControllerTestCase
 		$this->withLlm(2);
 
 		$this->assertError($this->correct(str_repeat('a', TextCorrection::MAX_LENGTH + 1)), $this->text('llm_text_too_long', 'main'));
-		static::assertNull($this->endpoint?->getLastRequest());
+		static::assertNull($this->endpoint->getLastRequest());
 	}
 
 	public function testAFailingLlmIsAnError(): void
@@ -187,7 +187,7 @@ class TextCorrectionControllerTest extends TemplatesControllerTestCase
 		$this->withLlm(2);
 
 		$this->assertError($this->rewrite('translate', ['text' => 'Willkommen', 'locale' => 'tlh_KL']), $this->text('llm_unknown_language', 'main'));
-		static::assertNull($this->endpoint?->getLastRequest());
+		static::assertNull($this->endpoint->getLastRequest());
 	}
 
 	public function testWithoutAnLlmNothingIsShortenedOrTranslated(): void

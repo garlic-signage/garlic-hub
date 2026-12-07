@@ -157,7 +157,7 @@ class ImageSuggestionControllerTest extends TemplatesControllerTestCase
 		$response = $this->suggest(['texts' => 'Weltraum'], [self::answer('{"terms": ["Rakete", "Meer"]}'), self::answer('{"pictures": [1]}')]);
 
 		$this->assertError($response, $this->text('ai_no_image_found'));
-		static::assertSame(1, $this->endpoint?->count());
+		static::assertCount(1, $this->endpoint);
 	}
 
 	public function testAChoiceOfNothingIsNothingFound(): void
@@ -185,7 +185,7 @@ class ImageSuggestionControllerTest extends TemplatesControllerTestCase
 		$this->actingAs(2);
 
 		$this->assertError($this->suggest(['texts' => 'Strand']), $this->text('llm_not_configured', 'main'));
-		static::assertNull($this->endpoint?->getLastRequest());
+		static::assertNull($this->endpoint->getLastRequest());
 	}
 
 	public function testTooLongTextsAreNotSent(): void
@@ -194,7 +194,7 @@ class ImageSuggestionControllerTest extends TemplatesControllerTestCase
 		$this->withLlm(2);
 
 		$this->assertError($this->suggest(['texts' => str_repeat('a', 3001)]), $this->text('llm_input_too_long', 'main'));
-		static::assertNull($this->endpoint?->getLastRequest());
+		static::assertNull($this->endpoint->getLastRequest());
 	}
 
 	public function testTextsAreNeeded(): void

@@ -139,7 +139,7 @@ class MediaTaggingControllerTest extends ControllerTestCase
 		static::assertSame(['blue', 'sky'], $json['tags']);
 		static::assertNull($this->databaseValue('SELECT tags FROM mediapool_files WHERE media_id = ?', self::PHOTO));
 
-		$body = json_decode((string) $this->endpoint?->getLastRequest()?->getBody(), true);
+		$body = json_decode((string) $this->endpoint->getLastRequest()?->getBody(), true);
 		static::assertIsArray($body);
 		static::assertSame('gemma3', $body['model']);
 		static::assertSame(['type' => 'json_object'], $body['response_format']);
@@ -155,7 +155,7 @@ class MediaTaggingControllerTest extends ControllerTestCase
 		$this->actingAs(2);
 
 		$this->assertError($this->suggest(self::PHOTO), $this->text('llm_not_configured', 'main'));
-		static::assertNull($this->endpoint?->getLastRequest());
+		static::assertNull($this->endpoint->getLastRequest());
 	}
 
 	/**
@@ -184,7 +184,7 @@ class MediaTaggingControllerTest extends ControllerTestCase
 		unlink($this->workspace->absolute($this->workspace->original('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg')));
 
 		$this->assertError($this->suggest(self::PHOTO), $this->text('media_not_taggable', 'mediapool'));
-		static::assertNull($this->endpoint?->getLastRequest());
+		static::assertNull($this->endpoint->getLastRequest());
 	}
 
 	public function testAnAudioIsNotTaggable(): void

@@ -98,7 +98,7 @@ class ImageGenerationControllerTest extends ControllerTestCase
 
 		$this->assertSuccess($response);
 		static::assertSame('data:image/png;base64,' . base64_encode($png), $this->json($response)['image']);
-		$sent = json_decode((string) $this->endpoint?->getLastRequest()?->getBody(), true);
+		$sent = json_decode((string) $this->endpoint->getLastRequest()?->getBody(), true);
 		static::assertIsArray($sent);
 		static::assertSame(['flux-schnell', 'Ein Strand', ImageGeneration::SIZES['portrait']], [$sent['model'], $sent['prompt'], $sent['size']]);
 	}
@@ -136,7 +136,7 @@ class ImageGenerationControllerTest extends ControllerTestCase
 
 		$this->assertSuccess($this->generate(['prompt' => 'Strand', 'format' => '9999x9999'], [self::answer(self::png())]));
 
-		$sent = json_decode((string) $this->endpoint?->getLastRequest()?->getBody(), true);
+		$sent = json_decode((string) $this->endpoint->getLastRequest()?->getBody(), true);
 		static::assertIsArray($sent);
 		static::assertSame(ImageGeneration::SIZES['landscape'], $sent['size']);
 	}
@@ -157,7 +157,7 @@ class ImageGenerationControllerTest extends ControllerTestCase
 		$this->actingAs(2);
 
 		$this->assertError($this->generate(['prompt' => 'Strand']), $this->text('llm_not_configured'));
-		static::assertNull($this->endpoint?->getLastRequest());
+		static::assertNull($this->endpoint->getLastRequest());
 	}
 
 	/**
@@ -178,6 +178,6 @@ class ImageGenerationControllerTest extends ControllerTestCase
 		$this->assertError($this->generate(['prompt' => '   ']), $this->text('llm_prompt_missing'));
 		$this->assertError($this->generate(['prompt' => str_repeat('a', ImageGeneration::MAX_PROMPT_LENGTH + 1)]), $this->text('llm_input_too_long'));
 		$this->assertError($this->generate(['prompt' => 'Strand', 'negative_prompt' => str_repeat('a', ImageGeneration::MAX_PROMPT_LENGTH + 1)]), $this->text('llm_input_too_long'));
-		static::assertNull($this->endpoint?->getLastRequest());
+		static::assertNull($this->endpoint->getLastRequest());
 	}
 }

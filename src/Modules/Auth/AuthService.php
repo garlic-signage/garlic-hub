@@ -84,7 +84,7 @@ class AuthService
 		// hashing costs as much as verifying, so the response time does not reveal whether the user exists
 		// @infection-ignore-all only the time differs, no test can see it reliably
 		if ($hash === '')
-			password_hash($password, PASSWORD_DEFAULT);
+			password_hash($password, PASSWORD_DEFAULT); // @phpstan-ignore function.resultUnused (only the time counts)
 
 		// an empty hash matches no password, the attempt counts already
 		if (!password_verify($password, $hash))

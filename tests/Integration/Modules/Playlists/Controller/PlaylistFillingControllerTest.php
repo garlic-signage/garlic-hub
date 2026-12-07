@@ -110,7 +110,7 @@ class PlaylistFillingControllerTest extends PlaylistsControllerTestCase
 		static::assertStringContainsString('sig=', $items[0]['thumbnail']);
 
 		// the choice: the theme, the seconds and only the pictures and videos which were found
-		$body = json_decode((string) $this->endpoint?->getLastRequest()?->getBody(), true);
+		$body = json_decode((string) $this->endpoint->getLastRequest()?->getBody(), true);
 		static::assertIsArray($body);
 		static::assertStringContainsString('120 seconds', $body['messages'][0]['content']);
 		$text = $body['messages'][1]['content'];
@@ -232,7 +232,7 @@ class PlaylistFillingControllerTest extends PlaylistsControllerTestCase
 		$response = $this->suggest(['playlist_id' => 3, 'theme' => 'Weltraum'], [self::answer('{"terms": ["Rakete", "Mond"]}')]);
 
 		$this->assertError($response, $this->text('ai_nothing_found'));
-		static::assertSame(0, $this->endpoint?->count());
+		static::assertCount(0, $this->endpoint);
 	}
 
 	public function testAChoiceOfNothingIsNothingFound(): void
@@ -250,7 +250,7 @@ class PlaylistFillingControllerTest extends PlaylistsControllerTestCase
 		$this->actingAs(2);
 
 		$this->assertError($this->suggest(['playlist_id' => 3, 'theme' => 'Meer']), $this->text('llm_not_configured', 'main'));
-		static::assertNull($this->endpoint?->getLastRequest());
+		static::assertNull($this->endpoint->getLastRequest());
 	}
 
 	public function testAPlaylistOfAnotherUserGetsNoSuggestion(): void
@@ -287,7 +287,7 @@ class PlaylistFillingControllerTest extends PlaylistsControllerTestCase
 		$this->withLlm(2);
 
 		$this->assertError($this->suggest(['playlist_id' => 3, 'theme' => str_repeat('a', 301)]), $this->text('llm_input_too_long', 'main'));
-		static::assertNull($this->endpoint?->getLastRequest());
+		static::assertNull($this->endpoint->getLastRequest());
 	}
 
 	public function testAThemeIsNeeded(): void
