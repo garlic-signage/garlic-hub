@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ca2d914b7921e88b18a10306a58029f5",
+    "content-hash": "4dbc076438712af252cb8a868ff1a64f",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -3647,16 +3647,16 @@
         },
         {
             "name": "slim/psr7",
-            "version": "1.8.2",
+            "version": "1.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/slimphp/Slim-Psr7.git",
-                "reference": "4c28cf03bed613b450c0dbf2be2969cc9cb04a08"
+                "reference": "c4ed6bffdab83b35799511853295beb22199c4c2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/slimphp/Slim-Psr7/zipball/4c28cf03bed613b450c0dbf2be2969cc9cb04a08",
-                "reference": "4c28cf03bed613b450c0dbf2be2969cc9cb04a08",
+                "url": "https://api.github.com/repos/slimphp/Slim-Psr7/zipball/c4ed6bffdab83b35799511853295beb22199c4c2",
+                "reference": "c4ed6bffdab83b35799511853295beb22199c4c2",
                 "shasum": ""
             },
             "require": {
@@ -3720,10 +3720,10 @@
             ],
             "support": {
                 "issues": "https://github.com/slimphp/Slim-Psr7/issues",
-                "source": "https://github.com/slimphp/Slim-Psr7/tree/1.8.2"
+                "source": "https://github.com/slimphp/Slim-Psr7/tree/1.9.0"
             },
-            "time": "2026-12-07T16:28:07+00:00",
-            "published-time": "2026-12-07T16:49:37+00:00"
+            "time": "2026-12-19T14:51:26+00:00",
+            "published-time": "2026-12-19T15:04:07+00:00"
         },
         {
             "name": "slim/slim",
@@ -6031,16 +6031,16 @@
         },
         {
             "name": "cyclonedx/cyclonedx-library",
-            "version": "v4.2.0",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/CycloneDX/cyclonedx-php-library.git",
-                "reference": "a99d940fad1b091fe48f41b6ef1b5960bbb0fbd4"
+                "reference": "67afe06a53fb28e5c80437b24474fd60cac4b29e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/CycloneDX/cyclonedx-php-library/zipball/a99d940fad1b091fe48f41b6ef1b5960bbb0fbd4",
-                "reference": "a99d940fad1b091fe48f41b6ef1b5960bbb0fbd4",
+                "url": "https://api.github.com/repos/CycloneDX/cyclonedx-php-library/zipball/67afe06a53fb28e5c80437b24474fd60cac4b29e",
+                "reference": "67afe06a53fb28e5c80437b24474fd60cac4b29e",
                 "shasum": ""
             },
             "require": {
@@ -6048,7 +6048,7 @@
                 "ext-json": "*",
                 "ext-libxml": "*",
                 "opis/json-schema": "^2.0",
-                "php": "^8.1"
+                "php": "^8.3"
             },
             "conflict": {
                 "composer/spdx-licenses": "<1.5"
@@ -6065,7 +6065,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "4.x-dev"
+                    "dev-master": "5.x-dev"
                 },
                 "composer-normalize": {
                     "indent-size": 4,
@@ -6122,29 +6122,29 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-09-17T17:38:29+00:00",
-            "published-time": "2026-09-17T17:39:06+00:00"
+            "time": "2026-11-25T11:22:47+00:00",
+            "published-time": "2026-11-25T12:37:42+00:00"
         },
         {
             "name": "cyclonedx/cyclonedx-php-composer",
-            "version": "v6.2.0",
+            "version": "v7.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/CycloneDX/cyclonedx-php-composer.git",
-                "reference": "934440a5ef7c3c3cdb58c3c3d389d412630ccbf6"
+                "reference": "39706996613e0f01661421d23337c9cedb499f84"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/CycloneDX/cyclonedx-php-composer/zipball/934440a5ef7c3c3cdb58c3c3d389d412630ccbf6",
-                "reference": "934440a5ef7c3c3cdb58c3c3d389d412630ccbf6",
+                "url": "https://api.github.com/repos/CycloneDX/cyclonedx-php-composer/zipball/39706996613e0f01661421d23337c9cedb499f84",
+                "reference": "39706996613e0f01661421d23337c9cedb499f84",
                 "shasum": ""
             },
             "require": {
                 "composer-plugin-api": "^2.3",
                 "composer/spdx-licenses": "^1.5.7",
-                "cyclonedx/cyclonedx-library": "^4.0",
-                "package-url/packageurl-php": "^1.0",
-                "php": "^8.1"
+                "cyclonedx/cyclonedx-library": "^4.0 || ^5.0",
+                "package-url/packageurl-php": "^1.0 || ^2.0",
+                "php": "^8.3"
             },
             "require-dev": {
                 "composer/composer": "^2.3.0",
@@ -6155,7 +6155,7 @@
             "extra": {
                 "class": "CycloneDX\\Composer\\Plugin",
                 "branch-alias": {
-                    "dev-master": "6.x-dev"
+                    "dev-master": "7.x-dev"
                 },
                 "composer-normalize": {
                     "indent-size": 4,
@@ -6201,8 +6201,8 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-02-17T13:23:10+00:00",
-            "published-time": "2026-02-17T14:04:53+00:00"
+            "time": "2026-12-01T15:29:00+00:00",
+            "published-time": "2026-12-01T15:31:37+00:00"
         },
         {
             "name": "ergebnis/agent-detector",
@@ -7326,28 +7326,31 @@
         },
         {
             "name": "package-url/packageurl-php",
-            "version": "1.1.2",
+            "version": "2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/package-url/packageurl-php.git",
-                "reference": "32058ad61f0d8b457fa26e7860bbd8b903196d3f"
+                "reference": "1485234b387e8e19cb83fa68dfc7f99910aa6231"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/package-url/packageurl-php/zipball/32058ad61f0d8b457fa26e7860bbd8b903196d3f",
-                "reference": "32058ad61f0d8b457fa26e7860bbd8b903196d3f",
+                "url": "https://api.github.com/repos/package-url/packageurl-php/zipball/1485234b387e8e19cb83fa68dfc7f99910aa6231",
+                "reference": "1485234b387e8e19cb83fa68dfc7f99910aa6231",
                 "shasum": ""
             },
             "require": {
-                "php": "^7.3 || ^8.0"
+                "php": "^8.3"
             },
             "require-dev": {
                 "ext-json": "*",
-                "phpunit/phpunit": "9.6.16",
+                "phpunit/phpunit": "12.5.45",
                 "roave/security-advisories": "dev-latest"
             },
             "type": "library",
             "extra": {
+                "branch-alias": {
+                    "dev-main": "2.x-dev"
+                },
                 "composer-normalize": {
                     "indent-size": 4,
                     "indent-style": "space"
@@ -7380,7 +7383,7 @@
             ],
             "support": {
                 "issues": "https://github.com/package-url/packageurl-php/issues",
-                "source": "https://github.com/package-url/packageurl-php/tree/1.1.2"
+                "source": "https://github.com/package-url/packageurl-php/tree/2.1.0"
             },
             "funding": [
                 {
@@ -7388,8 +7391,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2024-02-05T11:20:07+00:00",
-            "published-time": "2024-02-05T11:21:28+00:00"
+            "time": "2026-11-25T11:15:21+00:00",
+            "published-time": "2026-11-25T11:20:09+00:00"
         },
         {
             "name": "phar-io/manifest",
