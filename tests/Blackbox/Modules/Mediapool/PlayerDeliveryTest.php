@@ -66,6 +66,18 @@ class PlayerDeliveryTest extends MediapoolTestCase
 		static::assertStringContainsString('immutable', $response['headers']['cache-control']);
 	}
 
+	public function testThePlayerGetsTheDigestOfTheWholeFileToCheckItsDownload(): void
+	{
+		[$address] = $this->original();
+		$digest = 'sha-256=:' . base64_encode(hash('sha256', self::png(), true)) . ':';
+
+		$whole = $this->rawGet($address, self::asPlayer());
+		$part  = $this->rawGet($address, self::asPlayer() + ['Range' => 'bytes=0-9']);
+
+		static::assertSame($digest, $whole['headers']['repr-digest']);
+		static::assertSame($digest, $part['headers']['repr-digest']);
+	}
+
 	public function testABrowserPlayerOnAnotherOriginMayReadTheFileAndItsEtag(): void
 	{
 		[$address] = $this->original();
@@ -74,7 +86,7 @@ class PlayerDeliveryTest extends MediapoolTestCase
 
 		static::assertSame(200, $response['status']);
 		static::assertSame('*', $response['headers']['access-control-allow-origin']);
-		static::assertSame('ETag, Last-Modified', $response['headers']['access-control-expose-headers']);
+		static::assertSame('ETag, Last-Modified, Repr-Digest', $response['headers']['access-control-expose-headers']);
 	}
 
 	public function testThePreflightIsAllowedWithoutAgentAndWithoutFile(): void

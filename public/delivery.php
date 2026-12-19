@@ -77,7 +77,7 @@ function isAuthorizedPlayer(array $server): bool
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: HEAD, GET, OPTIONS');
 header('Access-Control-Allow-Headers: User-Agent, If-None-Match, If-Modified-Since, X-Signage-Agent');
-header('Access-Control-Expose-Headers: ETag, Last-Modified');
+header('Access-Control-Expose-Headers: ETag, Last-Modified, Repr-Digest');
 header('Access-Control-Max-Age: 86400');
 
 // The preflight: before a request with X-Signage-Agent or If-None-Match the browser asks with OPTIONS whether it may
@@ -138,6 +138,10 @@ if ($source['immutable'])
 {
 	// Safe to cache forever: same checksum will never resolve to different bytes.
 	header('Cache-Control: public, max-age=31536000, immutable');
+	// RFC 9530: the SHA-256 of the whole file, so the player can check its download. The checksum is that hash
+	// in hex already, only older names with 32 characters are no SHA-256 and get no digest.
+	if (strlen($checksum) === 64)
+		header('Repr-Digest: sha-256=:' . base64_encode((string) hex2bin($checksum)) . ':');
 }
 else
 {
