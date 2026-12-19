@@ -8,8 +8,6 @@ on:
   pull_request:
   push:
     branches: [main]
-  schedule:
-    - cron: '0 5 * * *' # daily, only the security checks: a new advisory shows up without a push
   workflow_dispatch:
 
 permissions:
