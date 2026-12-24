@@ -49,7 +49,7 @@ class TaskScheduleBuilder
 
 	public function replaceRebootBlock(): static
 	{
-		$this->template['shutdown'][] = ['SHUTDOWN_TASK_ID', $this->generateTaskId()];
+		$this->template['shutdown'][] = ['SHUTDOWN_TASK_ID' => $this->generateTaskId()];
 
 		return $this;
 	}

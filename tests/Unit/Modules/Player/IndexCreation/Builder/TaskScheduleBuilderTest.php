@@ -48,7 +48,7 @@ class TaskScheduleBuilderTest extends TestCase
 		static::assertArrayHasKey('shutdown', $template);
 		static::assertNotEmpty($template['shutdown']);
 		static::assertArrayHasKey(0, $template['shutdown']);
-		static::assertEquals('SHUTDOWN_TASK_ID', $template['shutdown'][0][0]);
+		static::assertArrayHasKey('SHUTDOWN_TASK_ID', $template['shutdown'][0]);
 	}
 
 	#[Group('units')]

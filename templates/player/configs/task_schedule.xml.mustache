@@ -6,7 +6,7 @@
 			<sourceURI>{{FIRMWARE_FILE_URI}}</sourceURI>
 			<version applyIf="always">{{FIRMWARE_TARGET_VERSION}}</version>
 			<contentType>x-firmware-update/x-pkg</contentType>
-			<contentLength>{{FIRMWARE_FILE_LENGHT}}</contentLength>
+			<contentLength>{{FIRMWARE_FILE_LENGTH}}</contentLength>
 			<contentChecksum>{{FIRMWARE_FILE_CHECKSUM}}</contentChecksum>
 			<checksumMethod>MD5</checksumMethod>
 		</firmwareUpdate>
@@ -17,17 +17,11 @@
 			<source>{{FIRMWARE_FILE_URI}}</source>
 			<version>{{FIRMWARE_TARGET_VERSION}}</version>
 			<contentType>x-firmware-update/x-zip</contentType>
-			<contentLength>{{FIRMWARE_FILE_LENGHT}}</contentLength>
+			<contentLength>{{FIRMWARE_FILE_LENGTH}}</contentLength>
 			<contentChecksum>{{FIRMWARE_FILE_CHECKSUM}}</contentChecksum>
 			<checksumMethod>MD5</checksumMethod>
 		</firmware>
 		{{/firmware_qbic}}
-
-		{{#shutdown}}
-		<shutdownPlayer id="{{SHUTDOWN_TASK_ID}}">
-			<type>reboot</type>
-		</shutdownPlayer>
-		{{/shutdown}}
 
 		{{#apply_command}}
 		<applyCommand id="{{COMMAND_TASK_ID}}">
@@ -39,7 +33,7 @@
 		<updateSettings id="{{CONFIGURATION_TASK_ID}}">
 			<sourceURI>{{CONFIGURATION_FILE_URI}}</sourceURI>
 			<contentType>x-configuration/xml</contentType>
-			<contentLength>{{CONFIGURATION_FILE_LENGHT}}</contentLength>
+			<contentLength>{{CONFIGURATION_FILE_LENGTH}}</contentLength>
 			<contentChecksum>{{CONFIGURATION_FILE_CHECKSUM}}</contentChecksum>
 			<checksumMethod>MD5</checksumMethod>
 		</updateSettings>
@@ -49,11 +43,18 @@
 		<updateUrlsList id="{{URLS_LIST_TASK_ID}}">
 			<sourceURI>{{URLS_LIST_FILE_URI}}</sourceURI>
 			<contentType>x-configuration/xml</contentType>
-			<contentLength>{{URLS_LIST_FILE_LENGHT}}</contentLength>
+			<contentLength>{{URLS_LIST_FILE_LENGTH}}</contentLength>
 			<contentChecksum>{{URLS_LIST_FILE_CHECKSUM}}</contentChecksum>
 			<checksumMethod>MD5</checksumMethod>
 		</updateUrlsList>
 		{{/urls_list}}
+
+		{{! the last one: the tasks run in this order }}
+		{{#shutdown}}
+		<shutdownPlayer id="{{SHUTDOWN_TASK_ID}}">
+			<type>reboot</type>
+		</shutdownPlayer>
+		{{/shutdown}}
 
 	</timedTaskList>
 </taskSchedule>

@@ -53,6 +53,7 @@ class PlayerEntity implements PlaylistTargetInterface
 	private const string DATE_FORMAT   = 'Y-m-d H:i:s';
 	private const string DEFAULT_DATE  = '2025-01-01 00:00:00';
 	private readonly Config $config;
+	private string $indexUrl;
 	private int $playerId;
 	private int $playlistId;
 	private int $UID;
@@ -112,6 +113,7 @@ class PlayerEntity implements PlaylistTargetInterface
 	public function __construct(Config $config, UserAgentHandler $userAgentHandler, array $data)
 	{
 		$this->config = $config;
+		$this->indexUrl             = $data['index_url'] ?? '';
 		$this->playerId             = $data['player_id'] ?? 1;
 		$this->playlistId           = $data['playlist_id'] ?? 0;
 		$this->UID                  = $data['UID'] ?? 1;
@@ -327,10 +329,10 @@ class PlayerEntity implements PlaylistTargetInterface
 	}
 
 	/**
+	 * The address below which the player finds its files, e.g. the task list.
 	 */
 	public function getIndexPath(): string
 	{
-		return $this->config->getConfigValue('index_server_url', 'player').'/'.$this->getUuid();
-
+		return ($this->config->getConfigValue('index_server_url', 'player') ?: $this->indexUrl).'/'.$this->getUuid();
 	}
 }

@@ -36,4 +36,14 @@ enum PlayerCommands : string
 	case CLEAR_CACHE           = 'clear_cache';
 	case CLEAR_WEBCACHE        = 'clear_webcache';
 	case UPDATE_URLS_LIST      = 'update_urls_list';
+
+	/**
+	 * The commands an admin gives directly. The others follow from something else, e.g. a changed configuration.
+	 *
+	 * @return list<string>
+	 */
+	public static function selectable(): array
+	{
+		return [self::REBOOT->value, self::CLEAR_WEBCACHE->value, self::CLEAR_CACHE->value];
+	}
 }

@@ -68,6 +68,24 @@ class PlayerIndexRepository extends SqlBase
 	}
 
 	/**
+	 * Only when the commands are still the ones which were read: a command which was added since then is not lost.
+	 *
+	 * @param list<string> $current
+	 * @param list<string> $new
+	 * @throws Exception
+	 */
+	public function replaceCommands(int $id, array $current, array $new): bool
+	{
+		$affected = $this->connection->executeStatement(
+			'UPDATE '.$this->table.' SET commands = ? WHERE player_id = ? AND commands = ?',
+			[implode(',', $new), $id, implode(',', $current)],
+			[ParameterType::STRING, ParameterType::INTEGER, ParameterType::STRING]
+		);
+
+		return $affected === 1;
+	}
+
+	/**
 	 * @return array<string,mixed>
 	 * @throws Exception
 	 */

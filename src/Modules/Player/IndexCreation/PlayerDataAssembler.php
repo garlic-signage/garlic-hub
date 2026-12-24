@@ -27,6 +27,7 @@ use App\Modules\Player\Entities\PlayerEntity;
 use App\Modules\Player\Entities\PlayerEntityFactory;
 use App\Modules\Player\Enums\PlayerModel;
 use App\Modules\Player\Enums\PlayerStatus;
+use App\Modules\Player\Helper\Index\IndexUrl;
 use App\Modules\Player\Repositories\PlayerIndexRepository;
 use App\Modules\Playlists\Collector\Contracts\ContentReaderInterface;
 use App\Modules\Playlists\Helper\PlaylistMode;
@@ -42,8 +43,7 @@ class PlayerDataAssembler
 	/**
 	 * @var array<string,string>
 	 */
-	// @phpstan-ignore-next-line
-	private array $serverData;
+	private array $serverData = [];
 
 	private UserAgentHandler $userAgentHandler;
 	private readonly PlayerIndexRepository $playerRepository;
@@ -183,6 +183,8 @@ class PlayerDataAssembler
 	{
 		if (($result['playlist_mode'] ?? '') === PlaylistMode::MULTIZONE->value)
 			$result['layout'] = $this->contentReader->init((int) $result['playlist_id'])->loadLayout();
+
+		$result['index_url'] = IndexUrl::fromServer($this->serverData);
 
 		return $this->playerEntityFactory->create($result, $this->userAgentHandler);
 	}
