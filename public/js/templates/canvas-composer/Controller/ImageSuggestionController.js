@@ -122,7 +122,7 @@ export class ImageSuggestionController
 		try
 		{
 			this.#fabricWrapper.setActiveObject(this.#target);
-			await this.#insertService.replaceImage(image.media_id, image.original, image.file_name);
+			await this.#insertService.replaceImage(image.media_id, image.original, image.file_name, image.filename);
 		}
 		catch (e)
 		{

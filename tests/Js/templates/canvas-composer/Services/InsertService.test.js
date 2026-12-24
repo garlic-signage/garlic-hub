@@ -29,9 +29,9 @@ class FakeShapeFactory
 {
 	calls = [];
 
-	async createImage(mediaId, url, fileName, count)
+	async createImage(mediaId, url, fileName, mediaName, count)
 	{
-		this.calls.push(['createImage', mediaId, url, fileName, count]);
+		this.calls.push(['createImage', mediaId, url, fileName, mediaName, count]);
 		const image = new FakeFabricObject({kind: 'image', width: 800, height: 600});
 		image.scale = (factor) => { image.scaled = factor; };
 		return image;
@@ -86,9 +86,9 @@ Deno.test('an image is scaled to two thirds of the size that fits the template',
 {
 	using page = createService();
 
-	await page.service.insertImage('abc', '/media/abc.jpg', 'abc.jpg', 3);
+	await page.service.insertImage('abc', '/media/abc.jpg', 'abc.jpg', 'Beach.jpg', 3);
 
-	assertEquals(page.factory.calls, [['createImage', 'abc', '/media/abc.jpg', 'abc.jpg', 3]]);
+	assertEquals(page.factory.calls, [['createImage', 'abc', '/media/abc.jpg', 'abc.jpg', 'Beach.jpg', 3]]);
 	assertEquals(page.viewport.calls, [[800, 600]]);
 	const image = page.wrapper.calls.find(call => call[0] === 'add')[1];
 	assertEquals(image.scaled, 0.8);
@@ -138,13 +138,13 @@ Deno.test('a replaced image fills the area of the old one and is no placeholder 
 	using page    = createService({loadedImage: element, active: oldImage});
 	const old     = page.selected;
 
-	await page.service.replaceImage('new', '/signed/new.jpg?token=1', 'new.jpg');
+	await page.service.replaceImage('new', '/signed/new.jpg?token=1', 'new.jpg', 'Lobby.jpg');
 
 	assertEquals(page.fabric.loaded, [['/signed/new.jpg?token=1', {crossOrigin: 'anonymous'}]]);
 	assertEquals(old.getElement() === element, true);
 	// the area of 400 x 200 from a picture of 800 x 800: the middle half at the scale 0.5
 	assertEquals([old.width, old.height, old.cropX, old.cropY, old.scaleX, old.scaleY], [800, 400, 0, 200, 0.5, 0.5]);
-	assertEquals([old.mediaId, old.fileName, old.placeholder], ['new', 'new.jpg', false]);
+	assertEquals([old.mediaId, old.fileName, old.mediaName, old.placeholder], ['new', 'new.jpg', 'Lobby.jpg', false]);
 	assertEquals(old.calls, [['setCoords']]);
 	assertEquals(callNames(page.wrapper), ['getActiveObject', 'fireObjectModified', 'renderAll']);
 	assertEquals(page.wrapper.calls[1][1] === old, true);

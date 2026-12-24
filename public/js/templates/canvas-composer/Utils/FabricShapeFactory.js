@@ -25,13 +25,15 @@ export class FabricShapeFactory
 	static #DEFAULT_FILL = "#000000";
 
 
-	async createImage(mediaId, url, fileName, count)
+	async createImage(mediaId, url, fileName, mediaName, count)
 	{
 		const img = await fabric.FabricImage.fromURL(url, {crossOrigin: 'anonymous'});
 		img.set({
 			mediaId: mediaId,
 			// only the plain file name is stored, the signed url is rebuilt on every load
 			fileName: fileName,
+			// how the media pool named it at that time, only shown
+			mediaName: mediaName,
 			left: count * FabricShapeFactory.#DEFAULT_LEFT,
 			top: count * FabricShapeFactory.#DEFAULT_TOP
 		});

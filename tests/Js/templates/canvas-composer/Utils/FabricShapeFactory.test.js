@@ -80,10 +80,10 @@ Deno.test('an image is loaded for the canvas and keeps its medium and file name'
 {
 	using _fabric = fakeFabric();
 
-	const image = await new FabricShapeFactory().createImage('abc', 'https://hub/media/abc.jpg?signature=1', 'abc.jpg', 2);
+	const image = await new FabricShapeFactory().createImage('abc', 'https://hub/media/abc.jpg?signature=1', 'abc.jpg', 'Beach.jpg', 2);
 
 	assertEquals([image.url, image.options], ['https://hub/media/abc.jpg?signature=1', {crossOrigin: 'anonymous'}]);
-	assertEquals([image.mediaId, image.fileName], ['abc', 'abc.jpg']);
+	assertEquals([image.mediaId, image.fileName, image.mediaName], ['abc', 'abc.jpg', 'Beach.jpg']);
 });
 
 Deno.test('every further image is placed a bit lower right', async () =>
@@ -91,8 +91,8 @@ Deno.test('every further image is placed a bit lower right', async () =>
 	using _fabric = fakeFabric();
 	const factory = new FabricShapeFactory();
 
-	const first  = await factory.createImage('a', 'u', 'a.jpg', 1);
-	const third  = await factory.createImage('c', 'u', 'c.jpg', 3);
+	const first  = await factory.createImage('a', 'u', 'a.jpg', 'A', 1);
+	const third  = await factory.createImage('c', 'u', 'c.jpg', 'C', 3);
 
 	assertEquals([first.left, first.top, third.left, third.top], [50, 50, 150, 150]);
 });

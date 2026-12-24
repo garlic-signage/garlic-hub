@@ -166,7 +166,7 @@ Deno.test('a chosen picture replaces the image, the dialog closes', async () =>
 
 	assertEquals(page.dialog.hasAttribute('open'), false);
 	assertEquals(page.wrapper.calls, [['setActiveObject', page.image]]);
-	assertEquals(page.insert.calls, [['m2', '/original/m2', 'beef.png']]);
+	assertEquals(page.insert.calls, [['m2', '/original/m2', 'beef.png', 'Lobby']]);
 });
 
 Deno.test('an image removed meanwhile is not replaced', async () =>

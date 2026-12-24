@@ -45,6 +45,15 @@ function updates(page)
 	return callNames(page.wrapper).filter(name => ['fireObjectModified', 'renderAll'].includes(name));
 }
 
+Deno.test('an image shows its name of the media pool, one of an older template its file', () =>
+{
+	const named   = shape({type: 'image', fileName: 'f00d.jpg', mediaName: 'Beach.jpg'});
+	const unnamed = shape({type: 'image', fileName: 'beef.jpg', mediaName: ''});
+	const old     = shape({type: 'image', fileName: 'cafe.jpg'});
+
+	assertEquals(createService([named, unnamed, old]).service.listObjects().map(entry => entry.text), ['cafe.jpg', 'beef.jpg', 'Beach.jpg']);
+});
+
 Deno.test('the list names the objects from the front to the back with the index of the canvas', () =>
 {
 	const image = shape({type: 'image', fileName: 'lobby.jpg'});

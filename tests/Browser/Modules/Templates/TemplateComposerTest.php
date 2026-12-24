@@ -353,6 +353,7 @@ class TemplateComposerTest extends BrowserTestCase
 		$image = self::objectsOfType($content, 'image')[0];
 		static::assertSame(self::MEDIA_ID, $image['mediaId']);
 		static::assertSame($this->checksum . '.png', $image['fileName']);
+		static::assertSame('strand.png', $image['mediaName']);
 		static::assertFalse($image['placeholder']);
 		[$width, $height] = self::displaySize($image);
 		static::assertEqualsWithDelta(600, $width, 1);

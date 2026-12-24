@@ -26,9 +26,9 @@ import {MediaSelector}                    from "@js/mediapool/selector/MediaSele
 const SELECTOR = `
 	<div id="tree"></div>
 	<div id="mediaList">
-		<article class="media-item" data-media-id="a" data-original-url="/o/a" data-file-name="a.jpg"><img></article>
-		<article class="media-item" data-media-id="b" data-original-url="/o/b" data-file-name="b.png"><img></article>
-		<article class="media-item" data-media-id="c" data-original-url="/o/c" data-file-name="c.jpg"><img></article>
+		<article class="media-item" data-media-id="a" data-original-url="/o/a" data-file-name="a.jpg" data-media-name="A"><img></article>
+		<article class="media-item" data-media-id="b" data-original-url="/o/b" data-file-name="b.png" data-media-name="B"><img></article>
+		<article class="media-item" data-media-id="c" data-original-url="/o/c" data-file-name="c.jpg" data-media-name="C"><img></article>
 	</div>`;
 
 /**
@@ -202,7 +202,7 @@ Deno.test('nothing is selected and no filter is set at first', async () =>
 	assertEquals(page.mediaService.loads, [[4, '']]);
 });
 
-Deno.test('the selected media come with their original and file name', async () =>
+Deno.test('the selected media come with their original, file and name', async () =>
 {
 	using page = createSelector();
 	page.selector.enableMultiSelect();
@@ -212,8 +212,8 @@ Deno.test('the selected media come with their original and file name', async () 
 	click(page, '[data-media-id="b"]');
 
 	assertEquals(page.selector.getSelectedMedia(), [
-		{id: 'a', src: '/o/a', fileName: 'a.jpg'},
-		{id: 'b', src: '/o/b', fileName: 'b.png'},
+		{id: 'a', src: '/o/a', fileName: 'a.jpg', mediaName: 'A'},
+		{id: 'b', src: '/o/b', fileName: 'b.png', mediaName: 'B'},
 	]);
 });
 

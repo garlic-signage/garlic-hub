@@ -31,9 +31,9 @@ export class InsertService
 		this.#viewportService    = viewportService;
 	}
 
-	async insertImage(mediaId, url, fileName, count)
+	async insertImage(mediaId, url, fileName, mediaName, count)
 	{
-		const img = await this.#fabricShapeFactory.createImage(mediaId, url, fileName, count);
+		const img = await this.#fabricShapeFactory.createImage(mediaId, url, fileName, mediaName, count);
 
 		let scale = this.#viewportService.calculateImageScaleByCanvasInPerCent(img.width, img.height);
 		img.scale(scale/150);
@@ -45,7 +45,7 @@ export class InsertService
 	 * The new picture fills the area of the old one: scaled until it covers it and cut centered (cropX/cropY), so
 	 * the layout of the template stays. A round clip path keeps its size. A placeholder is no longer one.
 	 */
-	async replaceImage(mediaId, url, fileName)
+	async replaceImage(mediaId, url, fileName, mediaName)
 	{
 		const object = this.#fabricWrapper.getActiveObject();
 		const w = object.width  * object.scaleX;
@@ -77,6 +77,7 @@ export class InsertService
 		object.mediaId = mediaId;
 		// only the plain file name is stored, the signed url is rebuilt on every load
 		object.fileName = fileName;
+		object.mediaName = mediaName;
 		object.placeholder = false;
 		object.setCoords();
 		// object:modified after the change saves it as one step of the history

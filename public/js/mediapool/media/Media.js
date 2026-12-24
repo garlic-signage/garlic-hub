@@ -181,6 +181,8 @@ export class Media
 		// consumers like the template composer need the original, not the displayed thumbnail
 		mediaItem.setAttribute("data-original-url", this.#originalUrl);
 		mediaItem.setAttribute("data-file-name", this.#fileName);
+		// the name for the user, the file name above is the checksum
+		mediaItem.setAttribute("data-media-name", this.#filename);
 		mediaItem.setAttribute("data-mimetype", this.#mimetype);
 		const img = this.#mediaElement.querySelector("img");
 		img.src = this.#thumbnailUrl;

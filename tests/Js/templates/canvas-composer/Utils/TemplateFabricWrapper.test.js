@@ -120,7 +120,7 @@ Deno.test('the content of a template has the properties of the composer', () =>
 	assertEquals(page.wrapper.toTemplateJSON(), {objects: ['image']});
 	assertEquals(page.canvas.asked.at(-1), TemplateFabricWrapper.PROPERTIES);
 	assertEquals(TemplateFabricWrapper.PROPERTIES, [
-		'mediaId', 'fileName', 'placeholder', 'lockMovementX', 'lockMovementY', 'lockRotation', 'lockScalingX', 'lockScalingY'
+		'mediaId', 'fileName', 'mediaName', 'placeholder', 'lockMovementX', 'lockMovementY', 'lockRotation', 'lockScalingX', 'lockScalingY'
 	]);
 });
 

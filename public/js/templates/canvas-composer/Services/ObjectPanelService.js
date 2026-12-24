@@ -183,13 +183,15 @@ export class ObjectPanelService extends BasePropertyService
 	}
 
 	/**
-	 * The first line of a text, the file of an image, nothing else: the panel names it by its kind then.
+	 * The first line of a text, the name of an image (its file when it was inserted without one), nothing else: the panel names it by its kind then.
 	 */
 	static #textOf(object)
 	{
 		let text = "";
 		if (ObjectPanelService.#isText(object))
 			text = String(object.text ?? "").split("\n")[0].trim();
+		else if (typeof object.mediaName === "string" && object.mediaName !== "")
+			text = object.mediaName;
 		else if (typeof object.fileName === "string")
 			text = object.fileName;
 

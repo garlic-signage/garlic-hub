@@ -30,8 +30,8 @@ const FLASH = '<template id="flashMessageTemplate"><div class="message-bar"><spa
 const LANG = {add_image: 'Add image', replace_image: 'Replace image'};
 
 const MEDIA = [
-	{id: 'm1', src: '/original/m1', fileName: 'f00d.jpg'},
-	{id: 'm2', src: '/original/m2', fileName: 'beef.png'},
+	{id: 'm1', src: '/original/m1', fileName: 'f00d.jpg', mediaName: 'Beach.jpg'},
+	{id: 'm2', src: '/original/m2', fileName: 'beef.png', mediaName: 'Lobby.png'},
 ];
 
 class FakeInsertService
@@ -110,7 +110,7 @@ Deno.test('the chosen images are inserted one below the other and the dialog clo
 	fire(page.view.addMedia, 'click');
 	await tick();
 
-	assertEquals(page.insert.calls, [['insertImage', 'm1', '/original/m1', 'f00d.jpg', 0], ['insertImage', 'm2', '/original/m2', 'beef.png', 1]]);
+	assertEquals(page.insert.calls, [['insertImage', 'm1', '/original/m1', 'f00d.jpg', 'Beach.jpg', 0], ['insertImage', 'm2', '/original/m2', 'beef.png', 'Lobby.png', 1]]);
 	assertEquals(page.view.mediaSelectorDialog.calls, [['showModal'], ['close']]);
 	assertEquals(page.controller.isOpen, false);
 });
@@ -122,7 +122,7 @@ Deno.test('the first chosen image replaces the active one and the dialog closes'
 	fire(page.view.applyMedia, 'click');
 	await tick();
 
-	assertEquals(page.insert.calls, [['replaceImage', 'm1', '/original/m1', 'f00d.jpg']]);
+	assertEquals(page.insert.calls, [['replaceImage', 'm1', '/original/m1', 'f00d.jpg', 'Beach.jpg']]);
 	assertEquals(page.view.mediaSelectorDialog.calls, [['close']]);
 });
 

@@ -29,7 +29,7 @@ import {ComposerEventBus} from "./ComposerEventBus.js";
 export class TemplateFabricWrapper extends FabricWrapper
 {
 	/** the properties of a template besides the ones of fabric.js, same in misc/template-generator/generate.html */
-	static PROPERTIES = ["mediaId", "fileName", "placeholder", "lockMovementX", "lockMovementY", "lockRotation", "lockScalingX", "lockScalingY"];
+	static PROPERTIES = ["mediaId", "fileName", "mediaName", "placeholder", "lockMovementX", "lockMovementY", "lockRotation", "lockScalingX", "lockScalingY"];
 
 	#history;
 

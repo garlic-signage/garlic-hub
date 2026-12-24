@@ -61,9 +61,9 @@ export class MediaDialogController
 		this.#mediaDialogView.addMedia.addEventListener("click", async (event) =>
 		{
 			let selectedMediaList = this.#mediaSelector.getSelectedMedia();
-			for (const [i, { id, src, fileName }] of selectedMediaList.entries())
+			for (const [i, { id, src, fileName, mediaName }] of selectedMediaList.entries())
 			{
-				await this.#insertService.insertImage(id, src, fileName, i);
+				await this.#insertService.insertImage(id, src, fileName, mediaName, i);
 			}
 			this.remove();
 		});
@@ -75,7 +75,7 @@ export class MediaDialogController
 
 			try
 			{
-				await this.#insertService.replaceImage(selectedMedia.id, selectedMedia.src, selectedMedia.fileName);
+				await this.#insertService.replaceImage(selectedMedia.id, selectedMedia.src, selectedMedia.fileName, selectedMedia.mediaName);
 			}
 			catch (e)
 			{

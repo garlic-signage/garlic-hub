@@ -120,6 +120,7 @@ Deno.test('the article carries the data the consumers need', () =>
 	assertEquals(item.getAttribute('data-media-id'), 'abc');
 	assertEquals(item.getAttribute('data-original-url'), '/media.php?original=abc');
 	assertEquals(item.getAttribute('data-file-name'), 'f00d.jpg');
+	assertEquals(item.getAttribute('data-media-name'), 'Lobby');
 	assertEquals(item.getAttribute('data-mimetype'), 'image/jpeg');
 
 	const img = item.querySelector('img');

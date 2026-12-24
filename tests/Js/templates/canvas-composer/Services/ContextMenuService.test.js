@@ -23,7 +23,7 @@ import {busOfTest}                                          from "@support/Multi
 import {replaceGlobals}                                     from "@support/globals.js";
 import {ContextMenuService}                                 from "@js/templates/canvas-composer/Services/ContextMenuService.js";
 
-const PROPERTIES = ["mediaId", "fileName", "placeholder", "lockMovementX", "lockMovementY", "lockRotation", "lockScalingX", "lockScalingY"];
+const PROPERTIES = ["mediaId", "fileName", "mediaName", "placeholder", "lockMovementX", "lockMovementY", "lockRotation", "lockScalingX", "lockScalingY"];
 const LOCKS      = ["lockMovementX", "lockMovementY", "lockSkewingX", "lockSkewingY", "lockRotation", "lockScalingX", "lockScalingY"];
 
 /**
