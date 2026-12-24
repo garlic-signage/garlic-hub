@@ -194,7 +194,7 @@ The modules:
 - **`Player/`** — media players.
   - `IndexCreation/` — detects the player by user agent and builds its SMIL index.
   - `Helper/Index` — delivers the index to the player.
-  - `Helper/Remote` — the remote maintenance of a player, for admins only: commands, configuration and connectivity. Commands and configuration wait in the database, `PlayerTaskService` hands them to the player as a task list below `/smil-index/<uuid>/`. Commands and configuration are for garlic-player, a firmware from the mediapool for every model; it is alone in its list, because a restart would interrupt the download.
+  - `Helper/Remote` — the remote maintenance of a player, for admins only: commands, configuration and connectivity. Commands and configuration wait in the database, `PlayerTaskService` hands them to the player as a task list below `/smil-index/<uuid>/`. Commands and configuration are for garlic-player with a supervisor (its name stands behind an `L` in the version of the user agent), a firmware from the mediapool for every other model, too; it is alone in its list, because a restart would interrupt the download.
   - `Helper/NetworkSettings` — the form for the connectivity of a player.
   - `Helper/PlayerPlaylist` — assigns playlists to players.
   - `Dashboard/` — player tile on the start page.

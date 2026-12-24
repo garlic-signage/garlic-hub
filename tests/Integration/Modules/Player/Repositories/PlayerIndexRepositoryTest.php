@@ -133,12 +133,13 @@ class PlayerIndexRepositoryTest extends RepositoryTestCase
 	 */
 	public function testUpdateLastAccessTouchesOnlyThePlayer(): void
 	{
-		$this->repository->updateLastAccess(2);
+		$this->repository->updateLastAccess(2, 'garlic/v2');
 
 		$accessed = $this->connection->fetchOne('SELECT last_access FROM player WHERE player_id = 2');
 		$other    = $this->connection->fetchOne('SELECT last_access FROM player WHERE player_id = 1');
 
 		static::assertSame('2000-01-01 00:00:00', $other);
+		static::assertSame([2], $this->connection->fetchFirstColumn("SELECT player_id FROM player WHERE firmware = 'garlic/v2'"));
 		static::assertEqualsWithDelta(time(), strtotime($accessed . ' UTC'), 5);
 	}
 }

@@ -114,6 +114,15 @@ class PlayerIndexServiceTest extends PlayerIndexTestCase
 		static::assertGreaterThan('2000-01-01 00:00:00', $this->playerRow()['last_access']);
 	}
 
+	public function testALauncherWhichWasInstalledLaterIsStored(): void
+	{
+		$this->service()->handleIndexRequest(2, self::AGENT, [], false);
+
+		$this->service()->handleIndexRequest(2, str_replace('v0.6.0.679', 'v0.6.0.679Lgarlic-1.2.0', self::AGENT), [], false);
+
+		static::assertSame('garlic-macOS/v0.6.0.679Lgarlic-1.2.0', $this->playerRow()['firmware']);
+	}
+
 	public function testAReleasedPlayerGetsTheIndexOfItsPlaylistInItsOwnDirectory(): void
 	{
 		$this->givePlayer(PlayerStatus::RELEASED->value, 1);

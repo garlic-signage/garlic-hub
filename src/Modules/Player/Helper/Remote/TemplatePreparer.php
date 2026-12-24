@@ -30,8 +30,8 @@ use App\Modules\Player\Enums\PlayerCommands;
 use App\Modules\Player\Helper\NetworkSettings\SettingsFormBuilder;
 
 /**
- * The page of the remote maintenance: a tab per form. Only garlic-player has all of them, the others get a
- * firmware. A player of an unknown model has only the connectivity.
+ * The page of the remote maintenance: a tab per form. Only garlic-player with a supervisor has all of them,
+ * the others get a firmware. garlic-player without one and a player of an unknown model have only the connectivity.
  */
 class TemplatePreparer
 {

@@ -114,7 +114,7 @@ class PlayerDataAssembler
 		elseif ($result['uuid'] !== $this->userAgentHandler->getUuid())
 			throw new ModuleException('player_index', 'Wrong Uuid for local player: '. $result['uuid'] .' != Agent'. $this->userAgentHandler->getUuid());
 
-		$this->playerRepository->updateLastAccess(1);
+		$this->playerRepository->updateLastAccess(1, $this->userAgentHandler->getFirmware());
 
 		return $this->createEntity($result);
 	}
@@ -147,7 +147,7 @@ class PlayerDataAssembler
 		$result = $this->playerRepository->findPlayerByUuid($this->userAgentHandler->getUuid());
 
 		if ($result !== [])
-			$this->playerRepository->updateLastAccess((int) $result['player_id']);
+			$this->playerRepository->updateLastAccess((int) $result['player_id'], $this->userAgentHandler->getFirmware());
 
 		return $this->createEntity($result);
 	}

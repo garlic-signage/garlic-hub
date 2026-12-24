@@ -61,10 +61,11 @@ class PlayerRemoteService
 
 		$player['commands']      = array_values(array_filter(explode(',', (string) $player['commands'])));
 		$player['configuration'] = Serialization::unserializeSecure($player['properties'] ?? null);
+		$isGarlic                = (int) $player['model'] === PlayerModel::GARLIC->value;
 		// the only model whose commands and configuration the hub knows so far
-		$player['has_tasks']     = (int) $player['model'] === PlayerModel::GARLIC->value;
+		$player['has_tasks']     = $isGarlic && $this->hasSupervisor((string) $player['firmware']);
 		// the same task for every player: what is in the file is a matter of the player and its supervisor
-		$player['has_firmware']  = (int) $player['model'] !== PlayerModel::UNKNOWN->value;
+		$player['has_firmware']  = $isGarlic ? $player['has_tasks'] : (int) $player['model'] !== PlayerModel::UNKNOWN->value;
 		// the chosen file stays after the update: a failed download only needs the command again
 		$player['firmware']      = $player['configuration']['firmware'] ?? null;
 
@@ -129,5 +130,14 @@ class PlayerRemoteService
 			'properties'  => serialize(array_merge($player['configuration'], $configuration)),
 			'commands'    => implode(',', $commands)
 		]);
+	}
+
+	/**
+	 * garlic-player tells its supervisor behind the version, whatever its name is: garlic-android/v2.0.0Lphilips-FB01.09.
+	 * Without one nobody restarts the device or installs a firmware.
+	 */
+	private function hasSupervisor(string $firmware): bool
+	{
+		return preg_match('#/.*L.#', $firmware) === 1;
 	}
 }

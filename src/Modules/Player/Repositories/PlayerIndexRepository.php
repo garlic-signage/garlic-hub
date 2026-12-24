@@ -56,14 +56,16 @@ class PlayerIndexRepository extends SqlBase
 	}
 
 	/**
+	 * The firmware, too: it changes with an update or a supervisor which was installed later.
+	 *
 	 * @throws Exception
 	 */
-	public function updateLastAccess(int $id): void
+	public function updateLastAccess(int $id, string $firmware): void
 	{
 		$this->connection->executeStatement(
-			'UPDATE '.$this->table.' SET last_access = CURRENT_TIMESTAMP WHERE player_id = ?',
-			[$id],
-			[ParameterType::INTEGER]
+			'UPDATE '.$this->table.' SET last_access = CURRENT_TIMESTAMP, firmware = ? WHERE player_id = ?',
+			[$firmware, $id],
+			[ParameterType::STRING, ParameterType::INTEGER]
 		);
 	}
 
