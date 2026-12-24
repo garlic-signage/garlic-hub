@@ -57,10 +57,11 @@ class ReportsTest extends BrowserTestCase
 		$now = "(now() AT TIME ZONE 'UTC')::TIMESTAMP";
 		$this->write('playlog', "SELECT '" . self::UUID . "' AS player_id, 'item' || (1 + floor(sqrt(i % 121)))::INT AS content_id, " . $now . " - to_hours(i) AS start_time, " . $now . " - to_hours(i) + INTERVAL 15 SECOND AS end_time FROM range(600) t(i)");
 		$this->write('system', "SELECT '" . self::UUID . "' AS player_id, " . $now . " - to_hours(i) AS reported_at, " . $now . " - INTERVAL 30 DAY AS system_start, 'Europe/Berlin' AS time_zone, 16000000000::UBIGINT AS disk_total, (9000000000 + i * 5000000)::UBIGINT AS disk_free, (30 + 15 * sin(i / 9))::INT AS cpu_usage, (52 + 6 * sin(i / 12))::INT AS cpu_temperature, 2000000000::UBIGINT AS memory_total, (900000000 + 100000000 * cos(i / 20))::UBIGINT AS memory_used, 'on' AS hdmi_output FROM range(600) t(i)");
+		$this->write('connect', "SELECT '" . self::UUID . "' AS player_id, " . $now . " - to_minutes(5 * i) AS connected_at, 300::UINTEGER AS refresh FROM range(6000) t(i) WHERE i NOT BETWEEN 700 AND 760 AND i NOT BETWEEN 2000 AND 2400");
 		$page = '/player/reports/' . $this->connection->fetchOne('SELECT player_id FROM player');
 
 		$this->login('admin');
-		foreach (['played' => 2, 'system' => 2] as $tab => $charts)
+		foreach (['played' => 2, 'system' => 2, 'connection' => 1] as $tab => $charts)
 		{
 			$this->visit($page . '?tab=' . $tab);
 			$this->waitForVisible('canvas[data-chart]');

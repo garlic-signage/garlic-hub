@@ -44,6 +44,7 @@ class ReportTypeTest extends TestCase
 			['playlog-1a-2b.xml', ReportType::PLAYLOG],
 			['task_execution-1a.xml', ReportType::EXECUTION],
 			['inventory-1a.xml', ReportType::INVENTORY],
+			['connect-1a.xml', null],
 			['other-1a.xml', null],
 			['system-1a.xml.tmp', null],
 			['.davfs.tmp1234', null],

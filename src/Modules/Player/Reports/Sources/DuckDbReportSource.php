@@ -26,6 +26,7 @@ use App\Framework\Exceptions\CoreException;
 use App\Modules\Player\Reports\ReportPeriod;
 use App\Modules\Player\Reports\ReportStore;
 use App\Modules\Player\Reports\ReportType;
+use DateTimeImmutable;
 use DateTimeZone;
 
 /**
@@ -95,21 +96,61 @@ final readonly class DuckDbReportSource implements ReportSource
 		return array_map($this->toSystemReport(...), $rows);
 	}
 
+	public function findConnectGaps(string $uuid, ReportPeriod $period): ?array
+	{
+		// usually the player was there the day before, so the rest of the history is not read
+		$start = $period->from->modify('-1 day');
+		$rows  = $this->selectBetween(
+			ReportType::CONNECT, $uuid, $start, $period->to,
+			'epoch(connected_at)::BIGINT AS connect, refresh, epoch(lead(connected_at) OVER times)::BIGINT AS next, lag(connected_at) OVER times IS NULL AS is_first',
+			' WINDOW times AS (ORDER BY connected_at) QUALIFY next IS NULL OR is_first OR next - connect > greatest(2 * refresh, ' . self::MIN_GAP . ') ORDER BY connect'
+		);
+		if ($rows === [] || ($this->number($rows[0], 'connect') ?? 0) >= $period->from->getTimestamp())
+		{
+			$before = $this->selectBetween(ReportType::CONNECT, $uuid, new DateTimeImmutable('@0'), $start, 'epoch(max(connected_at))::BIGINT AS connect, arg_max(refresh, connected_at) AS refresh', ' HAVING count(*) > 0');
+			if ($before !== [])
+				$rows = [$before[0] + ['next' => $rows[0]['connect'] ?? null], ...$rows];
+		}
+		if ($rows === [])
+			return null;
+
+		$gaps = [];
+		foreach ($rows as $row)
+		{
+			$connect = $this->number($row, 'connect') ?? 0;
+			$next    = $this->number($row, 'next');
+			if ($next !== null && $this->isGap($connect, $this->number($row, 'refresh') ?? 0, $next))
+				$gaps[] = ['from' => $connect, 'until' => $next];
+		}
+		$last = $rows[count($rows) - 1];
+
+		return ['first' => $this->number($rows[0], 'connect') ?? 0, 'last' => $this->number($last, 'connect') ?? 0, 'last_refresh' => $this->number($last, 'refresh') ?? 0, 'gaps' => $gaps];
+	}
+
+	/**
+	 * @return list<array<string,mixed>>
+	 * @throws CoreException
+	 */
+	private function select(ReportType $type, string $uuid, ReportPeriod $period, string $columns, string $end): array
+	{
+		return $this->selectBetween($type, $uuid, $period->from, $period->to, $columns, $end);
+	}
+
 	/**
 	 * A day is replaced at night by one file: a query which had the old names is asked again.
 	 *
 	 * @return list<array<string,mixed>>
 	 * @throws CoreException
 	 */
-	private function select(ReportType $type, string $uuid, ReportPeriod $period, string $columns, string $end): array
+	private function selectBetween(ReportType $type, string $uuid, DateTimeImmutable $from, DateTimeImmutable $to, string $columns, string $end): array
 	{
 		try
 		{
-			return $this->query($type, $uuid, $period, $columns, $end);
+			return $this->query($type, $uuid, $from, $to, $columns, $end);
 		}
 		catch (CoreException)
 		{
-			return $this->query($type, $uuid, $period, $columns, $end);
+			return $this->query($type, $uuid, $from, $to, $columns, $end);
 		}
 	}
 
@@ -117,10 +158,10 @@ final readonly class DuckDbReportSource implements ReportSource
 	 * @return list<array<string,mixed>>
 	 * @throws CoreException
 	 */
-	private function query(ReportType $type, string $uuid, ReportPeriod $period, string $columns, string $end): array
+	private function query(ReportType $type, string $uuid, DateTimeImmutable $from, DateTimeImmutable $to, string $columns, string $end): array
 	{
 		$utc   = new DateTimeZone('UTC');
-		$from  = $period->from->setTimezone($utc);
+		$from  = $from->setTimezone($utc);
 		// a report can not arrive before its time, but the clock of the player may be a bit ahead
 		$files = $this->store->findFiles($type, $from->modify('-1 day')->format('Y-m-d'));
 		if ($files === [])
@@ -130,7 +171,7 @@ final readonly class DuckDbReportSource implements ReportSource
 			'SELECT ' . $columns . ' FROM read_parquet([' . implode(', ', array_map(DuckDb::quote(...), $files)) . ']) AS r'
 			. ' WHERE player_id = ' . DuckDb::quote($uuid)
 			. ' AND r.' . $type->timeColumn() . ' >= TIMESTAMP ' . DuckDb::quote($from->format('Y-m-d H:i:s'))
-			. ' AND r.' . $type->timeColumn() . ' < TIMESTAMP ' . DuckDb::quote($period->to->setTimezone($utc)->format('Y-m-d H:i:s'))
+			. ' AND r.' . $type->timeColumn() . ' < TIMESTAMP ' . DuckDb::quote($to->setTimezone($utc)->format('Y-m-d H:i:s'))
 			. $end
 		);
 	}

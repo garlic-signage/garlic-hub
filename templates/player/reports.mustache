@@ -86,6 +86,27 @@
 	{{/chart}}
 	{{/system}}
 
+	{{#connection}}
+	<dl class="report-values">
+		<div><dt>{{LANG_AVAILABLE}}</dt><dd>{{AVAILABLE}}</dd></div>
+	</dl>
+	<h2>{{TITLE}}</h2>
+	<div class="report-chart"><canvas data-chart="{{CHART}}"></canvas></div>
+	{{#outages}}
+	<h2>{{LANG_OUTAGES}}</h2>
+	<table class="report-table">
+		<thead>
+			<tr><th>{{LANG_FROM}}</th><th>{{LANG_UNTIL}}</th><th class="number">{{LANG_DURATION}}</th></tr>
+		</thead>
+		<tbody>
+			{{#row}}
+			<tr><td class="time">{{FROM}}</td><td class="time">{{UNTIL}}</td><td class="number">{{DURATION}}</td></tr>
+			{{/row}}
+		</tbody>
+	</table>
+	{{/outages}}
+	{{/connection}}
+
 	{{#inventory}}
 	<table class="report-table">
 		<thead>

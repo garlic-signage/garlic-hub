@@ -27,6 +27,7 @@ use App\Modules\Player\Reports\ReportPeriod;
 use App\Modules\Player\Reports\Sources\ReportSource;
 use App\Modules\Player\Repositories\PlayerInventoryRepository;
 use App\Modules\Player\Repositories\ReportContentRepository;
+use DateTimeImmutable;
 use Doctrine\DBAL\Exception;
 
 /**
@@ -38,6 +39,9 @@ readonly class PlayerReportService
 	public const int EVENTS_PER_PAGE = 100;
 
 	private const int MAX_POINTS = 500;
+
+	/** the connects are collected every ten minutes, the cron comes every five */
+	private const int COLLECT_SECONDS = 1200;
 
 	public function __construct(
 		private Config $config,
@@ -58,7 +62,7 @@ readonly class PlayerReportService
 		// nobody can be asked without the address of the API
 		$isReadable = $this->config->getConfigValue('server', 'player', 'Reports') !== 'external' || $this->config->getConfigValue('report_api_url', 'player', 'Reports') !== '';
 
-		return $isReadable ? ['played', 'events', 'system', 'inventory'] : ['inventory'];
+		return $isReadable ? ['played', 'events', 'system', 'connection', 'inventory'] : ['inventory'];
 	}
 
 	/**
@@ -106,6 +110,54 @@ readonly class PlayerReportService
 		$step    = max(1, (int) ceil(count($reports) / self::MAX_POINTS));
 
 		return ['latest' => $latest, 'reports' => array_values(array_filter($reports, static fn(int $number): bool => $number % $step === 0, ARRAY_FILTER_USE_KEY))];
+	}
+
+	/**
+	 * The outages with the newest first, and which part of the time the player was there. An outage without an end is
+	 * still going on or goes on after the period.
+	 *
+	 * @return array{available: ?float, intervals: array<string,?float>, outages: list<array{from: int, until: ?int, seconds: int}>} percent, null where the player was not known yet
+	 * @throws CoreException
+	 */
+	public function findConnection(string $uuid, ReportPeriod $period, DateTimeImmutable $now): array
+	{
+		$connects = $this->source->findConnectGaps($uuid, $period);
+		if ($connects === null)
+			return ['available' => null, 'intervals' => [], 'outages' => []];
+
+		$end     = min($period->to->getTimestamp(), $now->getTimestamp());
+		$start   = max($period->from->getTimestamp(), $connects['first']);
+		$outages = [];
+		foreach ($connects['gaps'] as $gap)
+		{
+			if ($gap['until'] > $start)
+				$outages[] = ['from' => $gap['from'], 'until' => $gap['until'], 'seconds' => $gap['until'] - $gap['from']];
+		}
+		// the latest connects are perhaps still on their way
+		$delay = $now->getTimestamp() - $end < self::COLLECT_SECONDS ? self::COLLECT_SECONDS : 0;
+		if ($end - $connects['last'] > max(2 * $connects['last_refresh'], ReportSource::MIN_GAP) + $delay)
+			$outages[] = ['from' => $connects['last'], 'until' => null, 'seconds' => $end - $connects['last']];
+
+		$intervals = [];
+		foreach ($period->intervals() as $label => [$from, $until])
+			$intervals[$label] = $this->availability($outages, max($from, $start), min($until, $end));
+
+		return ['available' => $this->availability($outages, $start, $end), 'intervals' => $intervals, 'outages' => array_reverse($outages)];
+	}
+
+	/**
+	 * @param list<array{from: int, until: ?int, seconds: int}> $outages
+	 */
+	private function availability(array $outages, int $from, int $until): ?float
+	{
+		if ($until <= $from)
+			return null;
+
+		$missing = 0;
+		foreach ($outages as $outage)
+			$missing += max(0, min($outage['until'] ?? $until, $until) - max($outage['from'], $from));
+
+		return 100 * (1 - $missing / ($until - $from));
 	}
 
 	/**

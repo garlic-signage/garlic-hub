@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Modules\Player\Reports;
 
 use App\Framework\Exceptions\CoreException;
+use App\Modules\Player\Reports\AnalyticsClient;
 use App\Modules\Player\Reports\ReportPeriod;
 use App\Modules\Player\Reports\Sources\AnalyticsReportSource;
 use ArrayAccess;
@@ -33,6 +34,8 @@ use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -65,7 +68,7 @@ class AnalyticsReportSourceTest extends TestCase
 		$stack = HandlerStack::create(new MockHandler(array_values($answers)));
 		$stack->push(Middleware::history($this->history));
 
-		return new AnalyticsReportSource(new Client(['handler' => $stack]), 'https://analytics.example.com', 'key');
+		return new AnalyticsReportSource(new AnalyticsClient(new Client(['handler' => $stack]), 'https://analytics.example.com', 'key'));
 	}
 
 	/**
@@ -149,5 +152,86 @@ class AnalyticsReportSourceTest extends TestCase
 	{
 		$this->expectException(CoreException::class);
 		$this->source($answer)->findPlays(self::UUID, $this->period);
+	}
+
+	/**
+	 * Answers from connects like the API does: sums per hour or the single ones, page by page.
+	 *
+	 * @param array<int,int> $connects timestamp => refresh
+	 */
+	private function sourceOf(array $connects): AnalyticsReportSource
+	{
+		$answer = function (RequestInterface $request) use ($connects): PromiseInterface
+		{
+			$this->history[] = ['request' => $request, 'response' => null, 'error' => null, 'options' => []];
+			parse_str($request->getUri()->getQuery(), $query);
+			$from  = strtotime(is_string($query['from']) ? $query['from'] : '');
+			$to    = strtotime(is_string($query['to']) ? $query['to'] : '');
+			$isRaw = str_ends_with($request->getUri()->getPath(), '/raw');
+			$rows  = [];
+			foreach ($connects as $time => $refresh)
+			{
+				if ($time < $from || $time >= $to)
+					continue;
+				$name = gmdate($isRaw ? 'Y-m-d\TH:i:s\Z' : 'Y-m-d\TH:00:00\Z', $time);
+				if ($isRaw)
+					$rows[$name] = ['connected_at' => $name, 'refresh' => $refresh];
+				else
+					$rows[$name] = ['period' => $name, 'connects' => ($rows[$name]['connects'] ?? 0) + 1, 'covered_s' => ($rows[$name]['covered_s'] ?? 0) + $refresh];
+			}
+			$query['order'] === 'asc' ? ksort($rows) : krsort($rows);
+
+			return Create::promiseFor($this->page(array_slice(array_values($rows), (int) ($query['offset'] ?? 0), (int) $query['limit']), count($rows)));
+		};
+
+		return new AnalyticsReportSource(new AnalyticsClient(new Client(['handler' => HandlerStack::create($answer)]), 'https://analytics.example.com', 'key'));
+	}
+
+	/**
+	 * @return array<int,int>
+	 */
+	private function connects(string $from, string $until, int $refresh): array
+	{
+		return array_fill_keys(range((int) strtotime($from), (int) strtotime($until), $refresh), $refresh);
+	}
+
+	/**
+	 * @return array<string,array{int}>
+	 */
+	public static function refreshes(): array
+	{
+		return ['a minute' => [60], 'five minutes' => [300], 'a quarter of an hour' => [900], 'two hours' => [7200]];
+	}
+
+	#[DataProvider('refreshes')]
+	public function testTheGapsHaveTheirExactTimes(int $refresh): void
+	{
+		$connects = $this->connects('2026-11-30T00:00:00Z', '2026-12-01T12:00:00Z', $refresh) + $this->connects('2026-12-02T06:00:00Z', '2026-12-02T22:00:00Z', $refresh);
+
+		$gaps = $this->sourceOf($connects)->findConnectGaps(self::UUID, $this->period);
+
+		static::assertNotNull($gaps);
+		static::assertSame([['from' => strtotime('2026-12-01T12:00:00Z'), 'until' => strtotime('2026-12-02T06:00:00Z')]], $gaps['gaps']);
+		static::assertSame([strtotime('2026-12-02T22:00:00Z'), $refresh], [$gaps['last'], $gaps['last_refresh']]);
+		static::assertLessThan(strtotime('2026-12-01T00:00:00+01:00'), $gaps['first']);
+	}
+
+	public function testAShortGapAtTheFullHourIsFoundAndTheCompleteHoursAreNotRead(): void
+	{
+		$connects = $this->connects('2026-11-30T00:00:00Z', '2026-12-01T11:57:00Z', 60) + $this->connects('2026-12-01T12:03:00Z', '2026-12-02T22:59:00Z', 60);
+
+		$gaps = $this->sourceOf($connects)->findConnectGaps(self::UUID, $this->period);
+
+		static::assertSame([['from' => strtotime('2026-12-01T11:57:00Z'), 'until' => strtotime('2026-12-01T12:03:00Z')]], $gaps['gaps'] ?? null);
+		// the sums, the first hours, the ones around the gap and the last ones
+		static::assertTrue(isset($this->history[3]) && !isset($this->history[4]));
+	}
+
+	public function testALongTimeWithoutThePlayerStartsWithItsLastConnect(): void
+	{
+		$last = (int) strtotime('2026-11-02T10:20:00Z');
+
+		static::assertSame(['first' => $last - 60, 'last' => $last, 'last_refresh' => 60, 'gaps' => []], $this->sourceOf([$last - 60 => 60, $last => 60])->findConnectGaps(self::UUID, $this->period));
+		static::assertNull($this->sourceOf([])->findConnectGaps(self::UUID, $this->period));
 	}
 }

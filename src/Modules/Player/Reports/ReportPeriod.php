@@ -30,7 +30,7 @@ use DateTimeZone;
 final readonly class ReportPeriod
 {
 	private const int DEFAULT_DAYS = 30;
-	private const int MAX_DAYS     = 731;
+	public const int MAX_DAYS      = 731;
 
 	private function __construct(public DateTimeImmutable $from, public DateTimeImmutable $to) {}
 
@@ -38,7 +38,7 @@ final readonly class ReportPeriod
 	 * @param string $from  the first day (2026-12-01)
 	 * @param string $until the last day, without valid days it is the last 30 days
 	 */
-	public static function of(string $from, string $until, DateTimeImmutable $now): self
+	public static function of(string $from, string $until, DateTimeImmutable $now, int $maxDays = self::MAX_DAYS): self
 	{
 		$first = self::day($from, $now->getTimezone());
 		$last  = self::day($until, $now->getTimezone());
@@ -48,7 +48,7 @@ final readonly class ReportPeriod
 			$first = $last->modify('-' . (self::DEFAULT_DAYS - 1) . ' days');
 		}
 
-		$oldest = $last->modify('-' . (self::MAX_DAYS - 1) . ' days');
+		$oldest = $last->modify('-' . ($maxDays - 1) . ' days');
 
 		return new self(max($first, $oldest), $last->modify('+1 day'));
 	}
@@ -96,6 +96,24 @@ final readonly class ReportPeriod
 		}
 
 		return $steps;
+	}
+
+	/**
+	 * @return array<string,array{int,int}> label => start and end of the hours or days as timestamps
+	 */
+	public function intervals(): array
+	{
+		$unit      = $this->resolution() === 'hour' ? 'hour' : 'day';
+		$intervals = [];
+		for ($start = $this->from; $start < $this->to; $start = $end)
+		{
+			$end = $start->modify('+1 ' . $unit);
+			// the hour which comes twice at the change of the clock is one bar
+			$label             = $start->format($unit === 'hour' ? 'H:i' : 'Y-m-d');
+			$intervals[$label] = [$intervals[$label][0] ?? $start->getTimestamp(), $end->getTimestamp()];
+		}
+
+		return $intervals;
 	}
 
 	private static function day(string $day, DateTimeZone $timeZone): ?DateTimeImmutable

@@ -139,6 +139,20 @@ class PlayerTasksTest extends PlayerIndexTestCase
 		static::assertSame($expected, $found[1]);
 	}
 
+	public function testARequestOfThePlayerIsNotedButNoPreview(): void
+	{
+		$this->container->get(SettingsService::class)->save(1, 'system', ['Scheduler.enabled' => '1']);
+		$this->container->get(SettingsService::class)->save(1, 'player', ['Reports.enabled' => '1', 'Reports.server' => 'internal']);
+		$this->give('');
+
+		$this->service()->handleIndexRequest(2, self::AGENT, [], false);
+		$this->service()->handlePreviewRequest((int) $this->playerRow()['player_id']);
+
+		$lines = array_merge(...array_map(static fn(string $file): array => file($file) ?: [], glob($this->directory . '/connects/*.jsonl') ?: []));
+		static::assertCount(1, $lines);
+		static::assertSame([self::UUID, 300], [json_decode($lines[0], true)['player_id'], json_decode($lines[0], true)['refresh']]);
+	}
+
 	public function testTheRestartIsTheLastTaskAndNothingIsOfferedTwice(): void
 	{
 		$this->give('reboot,clear_webcache,clear_cache');

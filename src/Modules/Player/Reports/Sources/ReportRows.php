@@ -74,6 +74,11 @@ trait ReportRows
 		];
 	}
 
+	private function isGap(int $connect, int $refresh, int $next): bool
+	{
+		return $next - $connect > max(2 * $refresh, ReportSource::MIN_GAP);
+	}
+
 	/**
 	 * @param array<string,mixed> $row
 	 */

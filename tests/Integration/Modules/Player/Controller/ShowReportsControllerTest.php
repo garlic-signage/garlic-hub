@@ -21,11 +21,13 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Modules\Player\Controller;
 
+use App\Framework\Exceptions\CoreException;
 use App\Framework\TemplateEngine\AdapterInterface;
 use App\Framework\TemplateEngine\PageResponse;
 use App\Modules\Player\Controller\ShowRemoteController;
 use App\Modules\Player\Controller\ShowReportsController;
 use App\Modules\Player\Reports\ReportIngestService;
+use App\Modules\Player\Scheduler\ConnectLogTask;
 use App\Shared\Settings\SettingsService;
 use DateTimeImmutable;
 use League\Flysystem\Filesystem;
@@ -187,6 +189,58 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 		static::assertSame([31], json_decode($system['chart'][0]['CHART'], true)['series'][0]['values']);
 	}
 
+	/**
+	 * @param list<array{string,string}> $times from, until
+	 */
+	private function connect(array $times, int $refresh = 300): void
+	{
+		if (!is_executable('/usr/local/bin/duckdb'))
+			static::markTestSkipped('DuckDB is needed.');
+
+		$directory = self::runtimeDir() . '/reports/connects';
+		if (!is_dir($directory))
+			mkdir($directory, 0775, true);
+		foreach ($times as [$from, $until])
+		{
+			for ($time = (int) strtotime($from . ' UTC'); $time <= (int) strtotime($until . ' UTC'); $time += $refresh)
+				file_put_contents($directory . '/' . gmdate('Y-m-d-Hi', $time) . '.jsonl', json_encode(['player_id' => self::UUID, 'connected_at' => gmdate('Y-m-d\TH:i:s\Z', $time), 'refresh' => $refresh]) . "\n", FILE_APPEND);
+		}
+		$this->container->get(ConnectLogTask::class)->run();
+	}
+
+	public function testTheConnectionHasTheOutagesAndTheAvailabilityPerDay(): void
+	{
+		// the days are the ones of Berlin
+		$this->connect([['2026-11-29 20:00', '2026-12-01 05:00'], ['2026-12-01 11:00', '2026-12-02 22:55'], ['2026-12-03 23:00', '2026-12-04 23:00']]);
+
+		$connection = $this->data($this->show(['tab' => 'connection', 'from' => '2026-12-01', 'until' => '2026-12-04']))['connection'][0];
+
+		static::assertSame([
+			['FROM' => '2026-12-02 23:55', 'UNTIL' => '2026-12-04 00:00', 'DURATION' => '24:05:00'],
+			['FROM' => '2026-12-01 06:00', 'UNTIL' => '2026-12-01 12:00', 'DURATION' => '6:00:00'],
+		], $connection['outages'][0]['row']);
+		static::assertSame([75, 99.6, 0, 100], json_decode($connection['CHART'], true)['series'][0]['values']);
+		static::assertSame('68.6 %', $connection['AVAILABLE']);
+	}
+
+	public function testAPlayerWhichIsGoneSinceBeforeThePeriodIsNotAvailable(): void
+	{
+		$this->connect([['2026-11-01 10:00', '2026-11-01 12:00']]);
+
+		$connection = $this->data($this->show(['tab' => 'connection', 'from' => '2026-12-01', 'until' => '2026-12-02']))['connection'][0];
+		static::assertSame(['2026-11-01 13:00', '–'], [$connection['outages'][0]['row'][0]['FROM'], $connection['outages'][0]['row'][0]['UNTIL']]);
+		static::assertSame('0.0 %', $connection['AVAILABLE']);
+	}
+
+	public function testBeforeItsFirstConnectAPlayerIsNotMissed(): void
+	{
+		$this->connect([['2026-12-02 11:00', '2026-12-03 23:00']]);
+
+		$connection = $this->data($this->show(['tab' => 'connection', 'from' => '2026-12-01', 'until' => '2026-12-03']))['connection'][0];
+		static::assertSame([], $connection['outages']);
+		static::assertSame([null, 100, 100], json_decode($connection['CHART'], true)['series'][0]['values']);
+	}
+
 	public function testTheInventoryStartsWithWhatIsStillLoaded(): void
 	{
 		$file = static fn(string $name, string $state, int $transferred): string => '<object id="' . $name . '"><resourceURI>http://hub/' . $name . '.jpg</resourceURI><state>' . $state . '</state><contentLength>1048576</contentLength><transferLength>' . $transferred . '</transferLength></object>';
@@ -218,7 +272,7 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 	 */
 	public static function tabs(): array
 	{
-		return ['played' => ['played'], 'events' => ['events'], 'system' => ['system'], 'inventory' => ['inventory']];
+		return ['played' => ['played'], 'events' => ['events'], 'system' => ['system'], 'connection' => ['connection'], 'inventory' => ['inventory']];
 	}
 
 	#[DataProvider('tabs')]
@@ -227,7 +281,7 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 		$data = $this->data($this->show(['tab' => $tab]));
 
 		static::assertSame($this->text('reports_empty'), $data['empty'][0]['LANG_EMPTY']);
-		static::assertSame(['played', 'events', 'system', 'inventory'][array_search('active', array_column($data['tabs'], 'ACTIVE'), true)], $tab);
+		static::assertSame(['played', 'events', 'system', 'connection', 'inventory'][array_search('active', array_column($data['tabs'], 'ACTIVE'), true)], $tab);
 	}
 
 	public function testAnExternalServerWithoutItsApiLeavesTheInventory(): void
@@ -242,8 +296,22 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 		$this->useReports(['Reports.server' => 'external', 'Reports.report_server_url' => 'https://reports.example.com', 'Reports.report_api_url' => 'http://127.0.0.1:1', 'Reports.report_api_key' => 'key']);
 
 		$data = $this->data($this->show());
-		static::assertCount(4, $data['tabs']);
+		static::assertCount(5, $data['tabs']);
 		static::assertArrayNotHasKey('played', $data);
+
+		// the connects wait for it
+		$directory = self::runtimeDir() . '/reports/connects/' . gmdate('Y-m-d-His') . '-abcd';
+		mkdir($directory, 0775, true);
+		file_put_contents($directory . '/a.jsonl', '{"player_id": "a", "connected_at": "2026-12-24T10:00:00Z", "refresh": 300}');
+		try
+		{
+			$this->container->get(ConnectLogTask::class)->run();
+			static::fail('The task has to fail.');
+		}
+		catch (CoreException)
+		{
+			static::assertFileExists($directory . '/a.jsonl');
+		}
 	}
 
 	public function testOnlyWhoMayEditThePlayerSeesItsReports(): void

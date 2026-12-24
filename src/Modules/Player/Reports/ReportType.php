@@ -22,7 +22,7 @@ declare(strict_types=1);
 namespace App\Modules\Player\Reports;
 
 /**
- * The files the players put to garlic-hub, the value is the start of the file name. All but the inventory have a
+ * The files the players put to garlic-hub, the value is the start of the file name, and the connects. All but the inventory have a
  * history in Parquet files. The columns of playlog, event and system are the ones of garlic-analytics.
  */
 enum ReportType: string
@@ -32,10 +32,14 @@ enum ReportType: string
 	case SYSTEM    = 'system';
 	case EXECUTION = 'task_execution';
 	case INVENTORY = 'inventory';
+	/** no file of the player: garlic-hub notes it itself, see ConnectLog */
+	case CONNECT   = 'connect';
 
 	public static function fromFileName(string $fileName): ?self
 	{
-		return preg_match('/^([a-z_]+)-[A-Za-z0-9_.-]+\.xml$/D', $fileName, $matches) === 1 ? self::tryFrom($matches[1]) : null;
+		$type = preg_match('/^([a-z_]+)-[A-Za-z0-9_.-]+\.xml$/D', $fileName, $matches) === 1 ? self::tryFrom($matches[1]) : null;
+
+		return $type === self::CONNECT ? null : $type;
 	}
 
 	/**
@@ -43,7 +47,7 @@ enum ReportType: string
 	 */
 	public static function withHistory(): array
 	{
-		return [self::PLAYLOG, self::EVENT, self::SYSTEM, self::EXECUTION];
+		return [self::PLAYLOG, self::EVENT, self::SYSTEM, self::EXECUTION, self::CONNECT];
 	}
 
 	/**
@@ -65,7 +69,8 @@ enum ReportType: string
 			self::EVENT     => 'playerEventLog',
 			self::SYSTEM    => 'player',
 			self::EXECUTION => 'taskState',
-			self::INVENTORY => 'contentDirectory'
+			self::INVENTORY => 'contentDirectory',
+			self::CONNECT   => ''
 		};
 	}
 
@@ -77,7 +82,8 @@ enum ReportType: string
 			self::EVENT     => 'event',
 			self::SYSTEM    => 'systemInfo',
 			self::EXECUTION => 'task',
-			self::INVENTORY => 'object'
+			self::INVENTORY => 'object',
+			self::CONNECT   => ''
 		};
 	}
 
@@ -98,7 +104,8 @@ enum ReportType: string
 				'memory_total' => 'UBIGINT', 'memory_used' => 'UBIGINT', 'hdmi_output' => 'VARCHAR'
 			],
 			self::EXECUTION => ['player_id' => 'VARCHAR', 'task_id' => 'VARCHAR', 'updated_at' => 'TIMESTAMP', 'state' => 'VARCHAR'],
-			self::INVENTORY => []
+			self::INVENTORY => [],
+			self::CONNECT   => ['player_id' => 'VARCHAR', 'connected_at' => 'TIMESTAMP', 'refresh' => 'UINTEGER']
 		};
 	}
 
@@ -113,7 +120,8 @@ enum ReportType: string
 			self::EVENT     => 'event_time',
 			self::SYSTEM    => 'reported_at',
 			self::EXECUTION => 'updated_at',
-			self::INVENTORY => ''
+			self::INVENTORY => '',
+			self::CONNECT   => 'connected_at'
 		};
 	}
 }

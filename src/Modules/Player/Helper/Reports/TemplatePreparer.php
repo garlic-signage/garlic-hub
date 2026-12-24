@@ -207,6 +207,46 @@ readonly class TemplatePreparer
 	}
 
 	/**
+	 * @param array{available: ?float, intervals: array<string,?float>, outages: list<array{from: int, until: ?int, seconds: int}>} $connection
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function prepareConnection(array $connection, ReportPeriod $period): array
+	{
+		if ($connection['available'] === null)
+			return $this->prepareEmpty();
+
+		$title = $this->translate('connection_available');
+		$rows  = [];
+		foreach ($connection['outages'] as $outage)
+			$rows[] = ['FROM' => $this->formatTime('@' . $outage['from'], $period), 'UNTIL' => $outage['until'] === null ? '–' : $this->formatTime('@' . $outage['until'], $period), 'DURATION' => $this->formatDuration($outage['seconds'])];
+		$values = array_map($this->roundPercent(...), array_values($connection['intervals']));
+
+		return ['connection' => [[
+			'LANG_AVAILABLE' => $title,
+			'AVAILABLE'      => number_format($this->roundPercent($connection['available']) ?? 0, 1) . ' %',
+			'TITLE'          => $title . ' (%)',
+			'CHART'          => $this->encode(['type' => 'bar', 'labels' => array_map(strval(...), array_keys($connection['intervals'])), 'series' => [['label' => $title, 'values' => $values]], 'max' => 100]),
+			'outages'        => $rows === [] ? [] : [[
+				'LANG_OUTAGES'  => $this->translate('connection_outages'),
+				'LANG_FROM'     => $this->translator->translate('from', 'main'),
+				'LANG_UNTIL'    => $this->translator->translate('until', 'main'),
+				'LANG_DURATION' => $this->translate('reports_duration'),
+				'row'           => $rows
+			]]
+		]]];
+	}
+
+	/**
+	 * Rounded down: 100 % is only a player which was never away.
+	 */
+	private function roundPercent(?float $percent): ?float
+	{
+		return $percent === null ? null : floor(round($percent * 10, 6)) / 10;
+	}
+
+	/**
 	 * @param list<array{name: string, checksum: string, thumb_extension: string, state: string, file_size: int, transferred_size: int}> $files
 	 * @return array<string,mixed>
 	 * @throws CoreException

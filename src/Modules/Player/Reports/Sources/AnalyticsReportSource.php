@@ -22,11 +22,10 @@ declare(strict_types=1);
 namespace App\Modules\Player\Reports\Sources;
 
 use App\Framework\Exceptions\CoreException;
+use App\Modules\Player\Reports\AnalyticsClient;
 use App\Modules\Player\Reports\ReportPeriod;
+use DateTimeImmutable;
 use DateTimeInterface;
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\GuzzleException;
-use GuzzleHttp\RequestOptions;
 
 /**
  * The reports of an external garlic-analytics, read over its API.
@@ -38,7 +37,7 @@ final readonly class AnalyticsReportSource implements ReportSource
 	private const int PAGE_SIZE = 1000;
 	private const int MAX_PAGES = 10;
 
-	public function __construct(private Client $client, private string $apiUrl, private string $apiKey) {}
+	public function __construct(private AnalyticsClient $client) {}
 
 	public function findPlays(string $uuid, ReportPeriod $period): array
 	{
@@ -79,31 +78,133 @@ final readonly class AnalyticsReportSource implements ReportSource
 	}
 
 	/**
+	 * The single connects can only be asked for a day, a player with a refresh of a minute has 130000 in three months.
+	 * So the sums per hour tell first in which hours a connect is missing.
+	 */
+	public function findConnectGaps(string $uuid, ReportPeriod $period): ?array
+	{
+		$hours = $this->findConnectHours($uuid, $period);
+		if ($hours === [])
+			return null;
+
+		$connects = $this->findConnects($uuid, $hours, $period->to->getTimestamp());
+		if ($connects === [])
+			return null;
+
+		$gaps = [];
+		foreach ($connects as $index => $connect)
+		{
+			$next = $connects[$index + 1] ?? null;
+			if ($next !== null && $this->isGap($connect['time'], $connect['refresh'], $next['time']) && !$this->hasCompleteHour($hours, $connect['time'], $next['time']))
+				$gaps[] = ['from' => $connect['time'], 'until' => $next['time']];
+		}
+		$last = $connects[count($connects) - 1];
+
+		return ['first' => $connects[0]['time'], 'last' => $last['time'], 'last_refresh' => $last['refresh'], 'gaps' => $gaps];
+	}
+
+	/**
+	 * @return array<int,bool> start of the hour => true when no connect is missing in it and beside it
+	 * @throws CoreException
+	 */
+	private function findConnectHours(string $uuid, ReportPeriod $period): array
+	{
+		$start    = $period->from->modify('-1 day');
+		$complete = [];
+		for ($number = 0; $number < self::MAX_PAGES; $number++)
+		{
+			$page = $this->requestBetween('/v1/connectlog', $uuid, $start, $period->to, ['resolution' => 'hour', 'order' => 'asc', 'limit' => self::PAGE_SIZE, 'offset' => $number * self::PAGE_SIZE]);
+			foreach ($page['items'] as $row)
+			{
+				$covered = $this->number($row, 'covered_s') ?? 0;
+				$refresh = intdiv($covered, max(1, $this->number($row, 'connects') ?? 1));
+				$complete[(int) strtotime($this->text($row, 'period'))] = $covered > 3600 - max($refresh, 120);
+			}
+			if (count($complete) >= $page['total'] || $page['items'] === [])
+				break;
+		}
+
+		if ($complete === [] || array_key_first($complete) >= $period->from->getTimestamp())
+		{
+			$before = $this->requestBetween('/v1/connectlog', $uuid, new DateTimeImmutable('2020-01-01T00:00:00Z'), $start, ['resolution' => 'hour', 'order' => 'desc', 'limit' => 1]);
+			if ($before['items'] !== [])
+				$complete = [(int) strtotime($this->text($before['items'][0], 'period')) => false] + $complete;
+		}
+
+		$hours = [];
+		foreach ($complete as $hour => $isComplete)
+			$hours[$hour] = $isComplete && ($complete[$hour - 3600] ?? false) && ($complete[$hour + 3600] ?? false);
+
+		return $hours;
+	}
+
+	/**
+	 * The connects of the hours which are not complete.
+	 *
+	 * @param array<int,bool> $hours
+	 * @return list<array{time: int, refresh: int}>
+	 * @throws CoreException
+	 */
+	private function findConnects(string $uuid, array $hours, int $end): array
+	{
+		$ranges = [];
+		$start  = 0;
+		foreach (array_keys($hours, false, true) as $hour)
+		{
+			// a request is for a day at most
+			if (($ranges[$start] ?? 0) !== $hour || $hour - $start >= 86400)
+				$start = $hour;
+			$ranges[$start] = $hour + 3600;
+		}
+
+		$connects = [];
+		foreach ($ranges as $from => $to)
+		{
+			$offset = 0;
+			do
+			{
+				$page = $this->requestBetween('/v1/connectlog/raw', $uuid, new DateTimeImmutable('@' . $from), new DateTimeImmutable('@' . min($to, $end)), ['order' => 'asc', 'limit' => self::PAGE_SIZE, 'offset' => $offset]);
+				foreach ($page['items'] as $row)
+					$connects[] = ['time' => (int) strtotime($this->text($row, 'connected_at')), 'refresh' => $this->number($row, 'refresh') ?? 0];
+				$offset += self::PAGE_SIZE;
+			}
+			while ($offset < $page['total'] && $page['items'] !== []);
+		}
+
+		return $connects;
+	}
+
+	/**
+	 * @param array<int,bool> $hours
+	 */
+	private function hasCompleteHour(array $hours, int $from, int $until): bool
+	{
+		for ($hour = $from - $from % 3600 + 3600; $hour < $until; $hour += 3600)
+		{
+			if ($hours[$hour] ?? false)
+				return true;
+		}
+
+		return false;
+	}
+
+	/**
 	 * @param array<string,int|string> $parameters
 	 * @return array{total: int, items: list<array<string,mixed>>}
 	 * @throws CoreException
 	 */
 	private function request(string $path, string $uuid, ReportPeriod $period, array $parameters): array
 	{
-		$parameters += ['player_id' => $uuid, 'from' => $period->from->format(DateTimeInterface::ATOM), 'to' => $period->to->format(DateTimeInterface::ATOM)];
-		try
-		{
-			$response = $this->client->request('GET', $this->apiUrl . $path, [
-				RequestOptions::QUERY           => $parameters,
-				RequestOptions::HEADERS         => ['Authorization' => 'Bearer ' . $this->apiKey],
-				RequestOptions::ALLOW_REDIRECTS => false,
-				RequestOptions::HTTP_ERRORS     => false
-			]);
-			$body     = json_decode((string) $response->getBody(), true);
-		}
-		catch (GuzzleException $e)
-		{
-			throw new CoreException('garlic-analytics is not reachable: ' . $e->getMessage());
-		}
+		return $this->requestBetween($path, $uuid, $period->from, $period->to, $parameters);
+	}
 
-		if ($response->getStatusCode() !== 200 || !is_array($body) || !is_array($body['items'] ?? null))
-			throw new CoreException('garlic-analytics answers ' . $path . ' with the status ' . $response->getStatusCode() . '.');
-
-		return ['total' => is_int($body['total'] ?? null) ? $body['total'] : 0, 'items' => array_values(array_filter($body['items'], is_array(...)))];
+	/**
+	 * @param array<string,int|string> $parameters
+	 * @return array{total: int, items: list<array<string,mixed>>}
+	 * @throws CoreException
+	 */
+	private function requestBetween(string $path, string $uuid, DateTimeImmutable $from, DateTimeImmutable $to, array $parameters): array
+	{
+		return $this->client->fetch($path, $parameters + ['player_id' => $uuid, 'from' => $from->format(DateTimeInterface::ATOM), 'to' => $to->format(DateTimeInterface::ATOM)]);
 	}
 }

@@ -33,6 +33,9 @@ interface ReportSource
 	/** the severities of the events, the lowest first */
 	public const array EVENT_TYPES = ['debug', 'informational', 'notice', 'warning', 'error', 'critical', 'fatal'];
 
+	/** a player which is away for a shorter time (in seconds) or for one refresh is not missed */
+	public const int MIN_GAP = 300;
+
 	/** the most contents of findPlays() */
 	public const int MAX_CONTENTS = 1000;
 
@@ -68,4 +71,13 @@ interface ReportSource
 	 * @throws CoreException
 	 */
 	public function findSystemReports(string $uuid, ReportPeriod $period): array;
+
+	/**
+	 * When the player was not heard of, all times are timestamps. The first connect can be before the period: then
+	 * the player was already there, and a gap can start before the period, too.
+	 *
+	 * @return array{first: int, last: int, last_refresh: int, gaps: list<array{from: int, until: int}>}|null null without any connect until the end of the period
+	 * @throws CoreException
+	 */
+	public function findConnectGaps(string $uuid, ReportPeriod $period): ?array;
 }

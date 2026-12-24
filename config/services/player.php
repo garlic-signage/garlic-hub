@@ -67,7 +67,13 @@ use App\Modules\Player\Helper\Datatable\PlayerFilterDefinition;
 use App\Modules\Player\Reports\ReportIngestService;
 use App\Modules\Player\Reports\ReportParser;
 use App\Modules\Player\Reports\ReportStore;
+use App\Modules\Player\Reports\AnalyticsClient;
 use App\Modules\Player\Reports\CommandExecutions;
+use App\Modules\Player\Reports\ConnectLog;
+use App\Modules\Player\Reports\ConnectLogCollector;
+use App\Modules\Player\Reports\Sinks\AnalyticsConnectSink;
+use App\Modules\Player\Reports\Sinks\StoreConnectSink;
+use App\Modules\Player\Scheduler\ConnectLogTask;
 use App\Modules\Player\Reports\ReportType;
 use App\Modules\Player\Reports\Sources\AnalyticsReportSource;
 use App\Modules\Player\Reports\Sources\DuckDbReportSource;
@@ -143,16 +149,37 @@ $dependencies[ReportIngestService::class] = DI\factory(function (ContainerInterf
 // the pages do not know where the reports come from
 $dependencies[ReportSource::class] = DI\factory(function (ContainerInterface $container)
 {
-	$config = $container->get(Config::class);
-	if ($config->getConfigValue('server', 'player', 'Reports') !== 'external')
-		return new DuckDbReportSource($container->get('PlayerReportsDuckDb'), $container->get(ReportStore::class));
+	if ($container->get(Config::class)->getConfigValue('server', 'player', 'Reports') === 'external')
+		return new AnalyticsReportSource($container->get(AnalyticsClient::class));
 
+	return new DuckDbReportSource($container->get('PlayerReportsDuckDb'), $container->get(ReportStore::class));
+});
+$dependencies[AnalyticsClient::class] = DI\factory(function (ContainerInterface $container)
+{
+	$config = $container->get(Config::class);
 	$apiKey = $config->getConfigValue('report_api_key', 'player', 'Reports');
-	return new AnalyticsReportSource(
+
+	return new AnalyticsClient(
 		new Client(['timeout' => 10, 'connect_timeout' => 5]),
 		$config->getConfigValue('report_api_url', 'player', 'Reports'),
 		$apiKey === '' ? '' : Crypto::decrypt($apiKey, $container->get(Crypt::class)->getEncryptionKey())
 	);
+});
+$dependencies[ConnectLog::class] = DI\factory(function (ContainerInterface $container)
+{
+	$config = $container->get(Config::class);
+
+	return new ConnectLog($config, $config->getPaths('varDir') . '/reports/connects', $container->get('ModuleLogger'));
+});
+$dependencies[ConnectLogTask::class] = DI\factory(function (ContainerInterface $container)
+{
+	$config = $container->get(Config::class);
+	$logger = $container->get('ModuleLogger');
+	$sink   = $config->getConfigValue('server', 'player', 'Reports') === 'external'
+		? new AnalyticsConnectSink($container->get(AnalyticsClient::class), $logger)
+		: new StoreConnectSink($container->get(ReportStore::class), $config->getPaths('varDir') . '/reports/tmp');
+
+	return new ConnectLogTask(new ConnectLogCollector($sink, $config->getPaths('varDir') . '/reports/connects', $logger), $config);
 });
 $dependencies[PlayerReportService::class] = DI\factory(function (ContainerInterface $container)
 {
@@ -229,7 +256,8 @@ $dependencies[PlayerIndexService::class] = DI\factory(function (ContainerInterfa
 	return new PlayerIndexService(
 		$container->get(PlayerDataAssembler::class),
 		$container->get(IndexProvider::class),
-		$container->get('ModuleLogger'));
+		$container->get('ModuleLogger'),
+		$container->get(ConnectLog::class));
 });
 $dependencies[PlayerService::class] = DI\factory(function (ContainerInterface $container)
 {

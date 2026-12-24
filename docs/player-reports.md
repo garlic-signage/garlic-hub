@@ -9,10 +9,14 @@ executions of the commands always go to garlic-hub, so the scheduler is needed f
 
 ## Evaluation
 
-*Reports* in the context menu of a player has the plays per medium, the events, the system and the inventory. The
+*Reports* in the context menu of a player has the plays per medium, the events, the system, the connection and the inventory. The
 executions of the commands are in the remote maintenance. The pages are the same for both servers: garlic-hub asks its
 own Parquet files or the API of garlic-analytics. For the latter the settings need the address of the API and a key with
-the scope `read`. Without the address only the inventory is shown.
+the scopes `read` and `ingest`. Without the address only the inventory is shown.
+
+```bash
+bin/console apikey:create garlic-hub --scope=ingest --scope=read
+```
 
 The play log counts per medium: the export of a playlist writes `logContentId` for every medium, the checksum of a file
 in the mediapool, `item<item_id>` for templates and external media. A playlist which was exported before that has to be
@@ -34,12 +38,25 @@ Files of unknown players are deleted. A broken file is kept for a week in `var/r
 | `event-*.xml`         | `var/reports/event/<day>/*.parquet`          | `event_days` = 90           |
 | `system-*.xml`        | `var/reports/system/<day>/*.parquet`         | `system_days` = 180         |
 | `task_execution-*.xml`| `var/reports/task_execution/<day>/*.parquet` | `task_execution_days` = 180 |
+| connects              | `var/reports/connect/<day>/*.parquet`        | `connect_days` = 730        |
 | `inventory-*.xml`     | the table `player_inventory`                 | the last one                |
 
 The days are in the section `[Reports]` of `config/settings/config_player.ini`. `<day>` is the day the report arrived,
 an entry can be older. The last system report and the last task executions of every player stay in `var/reports/current`.
 
 `player_inventory` is written only when the inventory of the player changed. `checksum` is the one of `mediapool_files`.
+
+## Connection log
+
+A connect is a request of the player for its index, the player does not have to support anything for it. garlic-hub
+writes a line to a file in `var/reports/connects`, a file per minute. The task `player.connects` takes the files every ten
+minutes to the server of the settings: to its own Parquet files or with `POST /v1/connectlog` to garlic-analytics. While
+garlic-analytics is not reachable the files wait, for a week at most.
+
+With several servers every one has its own files, so the scheduler has to run on each server which answers players.
+
+An outage is a time without a connect which is longer than two refreshes of the player, and longer than five minutes.
+HEAD and GET within ten seconds are one connect.
 
 ## Parquet and DuckDB
 

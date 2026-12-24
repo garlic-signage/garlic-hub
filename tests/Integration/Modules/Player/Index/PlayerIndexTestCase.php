@@ -37,6 +37,7 @@ use App\Modules\Player\IndexCreation\PlayerDataAssembler;
 use App\Modules\Player\IndexCreation\PlayerDetector;
 use App\Modules\Player\IndexCreation\UserAgentHandler;
 use App\Modules\Player\Repositories\PlayerIndexRepository;
+use App\Modules\Player\Reports\ConnectLog;
 use App\Modules\Player\Services\PlayerIndexService;
 use App\Modules\Playlists\Collector\Builder\PlaylistBuilderFactory;
 use App\Modules\Playlists\Collector\ContentReader;
@@ -102,7 +103,8 @@ abstract class PlayerIndexTestCase extends ContainerTestCase
 		return new PlayerIndexService(
 			new PlayerDataAssembler(new UserAgentHandler(new PlayerDetector($config)), new PlayerIndexRepository($this->connection), $config, new PlayerEntityFactory($config), new ContentReader($config, new Filesystem(new LocalFilesystemAdapter($this->directory)))),
 			new IndexProvider($config, $creator),
-			$logger
+			$logger,
+			new ConnectLog($config, $this->directory . '/connects', $logger)
 		);
 	}
 

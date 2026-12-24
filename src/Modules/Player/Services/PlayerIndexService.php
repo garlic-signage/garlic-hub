@@ -28,6 +28,7 @@ use App\Modules\Player\Entities\PlayerEntity;
 use App\Modules\Player\Enums\PlayerStatus;
 use App\Modules\Player\IndexCreation\IndexProvider;
 use App\Modules\Player\IndexCreation\PlayerDataAssembler;
+use App\Modules\Player\Reports\ConnectLog;
 use Doctrine\DBAL\Exception;
 use League\Flysystem\FilesystemException;
 use Psr\Log\LoggerInterface;
@@ -51,7 +52,7 @@ class PlayerIndexService extends AbstractBaseService
 	private readonly IndexProvider $indexProvider;
 	private PlayerEntity $playerEntity;
 
-	public function __construct(PlayerDataAssembler $playerDataAssembler, IndexProvider $indexProvider, LoggerInterface $logger)
+	public function __construct(PlayerDataAssembler $playerDataAssembler, IndexProvider $indexProvider, LoggerInterface $logger, private readonly ConnectLog $connectLog)
 	{
 		$this->playerDataAssembler = $playerDataAssembler;
 		$this->indexProvider       = $indexProvider;
@@ -72,6 +73,7 @@ class PlayerIndexService extends AbstractBaseService
 			{
 				$this->playerDataAssembler->setServerData($server);
 				$this->determinePlayerEntities($localPlayer);
+				$this->connectLog->record($this->playerEntity->getUuid(), $this->playerEntity->getRefresh());
 				$this->handlePlayerStats($ownerId);
 			}
 			else

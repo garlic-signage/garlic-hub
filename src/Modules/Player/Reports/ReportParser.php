@@ -187,7 +187,8 @@ class ReportParser
 				'file_size'        => $this->number($fields, 'contentLength') ?? 0,
 				'transferred_size' => $this->number($fields, 'transferLength') ?? 0,
 				'last_modified'    => ($fields['lastModified'] ?? '') === '' ? null : $this->time($fields['lastModified'])
-			]
+			],
+			ReportType::CONNECT => []
 		};
 	}
 

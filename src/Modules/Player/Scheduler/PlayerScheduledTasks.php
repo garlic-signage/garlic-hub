@@ -25,10 +25,10 @@ use App\Shared\Scheduler\ScheduledTasks;
 
 final readonly class PlayerScheduledTasks implements ScheduledTasks
 {
-	public function __construct(private ReportIngestTask $ingest, private ReportCleanupTask $cleanup) {}
+	public function __construct(private ReportIngestTask $ingest, private ReportCleanupTask $cleanup, private ConnectLogTask $connects) {}
 
 	public function tasks(): array
 	{
-		return [$this->ingest, $this->cleanup];
+		return [$this->ingest, $this->cleanup, $this->connects];
 	}
 }

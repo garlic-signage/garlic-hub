@@ -45,6 +45,9 @@ use Slim\Flash\Messages;
  */
 readonly class ShowReportsController
 {
+	/** the chart has a bar per day */
+	private const int MAX_CONNECTION_DAYS = 92;
+
 	public function __construct(
 		private PlayerService $playerService,
 		private PlayerReportService $reportService,
@@ -81,7 +84,7 @@ readonly class ShowReportsController
 		$input   = RequestInput::of($request->getQueryParams());
 		$tab     = in_array($input->text('tab'), $tabs, true) ? $input->text('tab') : $tabs[0];
 		$minType = in_array($input->text('min_type'), TemplatePreparer::MIN_TYPES, true) ? $input->text('min_type') : '';
-		$period  = ReportPeriod::of($input->text('from'), $input->text('until'), new DateTimeImmutable());
+		$period  = ReportPeriod::of($input->text('from'), $input->text('until'), new DateTimeImmutable(), $tab === 'connection' ? self::MAX_CONNECTION_DAYS : ReportPeriod::MAX_DAYS);
 
 		try
 		{
@@ -113,6 +116,7 @@ readonly class ShowReportsController
 			'played' => $this->templatePreparer->preparePlayed($this->reportService->findPlayed($uuid, $period)),
 			'events' => $this->templatePreparer->prepareEvents((int) $player['player_id'], $this->reportService->findEvents($uuid, $period, $minType, $page), $period, $minType, $page),
 			'system' => $this->templatePreparer->prepareSystem($this->reportService->findSystem($uuid, $period), $period),
+			'connection' => $this->templatePreparer->prepareConnection($this->reportService->findConnection($uuid, $period, new DateTimeImmutable()), $period),
 			default  => $this->templatePreparer->prepareInventory($this->reportService->findInventory((int) $player['player_id']))
 		};
 	}

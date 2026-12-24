@@ -93,7 +93,7 @@ readonly class ReportIngestService
 		$now = $now->setTimezone(new DateTimeZone('UTC'));
 		$this->store->repair();
 
-		$openDays = array_map(static fn(string $batch): string => substr($batch, 0, 10), $this->findBatches());
+		$openDays = array_map(static fn(string $batch): string => substr($batch, 0, 10), [...$this->findBatches(), ...array_map(basename(...), glob($this->directory . '/connects/*', GLOB_ONLYDIR) ?: [])]);
 		foreach (ReportType::withHistory() as $type)
 		{
 			$this->store->deleteOlderThan($type, $now->modify('-' . max(1, $this->retentionDays[$type->value] ?? 1) . ' days')->format('Y-m-d'));
