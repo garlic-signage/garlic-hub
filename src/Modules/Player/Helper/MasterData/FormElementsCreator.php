@@ -36,7 +36,7 @@ class FormElementsCreator extends AbstractBaseFormElementsCreator
 	 */
 	public function createUIDField(int $UID, string $username): FieldInterface
 	{
-		$title = $this->translator->translate('owner', 'main');
+		$title = $this->translator->translate('username', 'main');
 
 		return $this->formBuilder->createField([
 			'type'       => FieldType::AUTOCOMPLETE,
@@ -55,16 +55,25 @@ class FormElementsCreator extends AbstractBaseFormElementsCreator
 	 */
 	public function createDescriptionField(string $value): FieldInterface
 	{
-		return $this->createLocationField(FieldType::TEXTAREA, Parameters::PARAMETER_LOCATION_DESCRIPTION, $value, ['rows' => 4]);
+		return $this->createPlayerField(FieldType::TEXTAREA, Parameters::PARAMETER_LOCATION_DESCRIPTION, $value, ['rows' => 4]);
 	}
 
 	/**
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
-	public function createAddressField(string $name, string $value): FieldInterface
+	public function createTextField(string $name, string $value): FieldInterface
 	{
-		return $this->createLocationField(FieldType::TEXT, $name, $value, ['maxlength' => 255]);
+		return $this->createPlayerField(FieldType::TEXT, $name, $value, ['maxlength' => 255]);
+	}
+
+	/**
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function createEmailField(string $name, string $value): FieldInterface
+	{
+		return $this->createPlayerField(FieldType::EMAIL, $name, $value, ['maxlength' => 254]);
 	}
 
 	/**
@@ -73,7 +82,7 @@ class FormElementsCreator extends AbstractBaseFormElementsCreator
 	 */
 	public function createCoordinateField(string $name, string $value, int $max): FieldInterface
 	{
-		return $this->createLocationField(FieldType::NUMBER, $name, $value, ['min' => -$max, 'max' => $max, 'step' => 'any']);
+		return $this->createPlayerField(FieldType::NUMBER, $name, $value, ['min' => -$max, 'max' => $max, 'step' => 'any']);
 	}
 
 	/**
@@ -94,7 +103,7 @@ class FormElementsCreator extends AbstractBaseFormElementsCreator
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
-	private function createLocationField(FieldType $type, string $name, string $value, array $attributes): FieldInterface
+	private function createPlayerField(FieldType $type, string $name, string $value, array $attributes): FieldInterface
 	{
 		$title = $this->translator->translate($name, 'player');
 

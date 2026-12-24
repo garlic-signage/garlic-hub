@@ -1,0 +1,35 @@
+		<h1>{{LANG_PAGE_HEADER}}</h1>
+		<div class="main-element-group copy-master-data">
+			<label for="copy_player_search">{{LANG_COPY_FROM_PLAYER}}</label>
+			<input id="copy_player_search" list="copy_player_suggestions" class="autocomplete" autocomplete="off" title="{{LANG_COPY_FROM_PLAYER}}">
+			<button type="button" id="copy_owner_button">{{LANG_COPY_OWNER}}</button>
+			<button type="button" id="copy_location_button">{{LANG_COPY_LOCATION}}</button>
+			<input type="hidden" id="copy_player" data-copied="{{LANG_MASTER_DATA_COPIED}}">
+			<datalist id="copy_player_suggestions"></datalist>
+		</div>
+		<form action="{{FORM_ACTION}}" method="post" enctype="multipart/form-data" id="formElementsEdit" class="main-element-group">
+			{{#element_hidden}}
+				{{{HIDDEN_HTML_ELEMENT}}}
+			{{/element_hidden}}
+
+			{{#sections}}
+			<fieldset>
+				<legend>{{LANG_SECTION}}</legend>
+				<div class="master-data-fields">
+				{{#section_element}}
+				<div class="field-wrapper {{HTML_ELEMENT_ID}}">
+					<label for="{{HTML_ELEMENT_ID}}">{{LANG_ELEMENT_LABEL}}</label>
+					{{{HTML_ELEMENT}}}
+					<span class="error-message" id="error_{{HTML_ELEMENT_ID}}"></span>
+				</div>
+				{{/section_element}}
+				</div>
+			</fieldset>
+			{{/sections}}
+
+			<div class="form-submits">
+				{{#form_button}}
+					<button type="{{ELEMENT_BUTTON_TYPE}}" name="{{ELEMENT_BUTTON_NAME}}" id="{{ELEMENT_BUTTON_NAME}}" value="{{LANG_ELEMENT_BUTTON}}">{{LANG_ELEMENT_BUTTON}}</button>
+				{{/form_button}}
+			</div>
+		</form>

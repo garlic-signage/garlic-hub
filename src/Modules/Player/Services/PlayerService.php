@@ -48,6 +48,12 @@ use Throwable;
  */
 class PlayerService
 {
+	/** the columns of the master data, besides the owner and the description in location_data */
+	private const array MASTER_DATA_FIELDS = [
+		'owner_company', 'owner_name', 'owner_phone', 'owner_fax', 'owner_mobile', 'owner_email',
+		'location_name', 'location_street', 'location_country', 'location_zip', 'location_city', 'location_longitude', 'location_latitude'
+	];
+
 	private readonly PlayerRepository $playerRepository;
 	private readonly PlaylistsService $playlistService;
 	private readonly AclValidator $playerValidator;
@@ -138,6 +144,49 @@ class PlayerService
 	}
 
 	/**
+	 * The master data for the form of another player: only what the form has.
+	 *
+	 * @return array{owner: array{UID: int, username: string}, master_data: array<string,string>}
+	 * @throws AccessDeniedException
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws NotFoundException
+	 * @throws UserException
+	 */
+	public function fetchMasterDataToCopy(int $playerId): array
+	{
+		$player     = $this->fetchMasterData($playerId);
+		$masterData = [];
+		foreach ([...self::MASTER_DATA_FIELDS, 'location_description'] as $field)
+			$masterData[$field] = (string) ($player[$field] ?? '');
+
+		return ['owner' => ['UID' => (int) $player['UID'], 'username' => (string) ($player['username'] ?? '')], 'master_data' => $masterData];
+	}
+
+	/**
+	 * The players the user may edit.
+	 *
+	 * @return list<array{id: int, name: string}>
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws UserException
+	 */
+	public function findEditableByName(string $name): array
+	{
+		$UID       = $this->userSession->getUID();
+		$playerIds = null;
+		if (!$this->playerValidator->isModuleAdmin($UID))
+			$playerIds = array_map(intval(...), $this->playerValidator->findSharedUnitIds($UID, AclSections::EDITOR));
+
+		$result = [];
+		foreach ($this->playerRepository->findByName($name, $playerIds) as $player)
+			$result[] = ['id' => (int) $player['player_id'], 'name' => (string) $player['player_name']];
+
+		return $result;
+	}
+
+	/**
 	 * @param array<string,mixed> $masterData
 	 * @throws AccessDeniedException
 	 * @throws CoreException
@@ -151,8 +200,7 @@ class PlayerService
 		// the caller may have checked the rights already, a method which writes does not rely on that
 		$player = $this->fetchMasterData($playerId);
 
-		$fields   = ['location_street', 'location_country', 'location_zip', 'location_city', 'location_longitude', 'location_latitude'];
-		$saveData = array_intersect_key($masterData, array_flip($fields));
+		$saveData = array_intersect_key($masterData, array_flip(self::MASTER_DATA_FIELDS));
 		if (isset($masterData['location_description']))
 			$saveData['location_data'] = serialize(['description' => $masterData['location_description']]);
 

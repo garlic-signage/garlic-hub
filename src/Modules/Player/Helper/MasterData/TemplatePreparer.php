@@ -43,10 +43,42 @@ class TemplatePreparer
 		$dataSections['title']             = $this->translator->translate('master_data', 'player').': '.$playerName;
 		$dataSections['additional_css']    = ['/css/player/edit.css'];
 		$dataSections['footer_modules']    = ['/js/player/master-data/init.js'];
-		$dataSections['template_name']     = 'player/edit';
+		$dataSections['template_name']     = 'player/master_data';
 		$dataSections['form_action']       = '/player/master-data';
 		$dataSections['save_button_label'] = $this->translator->translate('save', 'main');
 
-		return $this->formTemplatePreparer->prepareUITemplate($dataSections);
+		$template = $this->formTemplatePreparer->prepareUITemplate($dataSections);
+
+		$template['this_layout']['data'] += [
+			'LANG_COPY_FROM_PLAYER'   => $this->translator->translate('copy_from_player', 'player'),
+			'LANG_COPY_OWNER'         => $this->translator->translate('copy_owner', 'player'),
+			'LANG_COPY_LOCATION'      => $this->translator->translate('copy_location', 'player'),
+			'LANG_MASTER_DATA_COPIED' => $this->translator->translate('master_data_copied', 'player'),
+			'sections'                => $this->splitIntoSections($dataSections['visible'])
+		];
+
+		return $template;
+	}
+
+	/**
+	 * @param list<array<string,string>> $elements
+	 * @return list<array{LANG_SECTION: string, section_element: list<array<string,string>>}>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function splitIntoSections(array $elements): array
+	{
+		$isLocation = static fn(array $element): bool => str_starts_with($element['HTML_ELEMENT_ID'], 'location_');
+
+		return [
+			[
+				'LANG_SECTION'    => $this->translator->translate('owner', 'main'),
+				'section_element' => array_values(array_filter($elements, static fn(array $element): bool => !$isLocation($element)))
+			],
+			[
+				'LANG_SECTION'    => $this->translator->translate('location', 'player'),
+				'section_element' => array_values(array_filter($elements, $isLocation))
+			]
+		];
 	}
 }

@@ -1,4 +1,18 @@
 #api_endpoint {width: 40rem;}
-#location_description, #location_street {width: 40rem; max-width: 100%;}
-#location_country, #location_city {width: 20rem; max-width: 100%;}
-#location_zip, #location_longitude, #location_latitude {width: 12rem;}
+
+.copy-master-data {margin: 0 0 1rem 0;}
+.copy-master-data label {display: block; margin: 0 0 0.25rem 0;}
+.copy-master-data input {width: 20rem; max-width: 100%;}
+
+/* six columns: phone, fax and mobile share a row, country, zip code and city, too */
+.master-data-fields {display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; max-width: 60rem;}
+.master-data-fields .field-wrapper {grid-column: 1 / -1; margin: 0;}
+.master-data-fields :is(input, textarea) {width: 100%; box-sizing: border-box;}
+.master-data-fields :is(.owner_company, .UID) {grid-column: span 3;}
+.master-data-fields :is(.owner_phone, .owner_fax, .owner_mobile, .location_country, .location_longitude, .location_latitude) {grid-column: span 2;}
+.master-data-fields .location_zip {grid-column: span 1;}
+.master-data-fields .location_city {grid-column: span 3;}
+@media (max-width: 40rem)
+{
+	.master-data-fields .field-wrapper.field-wrapper {grid-column: 1 / -1;}
+}

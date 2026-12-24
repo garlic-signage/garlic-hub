@@ -37,8 +37,15 @@ use Slim\Flash\Messages;
 #[Group('acl')]
 class ShowMasterDataControllerTest extends PlayerControllerTestCase
 {
-	private const array LOCATION = [
+	private const array MASTER_DATA = [
+		'owner_company'        => 'Kaffee & Co',
+		'owner_name'           => 'Berta Beispiel',
+		'owner_phone'          => '+49 221 1234',
+		'owner_fax'            => '+49 221 1235',
+		'owner_mobile'         => '+49 170 1236',
+		'owner_email'          => 'berta@example.com',
 		'location_description' => "Eingang links,\nhinter der Kasse",
+		'location_name'        => 'Filiale Dom',
 		'location_street'      => 'Domstraße 1',
 		'location_country'     => 'Deutschland',
 		'location_zip'         => '01067',
@@ -109,32 +116,32 @@ class ShowMasterDataControllerTest extends PlayerControllerTestCase
 		$grants->setUnitRole(1, 2, 'player', 3, AclSections::EDITOR);
 	}
 
-	public function testAnAdminStoresOwnerAndLocationAndSeesThemAgain(): void
+	public function testAnAdminStoresTheMasterDataAndSeesThemAgain(): void
 	{
 		$this->actingAs(1);
 
-		$this->assertRedirect($this->store(['player_id' => '3', 'UID' => '2'] + self::LOCATION));
+		$this->assertRedirect($this->store(['player_id' => '3', 'UID' => '2'] + self::MASTER_DATA));
 
 		$row = $this->row(3);
 		static::assertSame(2, (int) $row['UID']);
-		static::assertSame(['description' => self::LOCATION['location_description']], unserialize($row['location_data'], ['allowed_classes' => false]));
-		foreach (array_diff_key(self::LOCATION, ['location_description' => '']) as $field => $value)
+		static::assertSame(['description' => self::MASTER_DATA['location_description']], unserialize($row['location_data'], ['allowed_classes' => false]));
+		foreach (array_diff_key(self::MASTER_DATA, ['location_description' => '']) as $field => $value)
 			static::assertSame($value, $row[$field], $field);
 
 		$fields = $this->fields($this->show(3));
-		static::assertSame(['UID', ...array_keys(self::LOCATION), 'player_id', 'csrf_token'], array_keys($fields));
+		static::assertEqualsCanonicalizing(['UID', ...array_keys(self::MASTER_DATA), 'player_id', 'csrf_token'], array_keys($fields));
 		static::assertStringContainsString('value="anna"', $fields['UID']);
-		static::assertStringContainsString('>' . self::LOCATION['location_description'] . '</textarea>', $fields['location_description']);
+		static::assertStringContainsString('>' . self::MASTER_DATA['location_description'] . '</textarea>', $fields['location_description']);
 		static::assertStringContainsString('value="01067"', $fields['location_zip']);
 	}
 
-	public function testAnEditorOfASharedPlayerChangesTheLocationButNotTheOwner(): void
+	public function testAnEditorOfASharedPlayerChangesTheDataButNotTheOwner(): void
 	{
 		$this->shareWithAnna();
 		$this->actingAs(2);
 
 		static::assertArrayNotHasKey('UID', $this->fields($this->show(3)));
-		$this->assertRedirect($this->store(['player_id' => '3', 'UID' => '2'] + self::LOCATION));
+		$this->assertRedirect($this->store(['player_id' => '3', 'UID' => '2'] + self::MASTER_DATA));
 
 		static::assertSame(3, (int) $this->row(3)['UID']);
 		static::assertSame('Köln', $this->row(3)['location_city']);
@@ -146,7 +153,7 @@ class ShowMasterDataControllerTest extends PlayerControllerTestCase
 		$before = $this->row(3);
 
 		$this->assertRedirect($this->show(3));
-		$this->assertRedirect($this->store(['player_id' => '3'] + self::LOCATION));
+		$this->assertRedirect($this->store(['player_id' => '3'] + self::MASTER_DATA));
 
 		static::assertSame($before, $this->row(3));
 	}
@@ -175,6 +182,7 @@ class ShowMasterDataControllerTest extends PlayerControllerTestCase
 	{
 		return [
 			'no owner'                => [['UID' => ''], 'no_owner'],
+			'a wrong email'           => [['owner_email' => 'berta'], 'invalid_owner_email'],
 			'only a longitude'        => [['location_latitude' => ''], 'invalid_coordinates'],
 			'only a latitude'         => [['location_longitude' => ''], 'invalid_coordinates'],
 			'longitude out of range'  => [['location_longitude' => '180.1'], 'invalid_coordinates'],
@@ -192,7 +200,7 @@ class ShowMasterDataControllerTest extends PlayerControllerTestCase
 		$this->actingAs(1);
 		$before = $this->row(3);
 
-		$fields = $this->fields($this->store($input + ['player_id' => '3', 'UID' => '2'] + self::LOCATION));
+		$fields = $this->fields($this->store($input + ['player_id' => '3', 'UID' => '2'] + self::MASTER_DATA));
 
 		static::assertSame($before, $this->row(3));
 		static::assertSame([$this->text($message)], $this->container->get(Messages::class)->getMessages()['error'] ?? []);
@@ -210,6 +218,22 @@ class ShowMasterDataControllerTest extends PlayerControllerTestCase
 
 		$this->assertRedirect($this->store(['player_id' => '3', 'UID' => '3', 'location_longitude' => '', 'location_latitude' => '']));
 		static::assertSame('', $this->row(3)['location_longitude']);
+	}
+
+	public function testTheFormHasASectionForTheOwnerAndOneForTheLocation(): void
+	{
+		$this->actingAs(1);
+
+		$page = $this->show(3);
+
+		static::assertInstanceOf(PageResponse::class, $page);
+		static::assertSame('player/master_data', $page->getTemplate());
+		static::assertSame($this->text('copy_owner'), $page->getTemplateData()['LANG_COPY_OWNER']);
+		static::assertSame($this->text('copy_location'), $page->getTemplateData()['LANG_COPY_LOCATION']);
+		$sections = $page->getTemplateData()['sections'];
+		static::assertSame([$this->text('owner', 'main'), $this->text('location')], array_column($sections, 'LANG_SECTION'));
+		static::assertSame(['owner_company', 'UID', 'owner_name', 'owner_phone', 'owner_fax', 'owner_mobile', 'owner_email'], array_column($sections[0]['section_element'], 'HTML_ELEMENT_ID'));
+		static::assertSame(['location_name', 'location_street', 'location_country', 'location_zip', 'location_city', 'location_description', 'location_longitude', 'location_latitude'], array_column($sections[1]['section_element'], 'HTML_ELEMENT_ID'));
 	}
 
 	public function testTheDescriptionIsShownEscaped(): void

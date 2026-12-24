@@ -36,6 +36,10 @@ const REQUESTS = [
 		url: '/async/player/acls/7', method: 'GET', body: null
 	},
 	{
+		name: 'fetchMasterData', call: (service) => service.fetchMasterData(7),
+		url: '/async/player/master-data/7', method: 'GET', body: null
+	},
+	{
 		name: 'pushPlaylist', call: (service) => service.pushPlaylist(7),
 		url: '/async/player/push', method: 'PATCH', body: {player_id: 7}
 	},

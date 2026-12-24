@@ -27,11 +27,19 @@ use App\Framework\Utils\FormParameters\ScalarType;
 use App\Framework\Validation\Sanitizer;
 
 /**
- * The master data of a player: where it is. The owner is added for the admins only.
+ * The master data of a player: how to reach its owner and where it is. The owner himself (UID) is added for the
+ * admins only.
  */
 class Parameters extends BaseEditParameters
 {
+	public const string PARAMETER_OWNER_COMPANY    = 'owner_company';
+	public const string PARAMETER_OWNER_NAME       = 'owner_name';
+	public const string PARAMETER_OWNER_PHONE      = 'owner_phone';
+	public const string PARAMETER_OWNER_FAX        = 'owner_fax';
+	public const string PARAMETER_OWNER_MOBILE     = 'owner_mobile';
+	public const string PARAMETER_OWNER_EMAIL      = 'owner_email';
 	public const string PARAMETER_LOCATION_DESCRIPTION = 'location_description';
+	public const string PARAMETER_LOCATION_NAME        = 'location_name';
 	public const string PARAMETER_LOCATION_STREET      = 'location_street';
 	public const string PARAMETER_LOCATION_COUNTRY     = 'location_country';
 	public const string PARAMETER_LOCATION_ZIP         = 'location_zip';
@@ -45,7 +53,14 @@ class Parameters extends BaseEditParameters
 	 * @var array<string, array{scalar_type: ScalarType, default_value: mixed, parsed: bool}>
 	 */
 	protected array $moduleParameters = [
+		self::PARAMETER_OWNER_COMPANY        => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
+		self::PARAMETER_OWNER_NAME           => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
+		self::PARAMETER_OWNER_PHONE          => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
+		self::PARAMETER_OWNER_FAX            => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
+		self::PARAMETER_OWNER_MOBILE         => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
+		self::PARAMETER_OWNER_EMAIL          => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
 		self::PARAMETER_LOCATION_DESCRIPTION => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
+		self::PARAMETER_LOCATION_NAME        => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
 		self::PARAMETER_LOCATION_STREET      => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
 		self::PARAMETER_LOCATION_COUNTRY     => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
 		self::PARAMETER_LOCATION_ZIP         => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],

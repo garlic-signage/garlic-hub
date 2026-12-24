@@ -38,6 +38,12 @@ export class PlayerService extends BaseService
 		return this._sendRequest(url, "GET");
 	}
 
+	fetchMasterData(playerId)
+	{
+		const url = PlayerApiConfig.MASTER_DATA_URI + "/" + playerId;
+		return this._sendRequest(url, "GET");
+	}
+
 	pushPlaylist(playerId)
 	{
 		const url = PlayerApiConfig.PUSH_URI;

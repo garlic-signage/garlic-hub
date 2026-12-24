@@ -48,6 +48,10 @@ class Validator extends BaseValidator
 		if ($this->parameters->hasParameter(BaseParameters::PARAMETER_UID) && $this->parameters->getValueOfParameter(BaseParameters::PARAMETER_UID) <= 0)
 			$errors[] = $this->translator->translate('no_owner', 'player');
 
+		$email = (string) $this->parameters->getValueOfParameter(Parameters::PARAMETER_OWNER_EMAIL);
+		if ($email !== '' && !$this->isEmail($email))
+			$errors[] = $this->translator->translate('invalid_owner_email', 'player');
+
 		$longitude = (string) $this->parameters->getValueOfParameter(Parameters::PARAMETER_LOCATION_LONGITUDE);
 		$latitude  = (string) $this->parameters->getValueOfParameter(Parameters::PARAMETER_LOCATION_LATITUDE);
 

@@ -24,6 +24,7 @@ namespace App\Modules\Player\Repositories;
 use App\Framework\Database\BaseRepositories\SqlBase;
 use App\Framework\Database\BaseRepositories\Traits\CrudTraits;
 use App\Framework\Database\BaseRepositories\Traits\FindOperationsTrait;
+use App\Framework\Database\Where;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
@@ -52,6 +53,22 @@ class PlayerRepository extends SqlBase
 		$join   = ['user_main' => 'user_main.UID=' . $this->table . '.UID'];
 
 		return $this->findAllByWithFields($select, ['player_id' => $playerId], $join)[0] ?? [];
+	}
+
+	/**
+	 * The first players by name for an autocomplete, null as ids means all players.
+	 *
+	 * @param list<int>|null $playerIds
+	 * @return list<array<string,mixed>>
+	 * @throws Exception
+	 */
+	public function findByName(string $name, ?array $playerIds): array
+	{
+		$where = [Where::contains('player_name', $name)];
+		if ($playerIds !== null)
+			$where[] = Where::in('player_id', $playerIds);
+
+		return $this->findAllByWithFields(['player_id', 'player_name'], $where, [], ['first' => 0, 'max' => 20], '', [['sort' => 'player_name']]);
 	}
 
 	/**

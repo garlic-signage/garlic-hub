@@ -111,6 +111,31 @@ class PlayerController
 	}
 
 	/**
+	 * The suggestions of an autocomplete: the players the user may edit.
+	 *
+	 * @param array<string,string> $args
+	 * @throws CoreException
+	 * @throws UserException
+	 * @throws Exception
+	 */
+	public function findByName(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
+	{
+		return $this->responseHandler->jsonResponse($response, $this->playerService->findEditableByName($args['player_name'] ?? ''));
+	}
+
+	/**
+	 * @param array<string,string> $args
+	 * @throws CoreException
+	 * @throws UserException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 */
+	public function fetchMasterData(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
+	{
+		return $this->responseHandler->jsonSuccess($response, $this->playerService->fetchMasterDataToCopy((int) ($args['player_id'] ?? 0)));
+	}
+
+	/**
 	 * @throws CoreException
 	 * @throws UserException
 	 * @throws FrameworkException

@@ -21,5 +21,6 @@ export const PlayerApiConfig = {
     BASE_URI: "/async/player",
 	ACLS_URI: "/async/player/acls",
     PLAYLIST_URI: "/async/player/playlist",
-	PUSH_URI: "/async/player/push"
+	PUSH_URI: "/async/player/push",
+	MASTER_DATA_URI: "/async/player/master-data"
 };

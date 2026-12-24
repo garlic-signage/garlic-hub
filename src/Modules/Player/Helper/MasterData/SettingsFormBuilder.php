@@ -41,15 +41,26 @@ class SettingsFormBuilder
 	public function buildForm(array $player): array
 	{
 		$form = [];
+		$form[Parameters::PARAMETER_OWNER_COMPANY] = $this->formElementsCreator->createTextField(
+			Parameters::PARAMETER_OWNER_COMPANY, (string) ($player[Parameters::PARAMETER_OWNER_COMPANY] ?? '')
+		);
+
 		if ($this->parameters->hasParameter(BaseParameters::PARAMETER_UID))
 			$form[BaseParameters::PARAMETER_UID] = $this->formElementsCreator->createUIDField((int) $player['UID'], (string) ($player['username'] ?? ''));
+
+		foreach ([Parameters::PARAMETER_OWNER_NAME, Parameters::PARAMETER_OWNER_PHONE, Parameters::PARAMETER_OWNER_FAX, Parameters::PARAMETER_OWNER_MOBILE] as $name)
+			$form[$name] = $this->formElementsCreator->createTextField($name, (string) ($player[$name] ?? ''));
+
+		$form[Parameters::PARAMETER_OWNER_EMAIL] = $this->formElementsCreator->createEmailField(
+			Parameters::PARAMETER_OWNER_EMAIL, (string) ($player[Parameters::PARAMETER_OWNER_EMAIL] ?? '')
+		);
+
+		foreach ([Parameters::PARAMETER_LOCATION_NAME, Parameters::PARAMETER_LOCATION_STREET, Parameters::PARAMETER_LOCATION_COUNTRY, Parameters::PARAMETER_LOCATION_ZIP, Parameters::PARAMETER_LOCATION_CITY] as $name)
+			$form[$name] = $this->formElementsCreator->createTextField($name, (string) ($player[$name] ?? ''));
 
 		$form[Parameters::PARAMETER_LOCATION_DESCRIPTION] = $this->formElementsCreator->createDescriptionField(
 			(string) ($player[Parameters::PARAMETER_LOCATION_DESCRIPTION] ?? '')
 		);
-
-		foreach ([Parameters::PARAMETER_LOCATION_STREET, Parameters::PARAMETER_LOCATION_COUNTRY, Parameters::PARAMETER_LOCATION_ZIP, Parameters::PARAMETER_LOCATION_CITY] as $name)
-			$form[$name] = $this->formElementsCreator->createAddressField($name, (string) ($player[$name] ?? ''));
 
 		foreach ([Parameters::PARAMETER_LOCATION_LONGITUDE => 180, Parameters::PARAMETER_LOCATION_LATITUDE => 90] as $name => $max)
 			$form[$name] = $this->formElementsCreator->createCoordinateField($name, (string) ($player[$name] ?? ''), $max);

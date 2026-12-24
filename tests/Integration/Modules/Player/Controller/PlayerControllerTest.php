@@ -277,4 +277,59 @@ class PlayerControllerTest extends PlayerControllerTestCase
 		$this->expectException(NotFoundException::class);
 		$this->controller->delete($this->request('DELETE', '/async/player', ['player_id' => '999']), $this->newResponse());
 	}
+
+	/**
+	 * @return list<array{id: int, name: string}>
+	 */
+	private function found(string $name): array
+	{
+		return array_values($this->json($this->controller->findByName($this->request('GET', '/async/player/find'), $this->newResponse(), $name === '' ? [] : ['player_name' => $name])));
+	}
+
+	private function shareBerndsPlayerWithAnna(): void
+	{
+		$grants = $this->container->get(AclGrantService::class);
+		$grants->setRole(1, 2, 'player', AclSections::EDITOR, true);
+		$grants->setUnitRole(1, 2, 'player', 3, AclSections::EDITOR);
+	}
+
+	public function testTheSearchFindsOnlyThePlayersTheUserMayEdit(): void
+	{
+		$this->shareBerndsPlayerWithAnna();
+
+		$this->actingAs(1);
+		static::assertSame([['id' => 1, 'name' => 'Annas Player 1'], ['id' => 2, 'name' => 'Annas Player 2']], $this->found('annas'));
+		static::assertCount(4, $this->found(''));
+
+		$this->actingAs(2);
+		static::assertSame([['id' => 3, 'name' => 'Bernds Player']], $this->found('Player'));
+
+		$this->actingAs(3);
+		static::assertSame([], $this->found('Player'));
+	}
+
+	public function testTheMasterDataToCopy(): void
+	{
+		$this->setPlayer(3, "owner_company = 'Kaffee & Co', location_city = 'Köln', location_data = ?", serialize(['description' => 'Eingang']));
+		$this->actingAs(1);
+
+		$data = $this->json($this->controller->fetchMasterData($this->request('GET', '/async/player/master-data/3'), $this->newResponse(), ['player_id' => '3']));
+
+		static::assertSame(['UID' => 3, 'username' => 'bernd'], $data['owner']);
+		static::assertEqualsCanonicalizing([
+			'owner_company', 'owner_name', 'owner_phone', 'owner_fax', 'owner_mobile', 'owner_email', 'location_description', 'location_name', 'location_street',
+			'location_country', 'location_zip', 'location_city', 'location_longitude', 'location_latitude'
+		], array_keys($data['master_data']));
+		static::assertSame('Kaffee & Co', $data['master_data']['owner_company']);
+		static::assertSame('Köln', $data['master_data']['location_city']);
+		static::assertSame('Eingang', $data['master_data']['location_description']);
+	}
+
+	public function testTheMasterDataOfAPlayerOfAnotherUserAreRefused(): void
+	{
+		$this->actingAs(2);
+		$this->expectException(AccessDeniedException::class);
+
+		$this->controller->fetchMasterData($this->request('GET', '/async/player/master-data/3'), $this->newResponse(), ['player_id' => '3']);
+	}
 }
