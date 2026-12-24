@@ -1,3 +1,10 @@
 /* the audit log: a list of text only (generic datatable) */
 .audit-disabled {padding: 0.5rem 1rem; border-left: 4px solid var(--gh-warning-color);}
-.results-listing .details {white-space: normal; overflow-wrap: anywhere;}
+.results-body {height: auto; min-height: 3em;}
+.results-header > li, .results-body > li {box-sizing: border-box; white-space: normal; overflow-wrap: anywhere;}
+.results-listing .created_at {flex: 0 0 13%;}
+.results-listing .UID {flex: 0 0 12%;}
+.results-listing .action {flex: 0 0 18%;}
+.results-listing .module {flex: 0 0 9%;}
+.results-listing .target_UID {flex: 0 0 16%;}
+.results-listing .details {flex: 1 1 0;}
