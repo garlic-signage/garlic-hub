@@ -127,7 +127,7 @@ main .composer-header
     margin-right:0.25rem;
 }
 div:has(#shufflePicking){display: none;}
-#editItemDialog{width:40%;}
+#editItemDialog{width:40%; min-width:min(40rem, 92vw);}
 #editItemContent{padding:1rem;}
 #editItemContent ul{list-style: none;padding:0;margin:0;}
 #editItemErrorMessage {color:red;}
