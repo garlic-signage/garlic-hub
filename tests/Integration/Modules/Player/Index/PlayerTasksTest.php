@@ -168,6 +168,58 @@ class PlayerTasksTest extends PlayerIndexTestCase
 	}
 
 	/**
+	 * @return array<string,array{PlayerModel,array<string,string>}>
+	 */
+	public static function iadeaConfigurations(): array
+	{
+		$old = [
+			'info.playerName' => 'Eingang', 'content.bootFromServer' => 'true', 'content.serverUrl' => 'https://hub.example.com/',
+			'display.brightness' => '80%', 'audio.soundLevel' => '0%',
+			'task.scheduledReboot.days' => 'Monday Sunday', 'task.scheduledReboot.time' => '03:30'
+		];
+
+		return [
+			'XMP-3x0'  => [PlayerModel::IADEA_XMP3X0, $old],
+			'XMP-3x50' => [PlayerModel::IADEA_XMP3X50, $old],
+			'android'  => [PlayerModel::IADEA_XMP2X00, [
+				'info.playerName' => 'Eingang', 'content.bootFromServer' => 'true', 'content.serverUrl' => 'https://hub.example.com/',
+				'display.brightness' => '80%', 'hardware.audioOut.0.masterSoundLevel' => '0%', 'hardware.videoOut.0.rotation' => '90',
+				'time.autoTime.enabled' => 'true', 'schedule.reboot.days' => 'Monday Sunday', 'schedule.reboot.time' => '03:30'
+			]]
+		];
+	}
+
+	/**
+	 * Every IAdea gets the names it knows, and never a user with an empty password.
+	 *
+	 * @param array<string,string> $expected
+	 */
+	#[DataProvider('iadeaConfigurations')]
+	public function testAnIadeaGetsItsOwnConfiguration(PlayerModel $model, array $expected): void
+	{
+		$this->give('update_configuration', [
+			'content_url' => 'https://hub.example.com/', 'volume' => '0', 'brightness' => '80', 'rotation' => '90',
+			'standby_mode' => 'deep', 'reboot_time' => '03:30', 'reboot_days' => ['monday', 'sunday']
+		]);
+		$this->connection->executeStatement('UPDATE player SET model = ? WHERE uuid = ?', [$model->value, self::UUID]);
+		[$task] = $this->tasks($this->fetchTasks());
+
+		$response = $this->fetchConfiguration((string) $task->contentChecksum);
+
+		static::assertSame($expected, $this->props($response));
+		static::assertStringNotContainsString('<security>', (string) $response->getBody());
+	}
+
+	public function testAnIadeaWithoutAWeekdayHasNoRestart(): void
+	{
+		$this->give('update_configuration', ['reboot_time' => '03:00', 'reboot_days' => []]);
+		$this->connection->executeStatement('UPDATE player SET model = 2 WHERE uuid = ?', [self::UUID]);
+		[$task] = $this->tasks($this->fetchTasks());
+
+		static::assertSame('', $this->props($this->fetchConfiguration((string) $task->contentChecksum))['task.scheduledReboot.days']);
+	}
+
+	/**
 	 * Saved again between the task list and the file: the player gets the new one with a new task.
 	 */
 	public function testAConfigurationWhichWasChangedMeanwhileIsNotLost(): void

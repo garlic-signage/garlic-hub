@@ -26,6 +26,7 @@ use App\Framework\Exceptions\CoreException;
 use App\Framework\Media\DeliveryUrlBuilder;
 use App\Framework\TemplateEngine\AdapterInterface;
 use App\Modules\Player\Enums\PlayerCommands;
+use App\Modules\Player\Enums\PlayerModel;
 use App\Modules\Player\Helper\Index\IndexUrl;
 use App\Modules\Player\IndexCreation\Builder\TaskScheduleBuilder;
 use App\Modules\Player\Repositories\PlayerIndexRepository;
@@ -169,14 +170,16 @@ class PlayerTaskService
 	}
 
 	/**
-	 * Only what is set: the player keeps its own value for the rest. It ignores empty values, too, so "none" as the
-	 * day ends the scheduled restarts.
+	 * Only what is set: the player keeps its own value for the rest. The template has what its model knows.
+	 * garlic-player ignores empty values, so "none" as the day ends the scheduled restarts. IAdeas write the days
+	 * with a capital letter, no day ends the restarts.
 	 *
 	 * @param array<string,mixed> $player
 	 */
 	private function renderConfiguration(array $player): string
 	{
 		$configuration = $player['properties'];
+		$model         = PlayerModel::from((int) $player['model']);
 		$sections      = ['info_player_name' => [['INFO_PLAYER_NAME' => $player['player_name']]]];
 
 		foreach (['content_url' => 'content_server_url', 'brightness' => 'brightness', 'volume' => 'volume', 'rotation' => 'rotation', 'standby_mode' => 'standby_mode'] as $key => $section)
@@ -186,12 +189,13 @@ class PlayerTaskService
 				$sections[$section] = [[strtoupper($section) => $value]];
 		}
 
-		$days = $configuration['reboot_days'] ?? [];
+		$days     = $configuration['reboot_days'] ?? [];
+		$isGarlic = $model === PlayerModel::GARLIC;
 		$sections['scheduled_reboot'] = [[
-			'REBOOT_DAYS' => $days === [] ? 'none' : implode(' ', $days),
+			'REBOOT_DAYS' => $isGarlic ? implode(' ', $days ?: ['none']) : ucwords(implode(' ', $days)),
 			'REBOOT_TIME' => $configuration['reboot_time'] ?? ''
 		]];
 
-		return $this->templateService->render('player/configs/garlic.xml', $sections);
+		return $this->templateService->render('player/configs/' . $model->configurationTemplate() . '.xml', $sections);
 	}
 }

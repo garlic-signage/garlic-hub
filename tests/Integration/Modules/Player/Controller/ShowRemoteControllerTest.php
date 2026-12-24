@@ -461,16 +461,13 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		]);
 	}
 
-	public function testAnIadeaGetsAFirmwareButNoOtherCommands(): void
+	public function testAnIadeaGetsAFirmware(): void
 	{
 		$this->withFirmware();
 		$this->setPlayer(3, 'model = 5');
 		$this->actingAs(1);
 
-		static::assertSame(['commands', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
-		static::assertSame(1, substr_count($this->html($this->show(3)), 'name="commands[]"'));
-
-		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'commands' => ['reboot', 'update_firmware'], 'firmware' => 'fw']), '/player/remote/3#commands');
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'commands' => ['update_firmware'], 'firmware' => 'fw']), '/player/remote/3#commands');
 		static::assertSame('update_firmware', $this->playerField(3, 'commands'));
 		static::assertSame('abc', $this->storedConfiguration()['firmware']['checksum']);
 		$html = $this->html($this->show(3));
@@ -579,5 +576,41 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 
 		$this->storeCommands(['player_id' => '3', 'commands' => ['reboot']]);
 		static::assertSame($isSupervised ? 'reboot' : '', (string) $this->playerField(3, 'commands'));
+	}
+
+	/**
+	 * @return array<string,array{int,list<string>,list<string>}> model, commands and the fields which not every model has
+	 */
+	public static function models(): array
+	{
+		return [
+			'unknown'       => [0, [], []],
+			'IAdea XMP1x0'  => [1, ['update_firmware'], []],
+			'IAdea XMP3x0'  => [2, ['reboot', 'update_firmware'], ['volume']],
+			'IAdea XMP3x50' => [3, ['reboot', 'update_firmware'], ['volume']],
+			'IAdea android' => [5, ['reboot', 'update_firmware'], ['volume', 'rotation']],
+			'IDS'           => [7, ['update_firmware'], []],
+		];
+	}
+
+	/**
+	 * @param list<string> $commands
+	 * @param list<string> $fields
+	 */
+	#[DataProvider('models')]
+	public function testEveryModelHasItsOwnCommandsAndFields(int $model, array $commands, array $fields): void
+	{
+		$this->setPlayer(3, 'model = ?', $model);
+		$this->actingAs(1);
+		$html = $this->html($this->show(3));
+
+		preg_match_all('/name="commands\[\]" value="(\w+)"/', $html, $found);
+		static::assertSame($commands, $found[1]);
+		static::assertSame($fields, array_values(array_filter(['volume', 'rotation', 'standby_mode'], static fn(string $field): bool => str_contains($html, 'name="' . $field . '"'))));
+
+		$this->storeCommands(['player_id' => '3', 'commands' => ['reboot', 'clear_cache', 'clear_webcache']]);
+		static::assertSame(in_array('reboot', $commands, true) ? 'reboot' : '', (string) $this->playerField(3, 'commands'));
+		$this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION);
+		static::assertSame($fields !== [], str_contains((string) $this->playerField(3, 'commands'), 'update_configuration'));
 	}
 }

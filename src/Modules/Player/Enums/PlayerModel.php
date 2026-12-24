@@ -40,4 +40,42 @@ enum PlayerModel: int
 	case QBIC           = 8; // QBiC Signage Player
 	case SCREENLITE     = 9; // https://github.com/screenlite
 
+	/**
+	 * The commands an admin can give a player of this model. A firmware is for every model.
+	 *
+	 * @return list<string>
+	 */
+	public function commands(): array
+	{
+		return match ($this)
+		{
+			self::GARLIC => PlayerCommands::selectable(),
+			self::IADEA_XMP3X0, self::IADEA_XMP3X50, self::IADEA_XMP2X00 => [PlayerCommands::REBOOT->value],
+			default => []
+		};
+	}
+
+	/**
+	 * The template of its configuration file, empty when the hub can not configure this model.
+	 */
+	public function configurationTemplate(): string
+	{
+		return match ($this)
+		{
+			self::GARLIC => 'garlic',
+			self::IADEA_XMP3X0, self::IADEA_XMP3X50 => 'XMP3x0',
+			self::IADEA_XMP2X00 => 'XMP2x00',
+			default => ''
+		};
+	}
+
+	public function hasRotation(): bool
+	{
+		return $this === self::GARLIC || $this === self::IADEA_XMP2X00;
+	}
+
+	public function hasStandbyMode(): bool
+	{
+		return $this === self::GARLIC;
+	}
 }

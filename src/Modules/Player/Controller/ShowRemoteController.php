@@ -92,7 +92,7 @@ class ShowRemoteController
 	{
 		$input  = RequestInput::of($request->getParsedBody());
 		$player = $this->orchestrator->loadPlayer($input->id('player_id'));
-		if ($player === [] || !$player['has_tasks'])
+		if ($player === [] || !$player['has_configuration'])
 			return $this->redirectWithError($response);
 
 		$errors = $this->orchestrator->storeConfiguration($player, $input->all());

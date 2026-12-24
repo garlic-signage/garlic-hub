@@ -1,8 +1,4 @@
 <configuration xmlns="http://schemas.adfotain.org/config-1.0">
-	<security>
-		<user>admin</user>
-		<password></password>
-	</security>
 	<userPref>
 
 		{{#info_player_name}}
@@ -26,9 +22,9 @@
 		<prop name="hardware.videoOut.0.format" value="auto"/>
 		{{/display_format}}
 
-		{{#hardware_videoout_rotation}}
-		<prop name="hardware.videoOut.0.rotation" value="{{HARDWARE_VIDEOOUT_ROTATION}}"/>
-		{{/hardware_videoout_rotation}}
+		{{#rotation}}
+		<prop name="hardware.videoOut.0.rotation" value="{{ROTATION}}"/>
+		{{/rotation}}
 
 		{{#net_wifi_section}}
 		<prop name="net.wifi.enabled" value="{{NET_WIFI_ENABLED}}"/>

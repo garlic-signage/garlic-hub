@@ -30,8 +30,8 @@ use App\Modules\Player\Enums\PlayerCommands;
 use App\Modules\Player\Helper\NetworkSettings\SettingsFormBuilder;
 
 /**
- * The page of the remote maintenance: a tab per form. Only garlic-player with a supervisor has all of them,
- * the others get a firmware. garlic-player without one and a player of an unknown model have only the connectivity.
+ * The page of the remote maintenance: a tab per form. What a player has depends on its model, see PlayerModel.
+ * garlic-player without a supervisor and a player of an unknown model have only the connectivity.
  */
 class TemplatePreparer
 {
@@ -57,7 +57,7 @@ class TemplatePreparer
 		$dataSections['form_action']       = '/player/remote/connectivity#connectivity';
 		$dataSections['save_button_label'] = $this->translator->translate('save', 'main');
 
-		$tabs     = [...($player['has_firmware'] ? ['commands'] : []), ...($player['has_tasks'] ? ['configuration'] : []), 'connectivity'];
+		$tabs     = [...($player['has_firmware'] ? ['commands'] : []), ...($player['has_configuration'] ? ['configuration'] : []), 'connectivity'];
 		$template = $this->formTemplatePreparer->prepareUITemplate($dataSections);
 		$template['this_layout']['data'] += [
 			'CSRF_TOKEN'    => $this->csrfToken->getToken(),
@@ -66,7 +66,7 @@ class TemplatePreparer
 			'tabs'          => array_map(fn(string $tab): array => ['MODULE' => $tab, 'LANG_MODULE' => $this->translate('remote_' . $tab)], $tabs),
 			'no_playlist'   => $player['has_firmware'] && (int) $player['playlist_id'] === 0 ? [['LANG_NO_PLAYLIST' => $this->translate('remote_no_playlist')]] : [],
 			'commands'      => $player['has_firmware'] ? [$this->prepareCommands($player)] : [],
-			'configuration' => $player['has_tasks'] ? [$this->prepareConfiguration($player)] : []
+			'configuration' => $player['has_configuration'] ? [$this->prepareConfiguration($player)] : []
 		];
 
 		return $template;
@@ -81,7 +81,7 @@ class TemplatePreparer
 	private function prepareCommands(array $player): array
 	{
 		$commands = [];
-		foreach ($player['has_tasks'] ? PlayerCommands::selectable() : [] as $command)
+		foreach ($player['selectable'] as $command)
 			$commands[] = ['COMMAND' => $command, 'LANG_COMMAND' => $this->translate('command_' . $command), 'CHECKED' => in_array($command, $player['commands'], true) ? 'checked' : ''];
 
 		return [
@@ -133,10 +133,8 @@ class TemplatePreparer
 			'VOLUME'                   => $text(Parameters::PARAMETER_VOLUME),
 			'LANG_BRIGHTNESS'          => $this->translate('brightness'),
 			'BRIGHTNESS'               => $text(Parameters::PARAMETER_BRIGHTNESS),
-			'LANG_ROTATION'            => $this->translate('rotation'),
-			'rotation'                 => $this->prepareOptions($rotations, $text(Parameters::PARAMETER_ROTATION)),
-			'LANG_STANDBY_MODE'        => $this->translate('standby_mode'),
-			'standby_mode'             => $this->prepareOptions($standbyModes, $text(Parameters::PARAMETER_STANDBY_MODE)),
+			'rotation'                 => $player['has_rotation'] ? [['LANG_ROTATION' => $this->translate('rotation'), 'rotation_option' => $this->prepareOptions($rotations, $text(Parameters::PARAMETER_ROTATION))]] : [],
+			'standby_mode'             => $player['has_standby_mode'] ? [['LANG_STANDBY_MODE' => $this->translate('standby_mode'), 'standby_option' => $this->prepareOptions($standbyModes, $text(Parameters::PARAMETER_STANDBY_MODE))]] : [],
 			'LANG_REBOOT_TIME'         => $this->translate('reboot_time'),
 			'REBOOT_TIME'              => $configuration[Parameters::PARAMETER_REBOOT_TIME] ?? '03:00',
 			'LANG_REBOOT_DAYS'         => $this->translate('reboot_days'),

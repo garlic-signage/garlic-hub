@@ -61,13 +61,17 @@ class PlayerRemoteService
 
 		$player['commands']      = array_values(array_filter(explode(',', (string) $player['commands'])));
 		$player['configuration'] = Serialization::unserializeSecure($player['properties'] ?? null);
-		$isGarlic                = (int) $player['model'] === PlayerModel::GARLIC->value;
-		// the only model whose commands and configuration the hub knows so far
-		$player['has_tasks']     = $isGarlic && $this->hasSupervisor((string) $player['firmware']);
+
+		$model          = PlayerModel::tryFrom((int) $player['model']) ?? PlayerModel::UNKNOWN;
+		$isMaintainable = $model !== PlayerModel::GARLIC || $this->hasSupervisor((string) $player['firmware']);
+		$player['selectable']        = $isMaintainable ? $model->commands() : [];
+		$player['has_configuration'] = $isMaintainable && $model->configurationTemplate() !== '';
+		$player['has_rotation']      = $model->hasRotation();
+		$player['has_standby_mode']  = $model->hasStandbyMode();
 		// the same task for every player: what is in the file is a matter of the player and its supervisor
-		$player['has_firmware']  = $isGarlic ? $player['has_tasks'] : (int) $player['model'] !== PlayerModel::UNKNOWN->value;
+		$player['has_firmware']      = $isMaintainable && $model !== PlayerModel::UNKNOWN;
 		// the chosen file stays after the update: a failed download only needs the command again
-		$player['firmware']      = $player['configuration']['firmware'] ?? null;
+		$player['firmware'] = $player['configuration']['firmware'] ?? null;
 
 		return $player;
 	}
@@ -90,7 +94,7 @@ class PlayerRemoteService
 	{
 		$player  = $this->fetchPlayer($playerId);
 		$others  = array_diff($player['commands'], PlayerCommands::selectable(), [PlayerCommands::UPDATE_FIRMWARE->value]);
-		$pending = $player['has_tasks'] ? array_intersect(PlayerCommands::selectable(), $commands) : [];
+		$pending = array_intersect($player['selectable'], $commands);
 		$configuration = $player['configuration'];
 		unset($configuration['firmware']);
 
