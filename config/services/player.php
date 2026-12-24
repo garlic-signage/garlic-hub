@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 use App\Framework\Controller\JsonResponseHandler;
 use App\Framework\Database\BaseRepositories\Transactions;
+use App\Framework\Database\DuckDb;
 use App\Shared\Acl\AclHelper;
 use App\Shared\Acl\AclGrantService;
 use App\Shared\Acl\AclUnitProvider;
@@ -33,6 +34,7 @@ use App\Framework\Localization\Translate\Translator;
 use App\Framework\Database\Datatable\DatatableQuery;
 use App\Framework\Database\Datatable\FilterConditions;
 use App\Framework\SimpleApiExecutor;
+use App\Framework\System\ShellExecutor;
 use App\Framework\TemplateEngine\AdapterInterface;
 use App\Framework\Utils\Datatable\BuildService;
 use App\Framework\Utils\Datatable\DatatableTemplatePreparer;
@@ -62,6 +64,11 @@ use App\Modules\Player\IndexCreation\PlayerDetector;
 use App\Modules\Player\IndexCreation\UserAgentHandler;
 use App\Modules\Player\Repositories\PlayerIndexRepository;
 use App\Modules\Player\Helper\Datatable\PlayerFilterDefinition;
+use App\Modules\Player\Reports\ReportIngestService;
+use App\Modules\Player\Reports\ReportParser;
+use App\Modules\Player\Reports\ReportStore;
+use App\Modules\Player\Reports\ReportType;
+use App\Modules\Player\Repositories\PlayerInventoryRepository;
 use App\Modules\Player\Repositories\PlayerRepository;
 use App\Modules\Player\Services\PlayerPlaylistUsageFinder;
 use App\Modules\Playlists\Contracts\PlaylistUsageFinderInterface;
@@ -89,6 +96,26 @@ $dependencies[PlaylistUsageFinderInterface::class] = DI\factory(function (Contai
 $dependencies[PlayerRepository::class] = DI\factory(function (ContainerInterface $container)
 {
 	return new PlayerRepository($container->get('SqlConnection'));
+});
+$dependencies[ReportIngestService::class] = DI\factory(function (ContainerInterface $container)
+{
+	$config    = $container->get(Config::class);
+	$directory = $config->getPaths('varDir') . '/reports';
+	$duckDb    = new DuckDb($container->get(ShellExecutor::class), $config->getConfigValue('duckdb', 'player', 'Reports'), $directory . '/tmp');
+	$days      = [];
+	foreach (ReportType::withHistory() as $type)
+		$days[$type->value] = (int) $config->getConfigValue($type->value . '_days', 'player', 'Reports');
+
+	return new ReportIngestService(
+		$container->get(PlayerRepository::class),
+		new PlayerInventoryRepository($container->get('SqlConnection')),
+		new ReportParser(),
+		new ReportStore($duckDb, $directory),
+		$config->getPaths('varDir') . '/devicelogs',
+		$directory,
+		$days,
+		$container->get('ModuleLogger')
+	);
 });
 $dependencies[AclUnitProvider::class . '.player'] = DI\factory(function (ContainerInterface $container)
 {

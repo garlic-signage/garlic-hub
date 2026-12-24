@@ -166,7 +166,7 @@ Business code every module needs.
 - `Layout/` — data of the main layout: main menu, user menu, language switch, flash messages.
 - `Llm/` — which AI a user gets for a task (`LlmResolver`: the AI of the company for all or for the admins, the own one of the user, or none), the settings of the providers and tasks of users and companies, and the helpers `TextCorrection`, `MediaTagging`, `PlaylistComposition` and `ImageGeneration`, see [AI Helpers](docs/ai.md).
 - `Versioning/` — `UnitVersions`: the earlier states of units in `unit_versions` (templates: the content of the composer; playlists: the exported state, restored with the item ids, items whose media or nested playlist is gone are left out), off by default (`Versioning.enabled`), the newest `max_versions` per unit stay. The module records the state it replaces and restores it itself; the dialog is `public/js/core/UnitVersionsDialog.js`.
-- `Scheduler/` — runs the `ScheduledTask`s which are due (hourly or daily), remembers their last run in `scheduler_runs`. A module has its tasks in `App\Modules\<Module>\Scheduler\<Module>ScheduledTasks`.
+- `Scheduler/` — runs the `ScheduledTask`s which are due (every ten minutes, hourly or daily), remembers their last run in `scheduler_runs`. A module has its tasks in `App\Modules\<Module>\Scheduler\<Module>ScheduledTasks`.
 - `Settings/` — the settings page: `SettingsSchema`, `SettingField` and `SettingsService`.
 - `User/` — the user: `UserEntity`, `UsersService`, tokens and the user repositories.
   - `Repositories/Core|Enterprise` — repositories per edition; Enterprise adds tables.
@@ -195,6 +195,7 @@ The modules:
   - `IndexCreation/` — detects the player by user agent and builds its SMIL index.
   - `Helper/Index` — delivers the index to the player.
   - `Helper/Remote` — the remote maintenance of a player, for admins only: commands, configuration, reports and connectivity. Commands and configuration wait in the database, `PlayerTaskService` hands them to the player as a task list below `/smil-index/<uuid>/`. `PlayerModel` tells which commands and which configuration file a model has: garlic-player and the IAdeas except for the XMP-1x0. garlic-player needs a supervisor (its name stands behind an `L` in the version of the user agent). A firmware from the mediapool is for every model; it is alone in its list, because a restart would interrupt the download. The chosen reports are subscriptions in the index: the player puts them to garlic-hub (`report_url`) or to an external server (`report_server_url`), as the settings page says. The reports are off by default, the tab is missing then.
+  - `Reports/` — takes the reports of the players in, see [Player Reports](docs/player-reports.md).
   - `Helper/NetworkSettings` — the form for the connectivity of a player.
   - `Helper/PlayerPlaylist` — assigns playlists to players.
   - `Dashboard/` — player tile on the start page.
@@ -246,6 +247,7 @@ Runtime data.
 - `keys/` — encryption key and the OAuth2 key pair.
 - `logs/` — application logs (`scheduler.log`: the output of the cron); `weblogs/` — web server logs.
 - `sessions/` — PHP sessions.
+- `devicelogs/` — the reports the players upload, `reports/` — their history as Parquet files, see [Player Reports](docs/player-reports.md).
 - `smil/` — generated SMIL files: `indexes/` per player, `playlists/` per playlist.
 - `storage/` — uploaded and generated files: `mediapool/` (originals, thumbs), `playlists/`, `templates/`.
 

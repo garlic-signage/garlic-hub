@@ -56,6 +56,15 @@ class PlayerRepository extends SqlBase
 	}
 
 	/**
+	 * @return array<string,int> UUID => player_id
+	 * @throws Exception
+	 */
+	public function findIdsByUuid(): array
+	{
+		return array_map(intval(...), $this->connection->fetchAllKeyValue('SELECT uuid, player_id FROM ' . $this->table));
+	}
+
+	/**
 	 * The first players by name for an autocomplete, null as ids means all players.
 	 *
 	 * @param list<int>|null $playerIds

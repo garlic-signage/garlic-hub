@@ -104,7 +104,7 @@ class PlayerTasksTest extends PlayerIndexTestCase
 	}
 
 	/**
-	 * @return array<string,array{array<string,string>,list<string>}> the settings, the addresses in the index
+	 * @return array<string,array{array<string,string>,list<string>,2?:string}> the settings, the addresses in the index, the switch of the scheduler
 	 */
 	public static function reportServers(): array
 	{
@@ -113,7 +113,8 @@ class PlayerTasksTest extends PlayerIndexTestCase
 		return [
 			'default'  => [[], []],
 			'internal' => [['Reports.enabled' => '1', 'Reports.server' => 'internal'], ['http://hub.example.com:8080/device-logs/inventory-' . self::UUID . '.xml', 'http://hub.example.com:8080/device-logs']],
-			'external' => [$external, ['https://reports.example.com/upload/inventory-' . self::UUID . '.xml', 'https://reports.example.com/upload']],
+			'internal without scheduler' => [['Reports.enabled' => '1', 'Reports.server' => 'internal'], [], '0'],
+			'external' => [$external, ['https://reports.example.com/upload/inventory-' . self::UUID . '.xml', 'https://reports.example.com/upload'], '0'],
 			'off'      => [['Reports.enabled' => '0'] + $external, []]
 		];
 	}
@@ -123,8 +124,9 @@ class PlayerTasksTest extends PlayerIndexTestCase
 	 * @param list<string> $expected
 	 */
 	#[DataProvider('reportServers')]
-	public function testTheIndexNamesTheReportsOnlyWhileTheyAreOn(array $settings, array $expected): void
+	public function testTheIndexNamesTheReportsOnlyWhileTheyAreOn(array $settings, array $expected, string $scheduler = '1'): void
 	{
+		$this->container->get(SettingsService::class)->save(1, 'system', ['Scheduler.enabled' => $scheduler]);
 		$this->container->get(SettingsService::class)->save(1, 'player', $settings);
 		$this->give('');
 		$this->connection->executeStatement("UPDATE player SET reports = 'inventory,played'");

@@ -123,6 +123,7 @@ The system is lean by default. The module admin of `system` switches these on at
 - **Scheduler**: runs the background tasks every 5 minutes. The Docker image has the cron line already,
   for ddev add one on the host: `*/5 * * * * cd /path/to/garlic-hub && ddev exec php bin/console.php schedule:run`.
 - **Audit log**: needs the scheduler, which deletes the old entries. The log is shown at `/system/audit`.
+- **Player reports**: at the player settings. Kept by garlic-hub they need the scheduler, see [Player Reports](player-reports.md).
 - **Versioning**: keeps earlier states of templates and exported playlists.
 
 The admin overrides of the settings are written to `var/settings`. `dev-install.sh` does not create it:

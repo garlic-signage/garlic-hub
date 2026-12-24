@@ -1,0 +1,46 @@
+<?php
+/*
+ garlic-hub: Digital Signage Management Platform
+
+ Copyright (C) 2026 Nikolaos Sagiadinos <garlic@saghiadinos.de>
+ This file is part of the garlic-hub source code
+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU Affero General Public License, version 3,
+ as published by the Free Software Foundation.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU Affero General Public License for more details.
+
+ You should have received a copy of the GNU Affero General Public License
+ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+declare(strict_types=1);
+
+namespace Tests\Unit\Modules\Player\Scheduler;
+
+use App\Modules\Player\Reports\ReportIngestService;
+use App\Modules\Player\Scheduler\PlayerScheduledTasks;
+use App\Modules\Player\Scheduler\ReportCleanupTask;
+use App\Modules\Player\Scheduler\ReportIngestTask;
+use App\Shared\Scheduler\ScheduledTask;
+use App\Shared\Scheduler\TaskInterval;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+
+#[Group('units')]
+class PlayerScheduledTasksTest extends TestCase
+{
+	public function testNamesAndIntervals(): void
+	{
+		// readonly and without an interface: the service is not used here
+		$service = new ReflectionClass(ReportIngestService::class)->newInstanceWithoutConstructor();
+		$tasks   = new PlayerScheduledTasks(new ReportIngestTask($service), new ReportCleanupTask($service))->tasks();
+
+		static::assertSame(['player.reports', 'player.reports.cleanup'], array_map(static fn(ScheduledTask $task): string => $task->name(), $tasks));
+		static::assertSame([TaskInterval::TEN_MINUTES, TaskInterval::HOURLY], array_map(static fn(ScheduledTask $task): TaskInterval => $task->interval(), $tasks));
+	}
+}

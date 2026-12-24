@@ -127,6 +127,16 @@ sudo systemctl reload php8.4-fpm
 
 The configuration of Apache, PHP and ImageMagick from the image is not changed by an update.
 
+An image from before the player reports needs DuckDB and the upload once by hand:
+
+```bash
+cd /var/www/garlic-hub
+sudo bash current/bin/install-duckdb.sh
+sudo a2enmod dav dav_fs
+sed -e "s#/var/www/var#$PWD/shared/var#g" -e "s#/var/www#$PWD/current#g" current/dockerapp-configs/http.conf | sudo tee /etc/apache2/sites-available/garlic-hub.conf > /dev/null
+sudo systemctl restart apache2
+```
+
 ## Backup
 
 The data of garlic-hub is in `/var/www/garlic-hub/shared`. Save the database, the media in `var/storage` and the keys in `var/keys`,

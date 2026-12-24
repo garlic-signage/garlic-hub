@@ -20,7 +20,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN docker-php-ext-install zip intl opcache
 
 # Install webdav for player logs
-#RUN a2enmod dav dav_fs
+RUN a2enmod dav dav_fs
+
+# DuckDB writes the reports of the players
+COPY bin/install-duckdb.sh /tmp/
+RUN bash /tmp/install-duckdb.sh && rm /tmp/install-duckdb.sh
 
 # Install Imagick
 RUN pecl install imagick \

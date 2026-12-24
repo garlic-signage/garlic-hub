@@ -321,7 +321,8 @@ class PlayerEntity implements PlaylistTargetInterface
 	}
 
 	/**
-	 * Where the player puts its reports, garlic-hub itself or an external server. Empty while the reports are off.
+	 * Where the player puts its reports, garlic-hub itself or an external server. Empty while the reports are off, and for
+	 * garlic-hub while the scheduler is off: nobody would take the files in.
 	 */
 	public function getReportServer(): string
 	{
@@ -330,6 +331,9 @@ class PlayerEntity implements PlaylistTargetInterface
 
 		if ($this->config->getConfigValue('server', 'player', 'Reports') === 'external')
 			return $this->config->getConfigValue('report_server_url', 'player', 'Reports');
+
+		if (!$this->config->isSwitchOn('enabled', 'system', 'Scheduler'))
+			return '';
 
 		$host = preg_match('#^https?://[^/]+#i', $this->indexAddress(), $matches) === 1 ? $matches[0] : '';
 

@@ -168,6 +168,7 @@ The reports are in `var/stryker/<group>.html`, the surviving mutants are listed 
 **How-tos**
 - [Paginator](docs/paginator.md)
 - [Connect a Media Player](docs/connect-media-player.md)
+- [Player Reports](docs/player-reports.md) — how garlic-hub takes them in and where the history is
 - [Multizone Presets](docs/multizone-presets.md) — the fixed layouts of the zone editor and their file
 - [Multizone Export](docs/multizone-export.md) — why the export of a multizone playlist exports nothing of its zones
 

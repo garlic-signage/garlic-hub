@@ -3,6 +3,7 @@
 mkdir -p var/cache
 mkdir -p var/logs
 mkdir -p var/weblogs
+mkdir -p var/devicelogs
 mkdir -p var/sessions
 mkdir -p var/keys
 mkdir -p var/storage/mediapool/thumbs

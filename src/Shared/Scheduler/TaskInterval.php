@@ -27,6 +27,7 @@ namespace App\Shared\Scheduler;
  */
 enum TaskInterval: int
 {
-	case HOURLY = 3600;
-	case DAILY  = 86400;
+	case TEN_MINUTES = 600;
+	case HOURLY      = 3600;
+	case DAILY       = 86400;
 }

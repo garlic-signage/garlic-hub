@@ -107,6 +107,7 @@ git -C "$REPO" archive "$REF" | tar -x -C "$ROOT$REL"
 # not needed to run it, as in .dockerignore and the release tarball
 rm -rf "$ROOT$REL"/{.ddev,.github,tests,misc}
 in_root sh -c "cd $REL && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --no-progress --classmap-authoritative"
+in_root bash "$REL/bin/install-duckdb.sh"
 rm -rf "$ROOT/root/.cache/composer" "$ROOT/root/.config/composer"
 
 for dir in cache tmp logs weblogs devicelogs keys settings sessions backups update \
@@ -140,7 +141,7 @@ echo "== Apache, PHP, ImageMagick"
 sed -e "s#/var/www/var#$SHARED/var#g" -e "s#/var/www#$APP#g" "$ROOT$REL/dockerapp-configs/http.conf" > "$ROOT/etc/apache2/sites-available/garlic-hub.conf"
 # not mod_php with prefork as in the Docker image: mpm_event with PHP-FPM, so it fits on a Pi with 1 GB
 in_root a2dismod -q mpm_prefork || true
-in_root a2enmod -q mpm_event proxy_fcgi setenvif rewrite xsendfile headers
+in_root a2enmod -q mpm_event proxy_fcgi setenvif rewrite xsendfile headers dav dav_fs
 in_root a2enconf -q php8.4-fpm
 install -m 644 "$HERE/apache-tuning.conf" "$ROOT/etc/apache2/conf-available/garlic-hub-tuning.conf"
 in_root a2enconf -q garlic-hub-tuning
