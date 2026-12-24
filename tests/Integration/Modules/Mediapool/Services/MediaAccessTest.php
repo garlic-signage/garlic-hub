@@ -62,7 +62,7 @@ class MediaAccessTest extends ContainerTestCase
 		$this->actingAs(2);
 
 		static::assertSame(['film.mp4', 'urlaub.jpg'], array_column($this->mediaService->listMedia(8), 'filename'));
-		static::assertSame(['urlaub.jpg'], array_column($this->mediaService->listMedia(8, 'image'), 'filename'));
+		static::assertSame(['urlaub.jpg'], array_column($this->mediaService->listMedia(8, ['image']), 'filename'));
 	}
 
 	public function testUserListsThePublicMediaOfOthers(): void
@@ -93,7 +93,7 @@ class MediaAccessTest extends ContainerTestCase
 	{
 		$this->actingAs(2);
 
-		$media = $this->mediaService->listMedia(8, 'image')[0];
+		$media = $this->mediaService->listMedia(8, ['image'])[0];
 
 		static::assertStringStartsWith('/media.php/orig/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg', $media['urls']['original']);
 		static::assertStringContainsString('sig=', $media['urls']['original']);

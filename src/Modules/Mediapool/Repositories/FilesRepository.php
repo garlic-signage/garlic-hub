@@ -25,7 +25,6 @@ use App\Framework\Database\Where;
 use App\Framework\Database\BaseRepositories\SqlBase;
 use App\Framework\Database\BaseRepositories\Traits\CrudTraits;
 use App\Framework\Database\BaseRepositories\Traits\FindOperationsTrait;
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
 
@@ -88,10 +87,11 @@ class FilesRepository extends SqlBase
 	}
 
 	/**
+	 * @param list<string> $mimeTypes how the MIME types may start, empty for all
 	 * @return list<array<string,mixed>>
 	 * @throws Exception
 	 */
-	public function findAllByNodeId(int $nodeId, string $filter = ''): array
+	public function findAllByNodeId(int $nodeId, array $mimeTypes = []): array
 	{
 		$select     = ['user_main.username', 'company_id', 'media_id', 'node_id', $this->table.'.UID', 'upload_time', 'checksum', 'mimetype', 'metadata', 'tags', 'filename', 'extension', 'thumb_extension', 'media_description'];
 		$join       = ['user_main' => 'user_main.UID=' . $this->table . '.UID'];
@@ -100,8 +100,8 @@ class FilesRepository extends SqlBase
 			'deleted' => 0
 		];
 
-		if ($filter !== '')
-			$where[] = Where::startsWith('mimetype', $filter);
+		if ($mimeTypes !== [])
+			$where[] = $this->hasMimeType($mimeTypes);
 
 		$order_by   = [['sort' => 'upload_time', 'order' => 'DESC']];
 
@@ -125,29 +125,14 @@ class FilesRepository extends SqlBase
 	}
 
 	/**
-	 * @param list<string> $extensions
-	 * @param Where|null $readable the directories the user may read, null for all
-	 * @return list<array<string,mixed>> the newest first
-	 * @throws Exception
-	 */
-	public function findReadableByExtensions(array $extensions, ?Where $readable): array
-	{
-		$join  = ['mediapool_nodes' => 'mediapool_nodes.node_id=' . $this->table . '.node_id'];
-		$where = ['deleted' => 0, Where::in('extension', $extensions, ArrayParameterType::STRING)];
-		if ($readable !== null)
-			$where[] = $readable;
-
-		return $this->findAllByWithFields(['media_id', 'filename', 'checksum', 'extension', 'upload_time'], $where, $join, [], '', [['sort' => 'upload_time', 'order' => 'DESC']]);
-	}
-
-	/**
 	 * The media whose tags, file name or description contain the term, the newest first.
 	 *
+	 * @param list<string> $mimeTypes how the MIME types may start, empty for all
 	 * @param Where|null $readable the directories the user may read, null for all
 	 * @return list<array<string,mixed>>
 	 * @throws Exception
 	 */
-	public function search(string $term, string $filter, ?Where $readable, int $max): array
+	public function search(string $term, array $mimeTypes, ?Where $readable, int $max): array
 	{
 		$select = ['user_main.username', 'company_id', 'media_id', $this->table.'.node_id', $this->table.'.UID', 'upload_time', 'checksum', 'mimetype', 'metadata', 'tags', 'filename', 'extension', 'thumb_extension', 'media_description'];
 		$join   = [
@@ -158,8 +143,8 @@ class FilesRepository extends SqlBase
 			'deleted' => 0,
 			Where::anyOf(Where::contains('tags', $term), Where::contains('filename', $term), Where::contains('media_description', $term))
 		];
-		if ($filter !== '')
-			$where[] = Where::startsWith('mimetype', $filter);
+		if ($mimeTypes !== [])
+			$where[] = $this->hasMimeType($mimeTypes);
 		if ($readable !== null)
 			$where[] = $readable;
 
@@ -176,5 +161,13 @@ class FilesRepository extends SqlBase
 	public function touchPlaylistItems(string $checksum): void
 	{
 		$this->connection->executeStatement('UPDATE playlists_items SET last_update = CURRENT_TIMESTAMP WHERE file_resource = ?', [$checksum]);
+	}
+
+	/**
+	 * @param list<string> $mimeTypes
+	 */
+	private function hasMimeType(array $mimeTypes): Where
+	{
+		return Where::anyOf(...array_map(static fn(string $mimeType): Where => Where::startsWith('mimetype', $mimeType), $mimeTypes));
 	}
 }

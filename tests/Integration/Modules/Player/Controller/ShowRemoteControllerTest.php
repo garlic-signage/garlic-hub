@@ -26,7 +26,6 @@ use App\Framework\TemplateEngine\AdapterInterface;
 use App\Framework\TemplateEngine\PageResponse;
 use App\Modules\Player\Controller\ShowRemoteController;
 use App\Modules\Player\Helper\Remote\Orchestrator;
-use App\Modules\Player\Helper\Remote\TemplatePreparer;
 use App\Modules\Player\Services\PlayerRemoteService;
 use App\Shared\Firmware\FirmwareProvider;
 use DI\Container;
@@ -451,19 +450,13 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		static::assertInstanceOf(Container::class, $container);
 		$container->set(FirmwareProvider::class, new class implements FirmwareProvider
 		{
-			public function listFirmware(): array
-			{
-				return [['media_id' => 'fw', 'filename' => 'xmp & co.pkg', 'upload_time' => '2026-12-01 10:00:00']];
-			}
-
 			public function findFirmware(string $mediaId): ?array
 			{
 				return $mediaId === 'fw' ? ['media_id' => 'fw', 'filename' => 'xmp & co.pkg', 'checksum' => 'abc', 'extension' => 'pkg', 'size' => 7, 'md5' => 'def'] : null;
 			}
 		});
 		$this->controller = $container->make(ShowRemoteController::class, [
-			'orchestrator'     => $container->make(Orchestrator::class, ['playerRemoteService' => $container->make(PlayerRemoteService::class)]),
-			'templatePreparer' => $container->make(TemplatePreparer::class)
+			'orchestrator' => $container->make(Orchestrator::class, ['playerRemoteService' => $container->make(PlayerRemoteService::class)])
 		]);
 	}
 
@@ -474,16 +467,41 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->actingAs(1);
 
 		static::assertSame(['commands', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
-		static::assertStringNotContainsString('name="commands[]"', $this->html($this->show(3)));
+		static::assertSame(1, substr_count($this->html($this->show(3)), 'name="commands[]"'));
 
-		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'commands' => ['reboot'], 'firmware' => 'fw']), '/player/remote/3#commands');
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'commands' => ['reboot', 'update_firmware'], 'firmware' => 'fw']), '/player/remote/3#commands');
 		static::assertSame('update_firmware', $this->playerField(3, 'commands'));
 		static::assertSame('abc', $this->storedConfiguration()['firmware']['checksum']);
-		static::assertMatchesRegularExpression('/value="fw" selected>xmp &amp; co\.pkg \(2026-12-01\)</', $this->html($this->show(3)));
+		$html = $this->html($this->show(3));
+		static::assertStringContainsString('name="firmware" value="fw"', $html);
+		static::assertStringContainsString('value="update_firmware" checked', $html);
+		static::assertStringContainsString('<output>xmp &amp; co.pkg</output>', $html);
+		static::assertStringContainsString('id="mediaSelectorDialog"', $html);
 
-		$this->storeCommands(['player_id' => '3', 'firmware' => '']);
+		$this->storeCommands(['player_id' => '3', 'commands' => ['update_firmware'], 'firmware' => '']);
 		static::assertSame('', $this->playerField(3, 'commands'));
-		static::assertStringNotContainsString('value="fw" selected', $this->html($this->show(3)));
+		static::assertArrayNotHasKey('firmware', $this->storedConfiguration());
+		static::assertStringContainsString('name="firmware" value=""', $this->html($this->show(3)));
+		static::assertSame([], $this->container->get(\Slim\Flash\Messages::class)->getMessages()['error'] ?? []);
+	}
+
+	/**
+	 * Only the command starts the update. The file stays, so it can be given again after a failed download.
+	 */
+	public function testTheFirmwareFileStaysWithoutTheCommand(): void
+	{
+		$this->withFirmware();
+		$this->setPlayer(3, 'model = 5');
+		$this->actingAs(1);
+
+		$this->storeCommands(['player_id' => '3', 'firmware' => 'fw']);
+		static::assertSame('', $this->playerField(3, 'commands'));
+		$html = $this->html($this->show(3));
+		static::assertStringContainsString('name="firmware" value="fw"', $html);
+		static::assertStringNotContainsString('value="update_firmware" checked', $html);
+
+		$this->storeCommands(['player_id' => '3', 'commands' => ['update_firmware'], 'firmware' => 'fw']);
+		static::assertSame('update_firmware', $this->playerField(3, 'commands'));
 	}
 
 	public function testTheFirmwareStaysPendingWithTheOtherCommandsAndTheConfiguration(): void
@@ -492,7 +510,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->setPlayer(3, 'model = 6');
 		$this->actingAs(1);
 
-		$this->storeCommands(['player_id' => '3', 'commands' => ['reboot'], 'firmware' => 'fw']);
+		$this->storeCommands(['player_id' => '3', 'commands' => ['reboot', 'update_firmware'], 'firmware' => 'fw']);
 		$this->assertRedirect($this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION), '/player/remote/3#configuration');
 
 		static::assertSame('reboot,update_firmware,update_configuration', $this->playerField(3, 'commands'));
@@ -516,14 +534,16 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 	/**
 	 * Another admin chose it from a directory which this one may not read.
 	 */
-	public function testAPendingFirmwareWhichTheUserCanNotReadIsKept(): void
+	public function testAStoredFirmwareWhichTheUserCanNotReadIsKept(): void
 	{
 		$this->withFirmware();
 		$this->setPlayer(3, "model = 6, commands = 'update_firmware', properties = ?", serialize(['firmware' => ['media_id' => 'foreign', 'filename' => 'foreign.apk', 'checksum' => 'x', 'extension' => 'apk', 'size' => 1, 'md5' => 'y']]));
 		$this->actingAs(1);
 
-		static::assertStringContainsString('value="foreign" selected>foreign.apk<', $this->html($this->show(3)));
-		$this->storeCommands(['player_id' => '3', 'firmware' => 'foreign']);
+		$html = $this->html($this->show(3));
+		static::assertStringContainsString('name="firmware" value="foreign"', $html);
+		static::assertStringContainsString('<output>foreign.apk</output>', $html);
+		$this->storeCommands(['player_id' => '3', 'commands' => ['update_firmware'], 'firmware' => 'foreign']);
 
 		static::assertSame('update_firmware', $this->playerField(3, 'commands'));
 	}

@@ -22,7 +22,9 @@ declare(strict_types=1);
 namespace App\Modules\Mediapool\Services;
 
 use App\Framework\Config\Config;
+use App\Framework\Exceptions\AccessDeniedException;
 use App\Framework\Exceptions\CoreException;
+use App\Framework\Exceptions\NotFoundException;
 use App\Framework\Exceptions\UserException;
 use App\Framework\Media\InstallationPackage;
 use App\Shared\Firmware\FirmwareProvider;
@@ -33,6 +35,16 @@ use Doctrine\DBAL\Exception;
  */
 class FirmwareService implements FirmwareProvider
 {
+	/** also the filter "firmware" of the media list */
+	public const array MIME_TYPES = [
+		InstallationPackage::MIME_TYPES['apk'],
+		InstallationPackage::MIME_TYPES['pkg'],
+		InstallationPackage::MIME_TYPES['exe'],
+		InstallationPackage::MIME_TYPES['dmg'],
+		InstallationPackage::MIME_TYPES['xz'],
+		'application/zip'
+	];
+
 	public function __construct(private readonly MediaService $mediaService, private readonly Config $config)
 	{}
 
@@ -41,24 +53,18 @@ class FirmwareService implements FirmwareProvider
 	 * @throws Exception
 	 * @throws UserException
 	 */
-	public function listFirmware(): array
-	{
-		return array_map(static fn(array $media): array => [
-			'media_id'    => (string) $media['media_id'],
-			'filename'    => (string) $media['filename'],
-			'upload_time' => (string) $media['upload_time']
-		], $this->findReadable());
-	}
-
-	/**
-	 * @throws CoreException
-	 * @throws Exception
-	 * @throws UserException
-	 */
 	public function findFirmware(string $mediaId): ?array
 	{
-		$media = array_find($this->findReadable(), static fn(array $media): bool => $media['media_id'] === $mediaId);
-		if ($media === null)
+		try
+		{
+			$media = $this->mediaService->fetchMedia($mediaId);
+		}
+		catch (NotFoundException|AccessDeniedException)
+		{
+			return null;
+		}
+
+		if (!in_array($media['mimetype'], self::MIME_TYPES, true))
 			return null;
 
 		$path = $this->config->getPaths('systemDir') . '/' . $this->mediaService->getPathOriginals() . '/' . $media['checksum'] . '.' . $media['extension'];
@@ -73,16 +79,5 @@ class FirmwareService implements FirmwareProvider
 			'size'      => (int) filesize($path),
 			'md5'       => (string) md5_file($path) // the only method the players know
 		];
-	}
-
-	/**
-	 * @return list<array<string,mixed>>
-	 * @throws CoreException
-	 * @throws Exception
-	 * @throws UserException
-	 */
-	private function findReadable(): array
-	{
-		return $this->mediaService->listReadableByExtensions([...array_keys(InstallationPackage::MIME_TYPES), 'zip']);
 	}
 }

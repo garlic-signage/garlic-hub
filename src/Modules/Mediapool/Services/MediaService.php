@@ -87,18 +87,19 @@ class MediaService
 	}
 
 	/**
+	 * @param list<string> $mimeTypes how the MIME types may start, empty for all
 	 * @return list<array<string,mixed>>
 	 * @throws AccessDeniedException
 	 * @throws CoreException
 	 * @throws Exception
 	 * @throws UserException
 	 */
-	public function listMedia(int $nodeId, string $filter = ''): array
+	public function listMedia(int $nodeId, array $mimeTypes = []): array
 	{
 		$node = $this->nodesRepository->findNodeOwner($nodeId);
 		$this->checkPermission($node, 'read');
 
-		$result = $this->mediaRepository->findAllByNodeId($nodeId, $filter);
+		$result = $this->mediaRepository->findAllByNodeId($nodeId, $mimeTypes);
 
 		foreach ($result as &$media)
 		{
@@ -133,16 +134,17 @@ class MediaService
 	 * The media of all directories the user may read whose tags, file name or description contain the term.
 	 * Each one knows the path of its directory and whether the user may edit it.
 	 *
+	 * @param list<string> $mimeTypes how the MIME types may start, empty for all
 	 * @return list<array<string,mixed>>
 	 * @throws CoreException
 	 * @throws Exception
 	 * @throws ModuleException
 	 * @throws UserException
 	 */
-	public function searchMedia(string $term, string $filter = ''): array
+	public function searchMedia(string $term, array $mimeTypes = []): array
 	{
 		$UID    = $this->userSession->getUID();
-		$result = $this->mediaRepository->search($term, $filter, $this->readableDirectories($UID), self::MAX_SEARCH_RESULTS);
+		$result = $this->mediaRepository->search($term, $mimeTypes, $this->readableDirectories($UID), self::MAX_SEARCH_RESULTS);
 
 		// @infection-ignore-all the cast is for databases which give text; unique and values only save queries
 		$nodeIds  = array_values(array_unique(array_map(static fn(array $media): int => (int) $media['node_id'], $result)));
@@ -163,18 +165,6 @@ class MediaService
 		}
 
 		return $result;
-	}
-
-	/**
-	 * @param list<string> $extensions
-	 * @return list<array<string,mixed>> the newest first
-	 * @throws CoreException
-	 * @throws Exception
-	 * @throws UserException
-	 */
-	public function listReadableByExtensions(array $extensions): array
-	{
-		return $this->mediaRepository->findReadableByExtensions($extensions, $this->readableDirectories($this->userSession->getUID()));
 	}
 
 	/**

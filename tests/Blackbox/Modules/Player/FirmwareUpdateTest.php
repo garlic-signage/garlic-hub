@@ -55,8 +55,9 @@ class FirmwareUpdateTest extends MediapoolTestCase
 		static::assertTrue($answer['success'] ?? false, json_encode($answer, JSON_THROW_ON_ERROR));
 
 		$page = '/player/remote/' . $playerId;
-		static::assertStringContainsString('<option value="' . $answer['media_id'] . '" >firmware.pkg (', (string) $admin->get($page)->getBody());
-		$stored = $admin->post('/player/remote/commands', ['csrf_token' => $admin->csrfToken($page), 'player_id' => $playerId, 'firmware' => $answer['media_id']]);
+		$list = $this->json($admin->get('/async/mediapool/media/list/6?filter=firmware'));
+		static::assertSame([$answer['media_id']], array_column($list['media_list'], 'media_id'));
+		$stored = $admin->post('/player/remote/commands', ['csrf_token' => $admin->csrfToken($page), 'player_id' => $playerId, 'commands[]' => 'update_firmware', 'firmware' => $answer['media_id']]);
 		static::assertSame($page . '#commands', $stored->getHeaderLine('Location'));
 
 		$list = $this->browser()->request('GET', '/smil-index/' . self::UUID . '/task_scheduler.xml', $player);
@@ -70,6 +71,9 @@ class FirmwareUpdateTest extends MediapoolTestCase
 		static::assertSame($content, (string) $file->getBody());
 		static::assertSame(md5($content), (string) $task->contentChecksum);
 		static::assertSame('3000', (string) $task->contentLength);
-		static::assertStringNotContainsString('" selected>firmware.pkg', (string) $admin->get($page)->getBody());
+		// the command is done, the file stays for another try
+		$html = (string) $admin->get($page)->getBody();
+		static::assertStringContainsString('<output>firmware.pkg', $html);
+		static::assertStringNotContainsString('value="update_firmware" checked', $html);
 	}
 }

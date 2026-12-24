@@ -70,7 +70,7 @@ class FilesRepositoryTest extends RepositoryTestCase
 	 */
 	public function testTheSearchHasTheOwner(): void
 	{
-		$media = $this->repository->search('geheim', '', null, 10);
+		$media = $this->repository->search('geheim', [], null, 10);
 
 		static::assertSame(['username', 'company_id', 'media_id', 'node_id', 'UID', 'upload_time', 'checksum', 'mimetype', 'metadata', 'tags', 'filename', 'extension', 'thumb_extension', 'media_description'], array_keys($media[0]));
 		static::assertSame('bernd', $media[0]['username']);
@@ -128,9 +128,9 @@ class FilesRepositoryTest extends RepositoryTestCase
 	 */
 	public function testFindAllByNodeIdFiltersByMimetype(): void
 	{
-		static::assertSame(['urlaub.jpg'], array_column($this->repository->findAllByNodeId(8, 'image'), 'filename'));
-		static::assertSame(['film.mp4'], array_column($this->repository->findAllByNodeId(8, 'video'), 'filename'));
-		static::assertSame([], $this->repository->findAllByNodeId(8, 'audio'));
+		static::assertSame(['urlaub.jpg'], array_column($this->repository->findAllByNodeId(8, ['image']), 'filename'));
+		static::assertSame(['film.mp4'], array_column($this->repository->findAllByNodeId(8, ['video']), 'filename'));
+		static::assertSame([], $this->repository->findAllByNodeId(8, ['audio']));
 	}
 
 	/**

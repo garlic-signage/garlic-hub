@@ -11,27 +11,34 @@
 		<form action="/player/remote/commands#commands" method="post" class="remote-form">
 			<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
 			<input type="hidden" name="player_id" value="{{PLAYER_ID}}">
-			{{#player_commands}}
-			<p>{{LANG_EXPLANATION}}</p>
 			{{#command}}
 			<label class="remote-check"><input type="checkbox" name="commands[]" value="{{COMMAND}}" {{CHECKED}}> {{LANG_COMMAND}}</label>
 			{{/command}}
-			{{/player_commands}}
-			<div class="remote-fields">
-				<label class="wide">{{LANG_FIRMWARE}}
-					<select name="firmware">
-						<option value="">-</option>
-						{{#firmware}}
-						<option value="{{OPTION}}" {{SELECTED}}>{{LANG_OPTION}}</option>
-						{{/firmware}}
-					</select>
-				</label>
+			<div id="firmwareSelection" class="remote-firmware">
+				<input type="hidden" name="firmware" value="{{FIRMWARE_ID}}">
+				<label class="remote-check"><input type="checkbox" name="commands[]" value="update_firmware" {{FIRMWARE_CHECKED}}> {{LANG_FIRMWARE}}</label>
+				<div class="firmware-file">
+					<output>{{FIRMWARE_NAME}}</output>
+					<button type="button" class="choose-firmware">{{LANG_CHOOSE_FIRMWARE}}</button>
+					<button type="button" class="remove-firmware">{{LANG_REMOVE}}</button>
+				</div>
 			</div>
-			<p>{{LANG_FIRMWARE_EXPLANATION}}</p>
 			<div class="form-submits">
 				<button type="submit">{{LANG_SAVE}}</button>
 			</div>
 		</form>
+		{{> media_selector}}
+		<dialog id="mediaSelectorDialog">
+			<header>
+				<span class="dialog-name">{{LANG_FIRMWARE}}</span>
+				<button type="button" class="close-button bi bi-x" aria-label="{{LANG_CLOSE}}"></button>
+			</header>
+			<section id="mediaSelectorInstance"></section>
+			<footer>
+				<button type="button" class="apply-firmware primary">{{LANG_APPLY}}</button>
+				<button type="button" class="cancel-firmware">{{LANG_CANCEL}}</button>
+			</footer>
+		</dialog>
 	</section>
 	{{/commands}}
 
@@ -43,7 +50,6 @@
 			{{#pending}}
 			<p class="remote-notice">{{LANG_PENDING}}</p>
 			{{/pending}}
-			<p>{{LANG_EXPLANATION}}</p>
 			<div class="remote-fields">
 				<label class="wide">{{LANG_PLAYER_NAME}} <input type="text" name="player_name" value="{{PLAYER_NAME}}" maxlength="100" required></label>
 				<label class="wide">{{LANG_CONTENT_URL}} <input type="url" name="content_url" value="{{CONTENT_URL}}" maxlength="2000" pattern="https?://.*"></label>

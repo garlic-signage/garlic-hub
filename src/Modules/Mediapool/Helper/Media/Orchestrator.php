@@ -27,6 +27,7 @@ use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Exceptions\UserException;
 use App\Framework\Controller\ReadsInput;
 use App\Framework\Media\StreamProtocol;
+use App\Modules\Mediapool\Services\FirmwareService;
 use App\Modules\Mediapool\Services\MediaService;
 use Doctrine\DBAL\Exception;
 use Psr\Http\Message\ResponseInterface;
@@ -41,10 +42,11 @@ class Orchestrator
 	use ReadsInput;
 
 	private const array FILTER_MAP = [
-		'images'    => 'image',
-		'videos'    => 'video',
-		'audios'    => 'audio',
-		'documents' => 'application/pdf',
+		'images'    => ['image'],
+		'videos'    => ['video'],
+		'audios'    => ['audio'],
+		'documents' => ['application/pdf'],
+		'firmware'  => FirmwareService::MIME_TYPES,
 	];
 
 	public const int MIN_SEARCH_LENGTH = 2;
@@ -71,9 +73,8 @@ class Orchestrator
 	 */
 	public function list(ResponseInterface $response): ResponseInterface
 	{
-		$filter = self::FILTER_MAP[$this->text('filter')] ?? '';
-
-		$mediaList = $this->mediaService->listMedia($this->nodeId, $filter);
+		$mimeTypes = self::FILTER_MAP[$this->text('filter')] ?? [];
+		$mediaList = $this->mediaService->listMedia($this->nodeId, $mimeTypes);
 
 		return $this->responseBuilder->generalSuccess($response, ['media_list' => $mediaList]);
 	}
@@ -92,8 +93,8 @@ class Orchestrator
 	 */
 	public function search(ResponseInterface $response): ResponseInterface
 	{
-		$filter    = self::FILTER_MAP[$this->text('filter')] ?? '';
-		$mediaList = $this->mediaService->searchMedia(trim($this->text('term')), $filter);
+		$mimeTypes = self::FILTER_MAP[$this->text('filter')] ?? [];
+		$mediaList = $this->mediaService->searchMedia(trim($this->text('term')), $mimeTypes);
 
 		return $this->responseBuilder->generalSuccess($response, ['media_list' => $mediaList]);
 	}

@@ -28,13 +28,6 @@ namespace App\Shared\Firmware;
 interface FirmwareProvider
 {
 	/**
-	 * What the user may read, the newest first.
-	 *
-	 * @return list<array{media_id: string, filename: string, upload_time: string}>
-	 */
-	public function listFirmware(): array;
-
-	/**
 	 * @return array{media_id: string, filename: string, checksum: string, extension: string, size: int, md5: string}|null
 	 *         null when it is no firmware, its file is missing or the user may not read it
 	 */

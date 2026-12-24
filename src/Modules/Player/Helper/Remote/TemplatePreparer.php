@@ -28,7 +28,6 @@ use App\Framework\Security\CsrfToken;
 use App\Framework\Utils\Forms\FormTemplatePreparer;
 use App\Modules\Player\Enums\PlayerCommands;
 use App\Modules\Player\Helper\NetworkSettings\SettingsFormBuilder;
-use App\Shared\Firmware\FirmwareProvider;
 
 /**
  * The page of the remote maintenance: a tab per form. Only garlic-player has all of them, the others get a
@@ -39,8 +38,7 @@ class TemplatePreparer
 	public function __construct(private readonly Translator $translator,
 								private readonly CsrfToken $csrfToken,
 								private readonly SettingsFormBuilder $networkFormBuilder,
-								private readonly FormTemplatePreparer $formTemplatePreparer,
-								private readonly FirmwareProvider $firmwareProvider)
+								private readonly FormTemplatePreparer $formTemplatePreparer)
 	{}
 
 	/**
@@ -53,7 +51,7 @@ class TemplatePreparer
 	{
 		$dataSections = $this->networkFormBuilder->buildForm($player);
 		$dataSections['title']             = $this->translate('remote_maintenance') . ': ' . $player['player_name'];
-		$dataSections['additional_css']    = ['/css/player/edit.css'];
+		$dataSections['additional_css']    = ['/css/external/wunderbaum.css', '/css/mediapool/selector.css', '/css/player/edit.css'];
 		$dataSections['footer_modules']    = ['/js/player/remote/init.js'];
 		$dataSections['template_name']     = 'player/remote';
 		$dataSections['form_action']       = '/player/remote/connectivity#connectivity';
@@ -83,20 +81,20 @@ class TemplatePreparer
 	private function prepareCommands(array $player): array
 	{
 		$commands = [];
-		foreach (PlayerCommands::selectable() as $command)
+		foreach ($player['has_tasks'] ? PlayerCommands::selectable() : [] as $command)
 			$commands[] = ['COMMAND' => $command, 'LANG_COMMAND' => $this->translate('command_' . $command), 'CHECKED' => in_array($command, $player['commands'], true) ? 'checked' : ''];
 
-		$firmware = [];
-		foreach ($this->firmwareProvider->listFirmware() as $file)
-			$firmware[$file['media_id']] = $file['filename'] . ' (' . substr($file['upload_time'], 0, 10) . ')';
-		if ($player['firmware'] !== null)
-			$firmware += [$player['firmware']['media_id'] => $player['firmware']['filename']];
-
 		return [
-			'player_commands'           => $player['has_tasks'] ? [['LANG_EXPLANATION' => $this->translate('commands_explanation'), 'command' => $commands]] : [],
+			'command'                   => $commands,
 			'LANG_FIRMWARE'             => $this->translate('command_update_firmware'),
-			'LANG_FIRMWARE_EXPLANATION' => $this->translate('firmware_explanation'),
-			'firmware'                  => $this->prepareOptions($firmware, $player['firmware']['media_id'] ?? '')
+			'FIRMWARE_CHECKED'          => in_array(PlayerCommands::UPDATE_FIRMWARE->value, $player['commands'], true) ? 'checked' : '',
+			'LANG_CHOOSE_FIRMWARE'      => $this->translate('choose_from_mediapool'),
+			'LANG_REMOVE'               => $this->translator->translate('remove', 'main'),
+			'LANG_APPLY'                => $this->translator->translate('apply', 'main'),
+			'LANG_CANCEL'               => $this->translator->translate('cancel', 'main'),
+			'LANG_CLOSE'                => $this->translator->translate('close', 'main'),
+			'FIRMWARE_ID'               => $player['firmware']['media_id'] ?? '',
+			'FIRMWARE_NAME'             => $player['firmware']['filename'] ?? ''
 		];
 	}
 
@@ -124,7 +122,6 @@ class TemplatePreparer
 			$standbyModes[$mode] = $this->translate('standby_' . $mode);
 
 		return [
-			'LANG_EXPLANATION'         => $this->translate('configuration_explanation'),
 			'pending'                  => in_array(PlayerCommands::UPDATE_CONFIGURATION->value, $player['commands'], true) ? [['LANG_PENDING' => $this->translate('configuration_pending')]] : [],
 			'LANG_PLAYER_NAME'         => $this->translate('player_name'),
 			'PLAYER_NAME'              => $player['entered_name'] ?? $player['player_name'],

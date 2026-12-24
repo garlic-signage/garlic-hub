@@ -65,13 +65,15 @@ class PlayerRemoteService
 		$player['has_tasks']     = (int) $player['model'] === PlayerModel::GARLIC->value;
 		// the same task for every player: what is in the file is a matter of the player and its supervisor
 		$player['has_firmware']  = (int) $player['model'] !== PlayerModel::UNKNOWN->value;
-		$player['firmware']      = in_array(PlayerCommands::UPDATE_FIRMWARE->value, $player['commands'], true) ? $player['configuration']['firmware'] ?? null : null;
+		// the chosen file stays after the update: a failed download only needs the command again
+		$player['firmware']      = $player['configuration']['firmware'] ?? null;
 
 		return $player;
 	}
 
 	/**
-	 * The chosen commands and the chosen firmware are pending, the others are not or no longer.
+	 * The chosen commands are pending, the others are not or no longer. The firmware is only stored: the player gets
+	 * it with the command, which needs a file.
 	 *
 	 * @param list<string> $commands
 	 * @param string $firmwareId the medium with the firmware, empty for none
@@ -88,20 +90,22 @@ class PlayerRemoteService
 		$player  = $this->fetchPlayer($playerId);
 		$others  = array_diff($player['commands'], PlayerCommands::selectable(), [PlayerCommands::UPDATE_FIRMWARE->value]);
 		$pending = $player['has_tasks'] ? array_intersect(PlayerCommands::selectable(), $commands) : [];
-		$fields  = [];
+		$configuration = $player['configuration'];
+		unset($configuration['firmware']);
 
 		if ($firmwareId !== '')
 		{
-			// a pending one stays, also when another admin has chosen it from his directory
+			// a stored one stays, also when another admin has chosen it from his directory
 			$firmware = ($player['firmware']['media_id'] ?? '') === $firmwareId ? $player['firmware'] : $this->firmwareProvider->findFirmware($firmwareId);
 			if ($firmware === null)
 				return false;
 
-			$pending[]            = PlayerCommands::UPDATE_FIRMWARE->value;
-			$fields['properties'] = serialize(['firmware' => $firmware] + $player['configuration']);
+			$configuration['firmware'] = $firmware;
+			if (in_array(PlayerCommands::UPDATE_FIRMWARE->value, $commands, true))
+				$pending[] = PlayerCommands::UPDATE_FIRMWARE->value;
 		}
 
-		$this->playerRepository->update($playerId, $fields + ['commands' => implode(',', [...$others, ...$pending])]);
+		$this->playerRepository->update($playerId, ['properties' => serialize($configuration), 'commands' => implode(',', [...$others, ...$pending])]);
 
 		return true;
 	}

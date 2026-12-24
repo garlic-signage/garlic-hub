@@ -19,6 +19,14 @@
 "use strict";
 import {PageTabs}               from "../../core/PageTabs.js";
 import {ContentUrlConfirmation} from "./ContentUrlConfirmation.js";
+import {FirmwareSelection}      from "./FirmwareSelection.js";
+import {FetchClient}            from "../../core/FetchClient.js";
+import {MediaFactory}           from "../../mediapool/media/MediaFactory.js";
+import {MediaService}           from "../../mediapool/media/MediaService.js";
+import {MediaSelector}          from "../../mediapool/selector/MediaSelector.js";
+import {MediaSelectorView}      from "../../mediapool/selector/MediaSelectorView.js";
+import {TreeViewElements}       from "../../mediapool/treeview/TreeViewElements.js";
+import {WunderbaumWrapper}      from "../../mediapool/treeview/WunderbaumWrapper.js";
 
 document.addEventListener("DOMContentLoaded", function()
 {
@@ -28,4 +36,16 @@ document.addEventListener("DOMContentLoaded", function()
 	const form = document.getElementById("remoteConfiguration");
 	if (form !== null)
 		new ContentUrlConfirmation(form);
+
+	// a player of an unknown model gets no firmware
+	const firmware = document.getElementById("firmwareSelection");
+	if (firmware !== null)
+	{
+		const mediaSelector = new MediaSelector(
+			new WunderbaumWrapper(new TreeViewElements()),
+			new MediaService(new FetchClient()),
+			new MediaSelectorView(new MediaFactory(document.getElementById("mediaTemplate")))
+		);
+		new FirmwareSelection(firmware, document.getElementById("mediaSelectorDialog"), mediaSelector).init();
+	}
 });
