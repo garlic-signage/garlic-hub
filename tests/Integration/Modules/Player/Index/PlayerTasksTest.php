@@ -1,0 +1,198 @@
+<?php
+/*
+ garlic-hub: Digital Signage Management Platform
+
+ Copyright (C) 2026 Nikolaos Sagiadinos <garlic@saghiadinos.de>
+ This file is part of the garlic-hub source code
+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU Affero General Public License, version 3,
+ as published by the Free Software Foundation.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU Affero General Public License for more details.
+
+ You should have received a copy of the GNU Affero General Public License
+ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+declare(strict_types=1);
+
+namespace Tests\Integration\Modules\Player\Index;
+
+use App\Modules\Player\Controller\PlayerTasksController;
+use App\Modules\Player\Enums\PlayerStatus;
+use App\Modules\Player\Repositories\PlayerIndexRepository;
+use PHPUnit\Framework\Attributes\Group;
+use Psr\Http\Message\ResponseInterface;
+use SimpleXMLElement;
+use Slim\Psr7\Factory\ServerRequestFactory;
+use Slim\Psr7\Response;
+
+/**
+ * The way of a command to the player: its index names the task list, the list names the configuration. What the
+ * player has fetched is not offered again.
+ */
+#[Group('acl')]
+#[Group('io')]
+class PlayerTasksTest extends PlayerIndexTestCase
+{
+	private function give(string $commands, mixed $properties = null, string $name = 'Eingang'): void
+	{
+		$this->givePlayer(PlayerStatus::RELEASED->value, 1);
+		$this->connection->executeStatement('UPDATE player SET model = 6, commands = ?, properties = ?, player_name = ? WHERE uuid = ?', [$commands, serialize($properties ?? []), $name, self::UUID]);
+	}
+
+	private function fetchTasks(string $method = 'GET', string $uuid = self::UUID): ResponseInterface
+	{
+		$request = new ServerRequestFactory()->createServerRequest($method, '/smil-index/x/task_scheduler.xml', ['HTTP_HOST' => 'hub.example.com:8080']);
+
+		return $this->container->get(PlayerTasksController::class)->taskSchedule($request, new Response(), ['uuid' => $uuid]);
+	}
+
+	private function fetchConfiguration(string $checksum, string $method = 'GET'): ResponseInterface
+	{
+		$request = new ServerRequestFactory()->createServerRequest($method, '/smil-index/x/configuration-x.xml');
+
+		return $this->container->get(PlayerTasksController::class)->configuration($request, new Response(), ['uuid' => self::UUID, 'checksum' => $checksum]);
+	}
+
+	/**
+	 * The tasks in their order, as the player reads them.
+	 *
+	 * @return list<SimpleXMLElement>
+	 */
+	private function tasks(ResponseInterface $response): array
+	{
+		static::assertSame(200, $response->getStatusCode());
+		$xml = simplexml_load_string((string) $response->getBody());
+		static::assertInstanceOf(SimpleXMLElement::class, $xml);
+
+		return iterator_to_array($xml->timedTaskList->children(), false);
+	}
+
+	/**
+	 * @return array<string,string>
+	 */
+	private function props(ResponseInterface $response): array
+	{
+		static::assertSame(200, $response->getStatusCode());
+		$xml = simplexml_load_string((string) $response->getBody());
+		static::assertInstanceOf(SimpleXMLElement::class, $xml);
+		$props = [];
+		foreach ($xml->userPref->prop as $prop)
+			$props[(string) $prop['name']] = (string) $prop['value'];
+
+		return $props;
+	}
+
+	public function testTheIndexNamesTheTaskListOnlyWhileACommandIsPending(): void
+	{
+		$this->give('reboot');
+		$server = ['HTTP_HOST' => 'hub.example.com:8080'];
+
+		$path = $this->service()->handleIndexRequest(2, self::AGENT, $server, false);
+		static::assertStringContainsString('<action>http://hub.example.com:8080/smil-index/' . self::UUID . '/task_scheduler.xml</action>', (string) file_get_contents($path));
+
+		$this->fetchTasks();
+		$path = $this->service()->handleIndexRequest(2, self::AGENT, $server, false);
+		static::assertStringNotContainsString('TaskSchedule', (string) file_get_contents($path));
+	}
+
+	public function testTheRestartIsTheLastTaskAndNothingIsOfferedTwice(): void
+	{
+		$this->give('reboot,clear_webcache,clear_cache');
+
+		$tasks = $this->tasks($this->fetchTasks());
+
+		static::assertSame(['applyCommand', 'applyCommand', 'shutdownPlayer'], array_map(static fn(SimpleXMLElement $task): string => $task->getName(), $tasks));
+		static::assertSame(['clear_webcache', 'clear_playercache'], [(string) $tasks[0]->command, (string) $tasks[1]->command]);
+		static::assertCount(3, array_unique(array_map(static fn(SimpleXMLElement $task): string => (string) $task['id'], $tasks)));
+		static::assertNotSame('', (string) $tasks[2]['id']);
+		static::assertSame('', $this->playerRow()['commands']);
+		static::assertSame(404, $this->fetchTasks()->getStatusCode());
+	}
+
+	/**
+	 * The player asks with HEAD first and compares the length.
+	 */
+	public function testHeadTakesNoCommandAndTellsTheLength(): void
+	{
+		$this->give('reboot,update_configuration');
+
+		$head = $this->fetchTasks('HEAD');
+		static::assertSame('', (string) $head->getBody());
+		static::assertSame('reboot,update_configuration', $this->playerRow()['commands']);
+
+		$get = $this->fetchTasks();
+		static::assertSame($head->getHeaderLine('Content-Length'), (string) strlen((string) $get->getBody()));
+	}
+
+	public function testTheConfigurationStaysPendingUntilItsFileIsFetched(): void
+	{
+		$this->give('update_configuration', [
+			'width' => 1920, 'content_url' => 'https://hub.example.com/smil-index?a=1&b=2', 'volume' => '0', 'brightness' => '80', 'rotation' => '90',
+			'standby_mode' => 'deep', 'reboot_time' => '03:30', 'reboot_days' => ['monday', 'sunday']
+		], 'Kasse & "Eingang"');
+
+		[$task]   = $this->tasks($this->fetchTasks());
+		$checksum = (string) $task->contentChecksum;
+		static::assertSame('updateSettings', $task->getName());
+		static::assertSame('http://hub.example.com:8080/smil-index/' . self::UUID . '/configuration-' . $checksum . '.xml', (string) $task->sourceURI);
+		static::assertSame('update_configuration', $this->playerRow()['commands']);
+		static::assertSame(200, $this->fetchConfiguration($checksum, 'HEAD')->getStatusCode());
+		static::assertSame('update_configuration', $this->playerRow()['commands']);
+
+		$response = $this->fetchConfiguration($checksum);
+
+		static::assertSame($checksum, md5((string) $response->getBody()));
+		static::assertSame((string) $task->contentLength, (string) strlen((string) $response->getBody()));
+		static::assertSame([
+			'info.playerName' => 'Kasse & "Eingang"', 'content.bootFromServer' => 'true', 'content.serverUrl' => 'https://hub.example.com/smil-index?a=1&b=2',
+			'brightness' => '80%', 'volume' => '0%', 'hardware.videoOut.0.rotation' => '90', 'standby_mode' => 'deep',
+			'schedule.reboot.days' => 'monday sunday', 'schedule.reboot.time' => '03:30'
+		], $this->props($response));
+		static::assertSame('', $this->playerRow()['commands']);
+		static::assertSame(404, $this->fetchConfiguration($checksum)->getStatusCode());
+	}
+
+	public function testAConfigurationWithEmptyFieldsHasOnlyTheNameAndNoRestart(): void
+	{
+		$this->give('update_configuration', ['content_url' => '', 'volume' => '', 'reboot_time' => '', 'reboot_days' => []]);
+		[$task] = $this->tasks($this->fetchTasks());
+
+		static::assertSame(['info.playerName' => 'Eingang', 'schedule.reboot.days' => 'none', 'schedule.reboot.time' => ''], $this->props($this->fetchConfiguration((string) $task->contentChecksum)));
+	}
+
+	/**
+	 * Saved again between the task list and the file: the player gets the new one with a new task.
+	 */
+	public function testAConfigurationWhichWasChangedMeanwhileIsNotLost(): void
+	{
+		$this->give('update_configuration', ['volume' => '10']);
+		[$task] = $this->tasks($this->fetchTasks());
+		$this->connection->executeStatement('UPDATE player SET properties = ? WHERE uuid = ?', [serialize(['volume' => '20']), self::UUID]);
+
+		static::assertSame(404, $this->fetchConfiguration((string) $task->contentChecksum)->getStatusCode());
+		static::assertSame('update_configuration', $this->playerRow()['commands']);
+	}
+
+	public function testACommandWhichWasAddedMeanwhileIsNotLost(): void
+	{
+		$this->give('reboot,clear_cache');
+		$repository = new PlayerIndexRepository($this->connection);
+
+		static::assertFalse($repository->replaceCommands(5, ['reboot'], []));
+		static::assertSame('reboot,clear_cache', $this->playerRow()['commands']);
+	}
+
+	public function testAnUnknownPlayerAndAnUnknownCommandGiveNothing(): void
+	{
+		static::assertSame(404, $this->fetchTasks()->getStatusCode());
+
+		$this->give('update_firmware');
+		static::assertSame(404, $this->fetchTasks()->getStatusCode());
+		static::assertSame('update_firmware', $this->playerRow()['commands']);
+	}
+}

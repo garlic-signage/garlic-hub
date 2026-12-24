@@ -256,4 +256,30 @@ class PlayerIndexTest extends BlackboxTestCase
 		static::assertSame(302, $response->getStatusCode());
 		static::assertSame('/login', $response->getHeaderLine('Location'));
 	}
+
+	/**
+	 * The whole way of a configuration over the net, without a session: the list names an address which works.
+	 */
+	public function testThePlayerFetchesItsTasksAndItsConfiguration(): void
+	{
+		$this->ask(self::UUID_A);
+		$this->connection->executeStatement("UPDATE player SET commands = 'reboot,update_configuration' WHERE uuid = ?", [self::UUID_A]);
+		$path = '/smil-index/' . self::UUID_A . '/task_scheduler.xml';
+
+		static::assertSame(200, $this->browser()->request('HEAD', $path)->getStatusCode());
+		$list = $this->browser()->request('GET', $path);
+		static::assertSame(200, $list->getStatusCode());
+		static::assertSame([], $list->getHeader('Set-Cookie'));
+		static::assertStringContainsString('<shutdownPlayer', (string) $list->getBody());
+		static::assertSame(1, preg_match('#<sourceURI>http://[^/]+(/smil-index/[^<]+)</sourceURI>#', (string) $list->getBody(), $match));
+
+		static::assertSame(200, $this->browser()->request('HEAD', $match[1])->getStatusCode());
+		$configuration = $this->browser()->request('GET', $match[1]);
+		static::assertSame(200, $configuration->getStatusCode());
+		static::assertStringContainsString('info.playerName', (string) $configuration->getBody());
+
+		static::assertSame(404, $this->browser()->request('GET', $path)->getStatusCode());
+		static::assertSame(404, $this->browser()->request('GET', $match[1])->getStatusCode());
+		static::assertSame(204, $this->browser()->request('OPTIONS', $path)->getStatusCode());
+	}
 }

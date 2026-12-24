@@ -193,7 +193,8 @@ The modules:
 - **`Player/`** — media players.
   - `IndexCreation/` — detects the player by user agent and builds its SMIL index.
   - `Helper/Index` — delivers the index to the player.
-  - `Helper/NetworkSettings` — connectivity settings of a player.
+  - `Helper/Remote` — the remote maintenance of a player, for admins only: commands, configuration and connectivity. Commands and configuration wait in the database, `PlayerTaskService` hands them to the player as a task list below `/smil-index/<uuid>/`.
+  - `Helper/NetworkSettings` — the form for the connectivity of a player.
   - `Helper/PlayerPlaylist` — assigns playlists to players.
   - `Dashboard/` — player tile on the start page.
   - `Entities/`, `Enums/` — player entity and player models.

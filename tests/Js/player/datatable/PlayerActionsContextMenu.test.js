@@ -33,7 +33,7 @@ const PAGE = `
 			<li class="goto"><a href="">Go to playlist</a></li>
 			<li class="preview">Preview</li>
 			<li class="master-data"><a href="">Master data</a></li>
-			<li class="connectivity"><a href="">Connectivity</a></li>
+			<li class="remote"><a href="">Remote maintenance</a></li>
 			<li class="share">Share</li>
 			<li class="delete" data-confirm="Delete the player?">Delete</li>
 		</ul>
@@ -46,7 +46,7 @@ const PAGE = `
 	</ul>`;
 
 const ALL_RIGHTS = {
-	can_edit: true, can_delete: true, can_share: true, has_playlist: true, playlist_id: 5, is_intranet: true,
+	can_edit: true, can_delete: true, can_share: true, can_maintain: true, has_playlist: true, playlist_id: 5, is_intranet: true,
 	uuid: '11111111-1111-4111-8111-111111111111', player_name: 'Eingang'
 };
 
@@ -204,10 +204,10 @@ Deno.test('a player with a playlist in the intranet has every entry, the link go
 
 	await open(page);
 
-	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview', 'master-data', 'connectivity', 'share', 'delete']);
+	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview', 'master-data', 'remote', 'share', 'delete']);
 	assertEquals(page.document.querySelector('body > .context-menu .goto a').getAttribute('href'), '/playlists/compose/5');
 	assertEquals(page.document.querySelector('body > .context-menu .master-data a').getAttribute('href'), '/player/master-data/7');
-	assertEquals(page.document.querySelector('body > .context-menu .connectivity a').getAttribute('href'), '/player/connectivity/7');
+	assertEquals(page.document.querySelector('body > .context-menu .remote a').getAttribute('href'), '/player/remote/7');
 });
 
 Deno.test('a player without a playlist can only get one', async () =>
@@ -217,7 +217,7 @@ Deno.test('a player without a playlist can only get one', async () =>
 
 	await open(page);
 
-	assertEquals(entries(page), ['assign', 'master-data', 'connectivity', 'share', 'delete']);
+	assertEquals(entries(page), ['assign', 'master-data', 'remote', 'share', 'delete']);
 });
 
 Deno.test('only a player in the intranet gets the playlist pushed', async () =>
@@ -227,7 +227,7 @@ Deno.test('only a player in the intranet gets the playlist pushed', async () =>
 
 	await open(page);
 
-	assertEquals(entries(page), ['assign', 'unassign', 'goto', 'preview', 'master-data', 'connectivity', 'share', 'delete']);
+	assertEquals(entries(page), ['assign', 'unassign', 'goto', 'preview', 'master-data', 'remote', 'share', 'delete']);
 });
 
 Deno.test('the share dialog gets its entry, the player and the right', async () =>
@@ -239,7 +239,17 @@ Deno.test('the share dialog gets its entry, the player and the right', async () 
 
 	const [[item, unitId, allowed]] = page.shared;
 	assertEquals([item.className, unitId, allowed], ['share', 7, false]);
-	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview', 'master-data', 'connectivity']);
+	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview', 'master-data', 'remote']);
+});
+
+Deno.test('the remote maintenance is for the admins of the player', async () =>
+{
+	using page = createPage();
+	page.service.rights = {...ALL_RIGHTS, can_maintain: false};
+
+	await open(page);
+
+	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview', 'master-data', 'share', 'delete']);
 });
 
 Deno.test('without the right to edit there is no menu', async () =>

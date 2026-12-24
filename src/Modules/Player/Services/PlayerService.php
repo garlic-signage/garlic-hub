@@ -109,7 +109,7 @@ class PlayerService
 	public function updatePlayer(int $playerId, array $saveData): int
 	{
 		// the caller may have checked the rights already, a method which writes does not rely on that
-		$player = $this->fetchAclCheckedPlayerData($playerId);
+		$player = $this->fetchPlayerForAdmin($playerId);
 
 		// the token of the old device must not go to the new address
 		if (isset($saveData['api_endpoint']) && $saveData['api_endpoint'] !== ($player['api_endpoint'] ?? ''))
@@ -285,6 +285,38 @@ class PlayerService
 	public function fetchAclCheckedPlayerData(int $playerId): array
 	{
 		return $this->loadCheckedPlayer($playerId, false);
+	}
+
+	/**
+	 * The player for its remote maintenance: that is for the admins only, an editor of a shared player has no access.
+	 *
+	 * @return array<string,mixed>
+	 * @throws AccessDeniedException
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws NotFoundException
+	 * @throws UserException
+	 */
+	public function fetchPlayerForAdmin(int $playerId): array
+	{
+		$player = $this->fetchAclCheckedPlayerData($playerId);
+		if (!$this->isAdminOf($player))
+			throw new AccessDeniedException('player', 'player_not_editable', ['player_id' => $playerId]);
+
+		return $player;
+	}
+
+	/**
+	 * @param array<string,mixed> $player
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws UserException
+	 */
+	public function isAdminOf(array $player): bool
+	{
+		return $this->playerValidator->isAdmin($this->userSession->getUID(), ['UID' => (int) $player['UID'], 'company_id' => (int) ($player['company_id'] ?? 0)]);
 	}
 
 	/**

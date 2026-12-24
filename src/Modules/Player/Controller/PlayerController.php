@@ -81,6 +81,7 @@ class PlayerController
 		{
 			$responseData['can_edit']      = true;
 			$responseData['can_delete']    = $this->playerService->isDeletable($playerId);
+			$responseData['can_maintain']  = $this->playerService->isAdminOf($this->playerData);
 			$responseData['has_playlist']  = (int) $this->playerData['playlist_id'] > 0;
 			$responseData['playlist_id']   = $this->playerData['playlist_id'];
 			$responseData['is_intranet']   = (int) $this->playerData['is_intranet'] === 1;

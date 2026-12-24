@@ -1,0 +1,439 @@
+<?php
+/*
+ garlic-hub: Digital Signage Management Platform
+
+ Copyright (C) 2025 Nikolaos Sagiadinos <garlic@saghiadinos.de>
+ This file is part of the garlic-hub source code
+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU Affero General Public License, version 3,
+ as published by the Free Software Foundation.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU Affero General Public License for more details.
+
+ You should have received a copy of the GNU Affero General Public License
+ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+declare(strict_types=1);
+
+namespace Tests\Integration\Modules\Player\Controller;
+
+use App\Framework\Helper\Serialization;
+use App\Framework\TemplateEngine\AdapterInterface;
+use App\Framework\TemplateEngine\PageResponse;
+use App\Modules\Player\Controller\ShowRemoteController;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use Psr\Http\Message\ResponseInterface;
+use App\Shared\Acl\AclGrantService;
+use App\Shared\Acl\AclSections;
+
+/**
+ * The page /player/remote/{id} with the commands, the configuration and the connectivity of a player. The forms are
+ * shown and stored through the real validation and the database.
+ */
+#[Group('acl')]
+class ShowRemoteControllerTest extends PlayerControllerTestCase
+{
+	private const array CONFIGURATION = [
+		'player_name'  => 'Kasse & Eingang',
+		'content_url'  => 'https://hub.example.com/smil-index?owner_id=3&x=1',
+		'volume'       => '0',
+		'brightness'   => '80',
+		'rotation'     => '90',
+		'standby_mode' => 'deep',
+		'reboot_time'  => '03:30',
+		'reboot_days'  => ['monday', 'sunday'],
+	];
+
+	private ShowRemoteController $controller;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$this->controller = $this->container->get(ShowRemoteController::class);
+	}
+
+	private function show(int|string $playerId): ResponseInterface
+	{
+		return $this->controller->show($this->request('GET', '/player/remote/' . $playerId), $this->newResponse(), ['player_id' => (string) $playerId]);
+	}
+
+	/**
+	 * @param array<string,mixed> $body
+	 */
+	private function store(array $body): ResponseInterface
+	{
+		return $this->controller->storeConnectivity($this->request('POST', '/player/remote/connectivity', $body), $this->newResponse());
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function flash(string $type): array
+	{
+		/** @var array<string,list<string>> $flash */
+		$flash = $_SESSION['slimFlash'] ?? [];
+
+		return $flash[$type] ?? [];
+	}
+
+	private function page(ResponseInterface $response): PageResponse
+	{
+		static::assertInstanceOf(PageResponse::class, $response);
+
+		return $response;
+	}
+
+	/**
+	 * @return array<string,string> the html of the fields of the form by their names
+	 */
+	private function fields(PageResponse $page): array
+	{
+		$fields = [];
+		$data   = $page->getTemplateData();
+		foreach (array_merge(array_column($data['form_element'], 'HTML_ELEMENT'), array_column($data['element_hidden'], 'HIDDEN_HTML_ELEMENT')) as $html)
+		{
+			if (preg_match('/name="([^"]+)"/', $html, $match) === 1)
+				$fields[$match[1]] = $html;
+		}
+
+		return $fields;
+	}
+
+	private function assertRedirect(ResponseInterface $response, string $location): void
+	{
+		static::assertSame(302, $response->getStatusCode());
+		static::assertSame($location, $response->getHeaderLine('Location'));
+	}
+
+	public function testTheFormShowsTheNetworkSettingsOfThePlayer(): void
+	{
+		$this->setPlayer(3, 'is_intranet = 1, api_endpoint = ?', 'http://10.0.0.7:8080/v2');
+		$this->actingAs(1);
+
+		$page = $this->page($this->show(3));
+
+		static::assertSame('player/remote', $page->getTemplate());
+		static::assertSame('/player/remote/connectivity#connectivity', $page->getTemplateData()['FORM_ACTION']);
+		static::assertStringContainsString('Bernds Player', $page->getTemplateData()['LANG_PAGE_HEADER']);
+		$fields = $this->fields($page);
+		static::assertEqualsCanonicalizing(['api_endpoint', 'is_intranet', 'player_id', 'csrf_token'], array_keys($fields));
+		static::assertStringContainsString('value="http://10.0.0.7:8080/v2"', $fields['api_endpoint']);
+		static::assertStringContainsString('checked', $fields['is_intranet']);
+		static::assertStringContainsString('value="3"', $fields['player_id']);
+	}
+
+	public function testThePlayerWhichIsNotInTheNetworkHasTheBoxNotChecked(): void
+	{
+		$this->actingAs(1);
+
+		static::assertStringNotContainsString('checked', $this->fields($this->page($this->show(3)))['is_intranet']);
+	}
+
+	/**
+	 * @return array<string,array{int,int|string}> the user and the id
+	 */
+	public static function pagesWhichAreNotAccessible(): array
+	{
+		return [
+			'a player of another user' => [2, 3],
+			'an unknown player'        => [1, 999],
+			'no id'                    => [1, 0],
+			'text'                     => [1, 'abc'],
+		];
+	}
+
+	#[DataProvider('pagesWhichAreNotAccessible')]
+	public function testAPageWhichIsNotAccessibleLeadsBackToTheListWithAMessage(int $user, int|string $playerId): void
+	{
+		$this->actingAs($user);
+
+		$this->assertRedirect($this->show($playerId), '/player');
+		static::assertCount(1, $this->flash('error'));
+	}
+
+	public function testTheSettingsAreStored(): void
+	{
+		$this->actingAs(1);
+
+		$response = $this->store(['player_id' => '3', 'is_intranet' => '1', 'api_endpoint' => 'http://10.0.0.7:8080/v2']);
+
+		$this->assertRedirect($response, '/player/remote/3#connectivity');
+		static::assertSame('http://10.0.0.7:8080/v2', $this->playerField(3, 'api_endpoint'));
+		static::assertSame(1, (int) $this->playerField(3, 'is_intranet'));
+		static::assertSame([$this->text('connectivity_saved')], $this->flash('success'));
+	}
+
+	/**
+	 * The remote maintenance is for the admins: an editor of a shared player changes neither of the three forms.
+	 */
+	public function testAnEditorOfASharedPlayerHasNoAccess(): void
+	{
+		$this->setPlayer(3, 'model = 6');
+		$grants = $this->container->get(AclGrantService::class);
+		$grants->setRole(1, 2, 'player', AclSections::EDITOR, true);
+		$grants->setUnitRole(1, 2, 'player', 3, AclSections::EDITOR);
+		$this->actingAs(2);
+
+		$before = $this->connection->fetchAssociative('SELECT * FROM player WHERE player_id = 3');
+
+		$this->assertRedirect($this->show(3), '/player');
+		$this->assertRedirect($this->store(['player_id' => '3', 'is_intranet' => '1', 'api_endpoint' => 'http://10.0.0.8:8080/v2']), '/player');
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'commands' => ['reboot']]), '/player');
+		$this->assertRedirect($this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION), '/player');
+
+		static::assertSame($before, $this->connection->fetchAssociative('SELECT * FROM player WHERE player_id = 3'));
+	}
+
+	public function testTheBoxWhichIsNotSentMeansNotInTheNetwork(): void
+	{
+		$this->setPlayer(3, 'is_intranet = 1, api_endpoint = ?', 'http://10.0.0.7:8080/v2');
+		$this->actingAs(1);
+
+		$this->store(['player_id' => '3', 'api_endpoint' => 'http://10.0.0.7:8080/v2']);
+
+		static::assertSame(0, (int) $this->playerField(3, 'is_intranet'));
+	}
+
+	public function testASaveWithoutChangesIsNoError(): void
+	{
+		$this->actingAs(1);
+
+		$this->assertRedirect($this->store(['player_id' => '3']), '/player/remote/3#connectivity');
+		static::assertSame([], $this->flash('error'));
+	}
+
+	/**
+	 * @return array<string,array{array<string,mixed>}>
+	 */
+	public static function wrongSettings(): array
+	{
+		return [
+			'in the network, without an address' => [['is_intranet' => '1', 'api_endpoint' => '']],
+			'a file'                             => [['api_endpoint' => 'file:///etc/passwd']],
+			'an address with a user'             => [['api_endpoint' => 'http://admin:secret@10.0.0.7/']],
+			'an address with a query'            => [['api_endpoint' => 'http://10.0.0.7/?x=1']],
+			'no host'                            => [['is_intranet' => '1', 'api_endpoint' => 'http:///v2']],
+		];
+	}
+
+	/**
+	 * @param array<string,mixed> $settings
+	 */
+	#[DataProvider('wrongSettings')]
+	public function testWrongSettingsShowTheFormAgainAndChangeNothing(array $settings): void
+	{
+		$this->actingAs(1);
+		$before = $this->connection->fetchAssociative('SELECT api_endpoint, is_intranet FROM player WHERE player_id = 3');
+
+		$response = $this->store(['player_id' => '3'] + $settings);
+
+		$page = $this->page($response);
+		static::assertSame('player/remote', $page->getTemplate());
+		static::assertSame($before, $this->connection->fetchAssociative('SELECT api_endpoint, is_intranet FROM player WHERE player_id = 3'));
+		static::assertStringContainsString('value="3"', $this->fields($page)['player_id']);
+		static::assertSame([], $this->flash('success'));
+	}
+
+	public function testTheFormAfterAMistakeShowsWhatWasEnteredEscaped(): void
+	{
+		$this->actingAs(1);
+
+		$page = $this->page($this->store(['player_id' => '3', 'api_endpoint' => 'ftp://"><script>alert(1)</script>']));
+
+		$html = $this->fields($page)['api_endpoint'];
+		static::assertStringNotContainsString('<script>', $html);
+		static::assertStringContainsString('&lt;script&gt;', $html);
+	}
+
+	/**
+	 * Input in a form the page never sends: the form is shown again without an error of the server.
+	 */
+	public function testAnAddressAsAListIsAnEmptyAddress(): void
+	{
+		$this->actingAs(1);
+
+		$page = $this->page($this->store(['player_id' => '3', 'is_intranet' => '1', 'api_endpoint' => ['http://10.0.0.7']]));
+
+		static::assertStringContainsString('value=""', $this->fields($page)['api_endpoint']);
+		static::assertContains($this->text('no_api_endpoint'), $this->container->get(\Slim\Flash\Messages::class)->getMessages()['error'] ?? []);
+	}
+
+	/**
+	 * @return array<string,array{array<string,mixed>}>
+	 */
+	public static function noPlayers(): array
+	{
+		return [
+			'nothing'  => [[]],
+			'a list'   => [['player_id' => ['3']]],
+			'text'     => [['player_id' => 'bernd']],
+			'unknown'  => [['player_id' => '999']],
+		];
+	}
+
+	/**
+	 * A list is not taken for the player 1: nothing is stored for a player who is not meant.
+	 *
+	 * @param array<string,mixed> $body
+	 */
+	#[DataProvider('noPlayers')]
+	public function testAStoreWithoutAUsablePlayerLeadsBackToTheList(array $body): void
+	{
+		$this->actingAs(1);
+
+		$this->assertRedirect($this->store($body + ['api_endpoint' => 'http://10.0.0.7:8080/v2']), '/player');
+		static::assertSame('', $this->playerField(1, 'api_endpoint'));
+		static::assertSame('', $this->playerField(3, 'api_endpoint'));
+	}
+
+	public function testThePlayerOfAnotherUserIsNotChanged(): void
+	{
+		$this->actingAs(2);
+
+		$this->assertRedirect($this->store(['player_id' => '3', 'api_endpoint' => 'http://10.0.0.7:8080/v2']), '/player');
+		static::assertSame('', $this->playerField(3, 'api_endpoint'));
+	}
+
+	public function testARequestWithoutABodyLeadsBackToTheList(): void
+	{
+		$this->actingAs(1);
+		$request = new \Slim\Psr7\Factory\ServerRequestFactory()->createServerRequest('POST', '/player/remote/connectivity');
+
+		$this->assertRedirect($this->controller->storeConnectivity($request, $this->newResponse()), '/player');
+	}
+
+	/**
+	 * @param array<string,mixed> $body
+	 */
+	private function storeCommands(array $body): ResponseInterface
+	{
+		return $this->controller->storeCommands($this->request('POST', '/player/remote/commands', $body), $this->newResponse());
+	}
+
+	/**
+	 * @param array<string,mixed> $body
+	 */
+	private function storeConfiguration(array $body): ResponseInterface
+	{
+		return $this->controller->storeConfiguration($this->request('POST', '/player/remote/configuration', $body), $this->newResponse());
+	}
+
+	private function html(ResponseInterface $response): string
+	{
+		$page = $this->page($response);
+
+		return $this->container->get(AdapterInterface::class)->render($page->getTemplate(), $page->getTemplateData());
+	}
+
+	/**
+	 * @return array<string,mixed>
+	 */
+	private function storedConfiguration(): array
+	{
+		return Serialization::unserializeSecure((string) $this->playerField(3, 'properties'));
+	}
+
+	public function testOnlyAPlayerWhichKnowsTheTaskListHasCommandsAndConfiguration(): void
+	{
+		$this->actingAs(1);
+		static::assertSame(['connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'commands' => ['reboot']]), '/player');
+		$this->assertRedirect($this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION), '/player');
+		static::assertSame('', $this->playerField(3, 'commands'));
+
+		$this->setPlayer(3, 'model = 6');
+		static::assertSame(['commands', 'configuration', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
+	}
+
+	public function testCheckedCommandsArePendingAndUncheckedOnesAreWithdrawn(): void
+	{
+		$this->setPlayer(3, "model = 6, commands = 'update_configuration'");
+		$this->actingAs(1);
+
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'commands' => ['clear_cache', 'reboot', 'update_firmware', 'rm -rf', ['x']]]), '/player/remote/3#commands');
+		static::assertSame('update_configuration,reboot,clear_cache', $this->playerField(3, 'commands'));
+		static::assertMatchesRegularExpression('/value="reboot" checked/', $this->html($this->show(3)));
+
+		$this->storeCommands(['player_id' => '3', 'commands' => 'reboot']);
+		static::assertSame('update_configuration', $this->playerField(3, 'commands'));
+	}
+
+	public function testTheConfigurationIsStoredPendingAndShownAgain(): void
+	{
+		$this->setPlayer(3, "model = 6, commands = 'reboot', properties = ?", serialize(['width' => 1920]));
+		$this->actingAs(1);
+
+		$this->assertRedirect($this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION), '/player/remote/3#configuration');
+		$this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION);
+
+		static::assertSame('reboot,update_configuration', $this->playerField(3, 'commands'));
+		static::assertSame('Kasse & Eingang', $this->playerField(3, 'player_name'));
+		$expected = self::CONFIGURATION;
+		unset($expected['player_name']);
+		static::assertSame(['width' => 1920] + $expected, $this->storedConfiguration());
+
+		$html = $this->html($this->show(3));
+		static::assertStringContainsString($this->text('configuration_pending'), $html);
+		static::assertStringContainsString($this->text('remote_no_playlist'), $html);
+		static::assertStringContainsString('name="volume" value="0"', $html);
+		static::assertStringContainsString('value="90" selected', $html);
+		static::assertStringContainsString('value="deep" selected', $html);
+		static::assertStringContainsString('value="sunday" checked', $html);
+		static::assertStringNotContainsString('value="tuesday" checked', $html);
+		static::assertStringNotContainsString('{{', $html);
+	}
+
+	/**
+	 * @return array<string,array{array<string,mixed>,string}>
+	 */
+	public static function wrongConfigurations(): array
+	{
+		return [
+			'no name'                       => [['player_name' => ' '], 'invalid_player_name'],
+			'a name which ends the agent'   => [['player_name' => 'Kasse (links) unten'], 'invalid_player_name'],
+			'a file as content'             => [['content_url' => 'file:///etc/passwd'], 'invalid_content_url'],
+			'content without a host'        => [['content_url' => 'https:///x'], 'invalid_content_url'],
+			'content with a space'          => [['content_url' => 'https://hub.example.com/a b'], 'invalid_content_url'],
+			'too loud'                      => [['volume' => '101'], 'invalid_percent'],
+			'negative'                      => [['brightness' => '-1'], 'invalid_percent'],
+			'a rotation which is none'      => [['rotation' => '45'], 'invalid_selection'],
+			'an unknown standby'            => [['standby_mode' => 'off'], 'invalid_selection'],
+			'an unknown day'                => [['reboot_days' => ['montag']], 'invalid_selection'],
+			'a day without a time'          => [['reboot_time' => ''], 'invalid_reboot_time'],
+			'a time which is none'          => [['reboot_time' => '24:00'], 'invalid_reboot_time'],
+		];
+	}
+
+	/**
+	 * @param array<string,mixed> $wrong
+	 */
+	#[DataProvider('wrongConfigurations')]
+	public function testAWrongConfigurationIsShownAgainAndNotStored(array $wrong, string $message): void
+	{
+		$this->setPlayer(3, 'model = 6');
+		$this->actingAs(1);
+		$before = $this->connection->fetchAssociative('SELECT * FROM player WHERE player_id = 3');
+
+		$html = $this->html($this->storeConfiguration($wrong + ['player_id' => '3'] + self::CONFIGURATION));
+
+		static::assertSame([$this->text($message)], $this->container->get(\Slim\Flash\Messages::class)->getMessages()['error'] ?? []);
+		static::assertSame($before, $this->connection->fetchAssociative('SELECT * FROM player WHERE player_id = 3'));
+		static::assertStringContainsString('data-content-url=""', $html); // the question compares with the stored one
+	}
+
+	public function testEverythingButTheNameMayBeEmpty(): void
+	{
+		$this->setPlayer(3, 'model = 6');
+		$this->actingAs(1);
+
+		$this->assertRedirect($this->storeConfiguration(['player_id' => '3', 'player_name' => 'Kasse']), '/player/remote/3#configuration');
+
+		static::assertSame('', $this->storedConfiguration()['volume']);
+		static::assertSame([], $this->storedConfiguration()['reboot_days']);
+	}
+}

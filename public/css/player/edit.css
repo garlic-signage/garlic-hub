@@ -1,5 +1,18 @@
 #api_endpoint {width: 40rem;}
 
+/* the remote maintenance: one tab per form (.page-tabs in theme-base.css) */
+.remote-notice {font-weight: bold;}
+.remote-form .form-submits {margin-top: 1rem;}
+.remote-form .remote-check {display: inline-block; margin: 0.25rem 1rem 0.25rem 0;}
+.remote-fields {display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; max-width: 60rem;}
+.remote-fields .wide {grid-column: 1 / -1;}
+.remote-fields fieldset {border: 0; margin: 0; padding: 0;}
+.remote-fields > label :is(input, select) {display: block; width: 100%; box-sizing: border-box;}
+@media (max-width: 40rem)
+{
+	.remote-fields {grid-template-columns: repeat(2, 1fr);}
+}
+
 .copy-master-data {margin: 0 0 1rem 0;}
 .copy-master-data label {display: block; margin: 0 0 0.25rem 0;}
 .copy-master-data input {width: 20rem; max-width: 100%;}

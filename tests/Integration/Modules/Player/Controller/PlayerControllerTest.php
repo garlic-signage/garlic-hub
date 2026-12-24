@@ -57,7 +57,7 @@ class PlayerControllerTest extends PlayerControllerTestCase
 		$this->actingAs(1);
 
 		static::assertSame(
-			['success' => true, 'can_edit' => true, 'can_delete' => true, 'can_share' => true, 'has_playlist' => true, 'playlist_id' => 1, 'is_intranet' => true,
+			['success' => true, 'can_edit' => true, 'can_delete' => true, 'can_share' => true, 'can_maintain' => true, 'has_playlist' => true, 'playlist_id' => 1, 'is_intranet' => true,
 			 'uuid' => (string) $this->playerField(3, 'uuid'), 'player_name' => (string) $this->playerField(3, 'player_name')],
 			$this->rights(3)
 		);
@@ -181,6 +181,7 @@ class PlayerControllerTest extends PlayerControllerTestCase
 		$rights = $this->rights(3);
 		static::assertTrue($rights['can_edit']);
 		static::assertFalse($rights['can_delete']);
+		static::assertFalse($rights['can_maintain']);
 
 		$this->expectException(AccessDeniedException::class);
 		try

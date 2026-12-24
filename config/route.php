@@ -34,7 +34,8 @@ use App\Modules\Mediapool\Controller\UploadController;
 use App\Modules\Player\Controller\PlayerController;
 use App\Modules\Player\Controller\PlayerPlaylistController;
 use App\Modules\Player\Controller\PlayerIndexController;
-use App\Modules\Player\Controller\ShowConnectivityController;
+use App\Modules\Player\Controller\PlayerTasksController;
+use App\Modules\Player\Controller\ShowRemoteController;
 use App\Modules\Player\Controller\ShowMasterDataController;
 use App\Modules\Playlists\Controller\ConditionalPlayController;
 use App\Modules\Playlists\Controller\ExportController;
@@ -89,6 +90,10 @@ $container = $app->getContainer();
 
 $app->get('/smil-index', resolve([PlayerIndexController::class, 'index'], $container));
 $app->options('/smil-index', resolve([PlayerIndexController::class, 'preflight'], $container));
+// the pending commands of a player: its index has the address of the task list
+$app->get('/smil-index/{uuid}/task_scheduler.xml', resolve([PlayerTasksController::class, 'taskSchedule'], $container));
+$app->get('/smil-index/{uuid}/configuration-{checksum:[0-9a-f]+}.xml', resolve([PlayerTasksController::class, 'configuration'], $container));
+$app->options('/smil-index/{uuid}/{file}', resolve([PlayerIndexController::class, 'preflight'], $container));
 
 $app->group('', function (RouteCollectorProxy $group) use ($container)
 {
@@ -155,8 +160,10 @@ $app->group('', function (RouteCollectorProxy $group) use ($container)
 	$group->get('/playlist-item/composer/{item_id}', resolve([ShowTemplateComposer::class, 'show'], $container));
 
 	$group->get('/player', resolve([\App\Modules\Player\Controller\ShowDatatableController::class, 'show'], $container));
-	$group->get('/player/connectivity/{player_id}', resolve([ShowConnectivityController::class, 'show'], $container));
-	$group->post('/player/connectivity', resolve([ShowConnectivityController::class, 'store'], $container));
+	$group->get('/player/remote/{player_id}', resolve([ShowRemoteController::class, 'show'], $container));
+	$group->post('/player/remote/commands', resolve([ShowRemoteController::class, 'storeCommands'], $container));
+	$group->post('/player/remote/configuration', resolve([ShowRemoteController::class, 'storeConfiguration'], $container));
+	$group->post('/player/remote/connectivity', resolve([ShowRemoteController::class, 'storeConnectivity'], $container));
 	$group->get('/player/master-data/{player_id}', resolve([ShowMasterDataController::class, 'show'], $container));
 	$group->post('/player/master-data', resolve([ShowMasterDataController::class, 'store'], $container));
 

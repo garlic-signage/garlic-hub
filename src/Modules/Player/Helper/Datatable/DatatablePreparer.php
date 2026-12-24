@@ -167,7 +167,7 @@ class DatatablePreparer extends AbstractDatatablePreparer
 			'LANG_PUSH_PLAYLIST' => $this->translator->translate('push_playlist', 'player'),
 			'LANG_PREVIEW' => $this->translator->translate('preview', 'player'),
 			'LANG_MASTER_DATA' => $this->translator->translate('master_data', 'player'),
-			'LANG_CONNECTIVITY' => $this->translator->translate('api_connectivity', 'player'),
+			'LANG_REMOTE_MAINTENANCE' => $this->translator->translate('remote_maintenance', 'player'),
 			'LANG_SHARE' => $this->translator->translate('share_unit', 'users'),
 			'LANG_PLAYER_DELETE' => $this->translator->translate('delete', 'main'),
 			'LANG_PLAYER_DELETE_CONFIRM' => $this->translator->translate('delete_confirm', 'player')

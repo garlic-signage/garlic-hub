@@ -55,7 +55,6 @@ class ArrayCastsTest extends TestCase
 		'src/Modules/Mediapool/Services/MediaService.php'                            => 2,
 		'src/Modules/Mediapool/Services/NodesService.php'                            => 2,
 		'src/Modules/Mediapool/Utils/Image.php'                                      => 1,
-		'src/Modules/Player/Helper/NetworkSettings/Orchestrator.php'                 => 2,
 		'src/Modules/Player/Helper/PlayerPlaylist/Orchestrator.php'                  => 1,
 		'src/Modules/Player/IndexCreation/Builder/Preparers/ScreenTimesPreparer.php' => 2,
 		'src/Modules/Player/Services/PlayerRestAPIService.php'                       => 1,

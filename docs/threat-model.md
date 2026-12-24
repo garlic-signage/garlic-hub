@@ -154,6 +154,8 @@ The controls in the application:
 intermediate proxy overrides the user agent string, the UUID may instead be sent
 in `X-Signage-Agent`, which takes precedence when present. Possession of a valid
 UUID is sufficient to retrieve the playlist associated with that player. The
+pending maintenance tasks and the configuration of a player are fetched below
+`/smil-index/<UUID>/`, where the UUID is part of the address, under the same rule. The
 endpoint is not behind session authentication.
 
 **Rationale.** This is the established mechanism across the digital signage

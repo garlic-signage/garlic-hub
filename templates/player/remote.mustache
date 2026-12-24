@@ -1,0 +1,73 @@
+<h1>{{LANG_PAGE_HEADER}}</h1>
+<section id="remoteMaintenance" class="main-element-group page-tabs">
+	{{#no_playlist}}
+	<p class="remote-notice">{{LANG_NO_PLAYLIST}}</p>
+	{{/no_playlist}}
+
+	{{> page_tabs_header}}
+
+	{{#commands}}
+	<section class="tab-content" data-module="commands">
+		<form action="/player/remote/commands#commands" method="post" class="remote-form">
+			<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
+			<input type="hidden" name="player_id" value="{{PLAYER_ID}}">
+			<p>{{LANG_EXPLANATION}}</p>
+			{{#command}}
+			<label class="remote-check"><input type="checkbox" name="commands[]" value="{{COMMAND}}" {{CHECKED}}> {{LANG_COMMAND}}</label>
+			{{/command}}
+			<div class="form-submits">
+				<button type="submit">{{LANG_SAVE}}</button>
+			</div>
+		</form>
+	</section>
+	{{/commands}}
+
+	{{#configuration}}
+	<section class="tab-content" data-module="configuration">
+		<form action="/player/remote/configuration#configuration" method="post" id="remoteConfiguration" class="remote-form" data-content-url="{{STORED_CONTENT_URL}}" data-confirm="{{LANG_CONFIRM_CONTENT_URL}}">
+			<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
+			<input type="hidden" name="player_id" value="{{PLAYER_ID}}">
+			{{#pending}}
+			<p class="remote-notice">{{LANG_PENDING}}</p>
+			{{/pending}}
+			<p>{{LANG_EXPLANATION}}</p>
+			<div class="remote-fields">
+				<label class="wide">{{LANG_PLAYER_NAME}} <input type="text" name="player_name" value="{{PLAYER_NAME}}" maxlength="100" required></label>
+				<label class="wide">{{LANG_CONTENT_URL}} <input type="url" name="content_url" value="{{CONTENT_URL}}" maxlength="2000" pattern="https?://.*"></label>
+				<label>{{LANG_VOLUME}} <input type="number" name="volume" value="{{VOLUME}}" min="0" max="100"></label>
+				<label>{{LANG_BRIGHTNESS}} <input type="number" name="brightness" value="{{BRIGHTNESS}}" min="0" max="100"></label>
+				<label>{{LANG_ROTATION}}
+					<select name="rotation">
+						<option value="">-</option>
+						{{#rotation}}
+						<option value="{{OPTION}}" {{SELECTED}}>{{LANG_OPTION}}</option>
+						{{/rotation}}
+					</select>
+				</label>
+				<label>{{LANG_STANDBY_MODE}}
+					<select name="standby_mode">
+						<option value="">-</option>
+						{{#standby_mode}}
+						<option value="{{OPTION}}" {{SELECTED}}>{{LANG_OPTION}}</option>
+						{{/standby_mode}}
+					</select>
+				</label>
+				<label>{{LANG_REBOOT_TIME}} <input type="time" name="reboot_time" value="{{REBOOT_TIME}}"></label>
+				<fieldset class="wide">
+					<legend>{{LANG_REBOOT_DAYS}}</legend>
+					{{#reboot_day}}
+					<label class="remote-check"><input type="checkbox" name="reboot_days[]" value="{{DAY}}" {{CHECKED}}> {{LANG_DAY}}</label>
+					{{/reboot_day}}
+				</fieldset>
+			</div>
+			<div class="form-submits">
+				<button type="submit">{{LANG_SAVE}}</button>
+			</div>
+		</form>
+	</section>
+	{{/configuration}}
+
+	<section class="tab-content" data-module="connectivity">
+		{{> edit_form}}
+	</section>
+</section>
