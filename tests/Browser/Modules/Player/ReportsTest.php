@@ -1,0 +1,72 @@
+<?php
+/*
+ garlic-hub: Digital Signage Management Platform
+
+ Copyright (C) 2026 Nikolaos Sagiadinos <garlic@saghiadinos.de>
+ This file is part of the garlic-hub source code
+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU Affero General Public License, version 3,
+ as published by the Free Software Foundation.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU Affero General Public License for more details.
+
+ You should have received a copy of the GNU Affero General Public License
+ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+declare(strict_types=1);
+
+namespace Tests\Browser\Modules\Player;
+
+use PHPUnit\Framework\Attributes\Group;
+use Tests\Browser\Support\BrowserTestCase;
+
+/**
+ * The charts of the reports are drawn. The files are the ones ReportStore writes.
+ */
+#[Group('browser')]
+class ReportsTest extends BrowserTestCase
+{
+	private const string DUCKDB = '/usr/local/bin/duckdb';
+	private const string UUID   = '3f0cd56c-d511-486a-a8e1-9d2cefd78b3f';
+	private const string AGENT  = 'ADAPI/1.0 (UUID:' . self::UUID . '; NAME:Eingang) SK8855-ADAPI/2.0.5 (MODEL:XMP-2200)';
+
+	private function write(string $type, string $select): void
+	{
+		$directory = $this->deployment()->directory() . '/var/reports/' . $type . '/' . gmdate('Y-m-d');
+		if (!is_dir($directory))
+			mkdir($directory, 0777, true);
+		if (!is_dir($this->deployment()->directory() . '/var/reports/tmp'))
+			mkdir($this->deployment()->directory() . '/var/reports/tmp', 0777, true);
+
+		exec(self::DUCKDB . ' -init /dev/null -c ' . escapeshellarg('COPY (' . $select . ") TO '" . $directory . "/a.parquet' (FORMAT parquet)"), result_code: $code);
+		static::assertSame(0, $code);
+	}
+
+	public function testTheChartsAreDrawn(): void
+	{
+		if (!is_executable(self::DUCKDB))
+			static::markTestSkipped('DuckDB is needed.');
+
+		$this->loadFixture('acl/users.sql');
+		$this->deployment()->changeSettings('player', ['Reports' => ['enabled' => '1', 'server' => 'internal']]);
+		$this->browser()->request('GET', '/smil-index?owner_id=2', ['headers' => ['User-Agent' => self::AGENT]]);
+		$now = "(now() AT TIME ZONE 'UTC')::TIMESTAMP";
+		$this->write('playlog', "SELECT '" . self::UUID . "' AS player_id, 'item' || (1 + floor(sqrt(i % 121)))::INT AS content_id, " . $now . " - to_hours(i) AS start_time, " . $now . " - to_hours(i) + INTERVAL 15 SECOND AS end_time FROM range(600) t(i)");
+		$this->write('system', "SELECT '" . self::UUID . "' AS player_id, " . $now . " - to_hours(i) AS reported_at, " . $now . " - INTERVAL 30 DAY AS system_start, 'Europe/Berlin' AS time_zone, 16000000000::UBIGINT AS disk_total, (9000000000 + i * 5000000)::UBIGINT AS disk_free, (30 + 15 * sin(i / 9))::INT AS cpu_usage, (52 + 6 * sin(i / 12))::INT AS cpu_temperature, 2000000000::UBIGINT AS memory_total, (900000000 + 100000000 * cos(i / 20))::UBIGINT AS memory_used, 'on' AS hdmi_output FROM range(600) t(i)");
+		$page = '/player/reports/' . $this->connection->fetchOne('SELECT player_id FROM player');
+
+		$this->login('admin');
+		foreach (['played' => 2, 'system' => 2] as $tab => $charts)
+		{
+			$this->visit($page . '?tab=' . $tab);
+			$this->waitForVisible('canvas[data-chart]');
+			$drawn = $this->client()->executeScript('return [...document.querySelectorAll("canvas[data-chart]")].filter((canvas) => Chart.getChart(canvas) !== undefined).length');
+			static::assertSame($charts, $drawn);
+		}
+		$this->assertNoErrors();
+	}
+}

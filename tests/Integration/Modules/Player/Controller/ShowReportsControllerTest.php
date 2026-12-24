@@ -1,0 +1,265 @@
+<?php
+/*
+ garlic-hub: Digital Signage Management Platform
+
+ Copyright (C) 2026 Nikolaos Sagiadinos <garlic@saghiadinos.de>
+ This file is part of the garlic-hub source code
+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU Affero General Public License, version 3,
+ as published by the Free Software Foundation.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU Affero General Public License for more details.
+
+ You should have received a copy of the GNU Affero General Public License
+ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+declare(strict_types=1);
+
+namespace Tests\Integration\Modules\Player\Controller;
+
+use App\Framework\TemplateEngine\AdapterInterface;
+use App\Framework\TemplateEngine\PageResponse;
+use App\Modules\Player\Controller\ShowRemoteController;
+use App\Modules\Player\Controller\ShowReportsController;
+use App\Modules\Player\Reports\ReportIngestService;
+use App\Shared\Settings\SettingsService;
+use DateTimeImmutable;
+use League\Flysystem\Filesystem;
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use Psr\Http\Message\ResponseInterface;
+
+/**
+ * The page /player/reports/{id}: from the files of the player over the real DuckDB to the html.
+ */
+#[Group('acl')]
+class ShowReportsControllerTest extends PlayerControllerTestCase
+{
+	private const string UUID = '11111111-1111-4111-8111-111111111111';
+
+	private string $timeZone;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$this->timeZone = date_default_timezone_get();
+		date_default_timezone_set('Europe/Berlin');
+		$this->removeReports();
+		mkdir(self::runtimeDir() . '/devicelogs', 0775, true);
+		$this->setPlayer(1, 'uuid = ?, model = 6, firmware = ?', self::UUID, 'garlic-android/v2.0.0-devLphilips-FB01.09');
+		$this->useReports();
+		$this->actingAs(1);
+	}
+
+	protected function tearDown(): void
+	{
+		$this->removeReports();
+		date_default_timezone_set($this->timeZone);
+		parent::tearDown();
+	}
+
+	private function removeReports(): void
+	{
+		$filesystem = new Filesystem(new LocalFilesystemAdapter(self::runtimeDir()));
+		$filesystem->deleteDirectory('devicelogs');
+		$filesystem->deleteDirectory('reports');
+	}
+
+	/**
+	 * @param array<string,string> $changes
+	 */
+	private function useReports(array $changes = []): void
+	{
+		$this->container->get(SettingsService::class)->save(1, 'player', $changes + ['Reports.enabled' => '1', 'Reports.server' => 'internal']);
+	}
+
+	private function takeIn(string $fileName, string $content): void
+	{
+		if (!is_executable('/usr/local/bin/duckdb'))
+			static::markTestSkipped('DuckDB is needed.');
+
+		file_put_contents(self::runtimeDir() . '/devicelogs/' . $fileName . '.xml', '<report><date>2026-12-24T10:00:00Z</date><player id="' . self::UUID . '">' . $content . '</player></report>');
+		$this->container->get(ReportIngestService::class)->ingest(new DateTimeImmutable('2026-12-24 12:00:00 UTC'));
+	}
+
+	/**
+	 * @param array<string,string> $query
+	 */
+	private function show(array $query = [], int $playerId = 1): ResponseInterface
+	{
+		$request = $this->request('GET', '/player/reports/' . $playerId)->withQueryParams($query + ['from' => '2026-12-23', 'until' => '2026-12-24']);
+
+		return $this->container->get(ShowReportsController::class)->show($request, $this->newResponse(), ['player_id' => (string) $playerId]);
+	}
+
+	/**
+	 * @return array<string,mixed>
+	 */
+	private function data(ResponseInterface $response): array
+	{
+		static::assertInstanceOf(PageResponse::class, $response);
+
+		return $response->getTemplateData();
+	}
+
+	private function html(ResponseInterface $response): string
+	{
+		return $this->container->get(AdapterInterface::class)->render('player/reports', $this->data($response));
+	}
+
+	private function played(string $contentId, string $start, string $end): string
+	{
+		return '<contentPlayed><contentId>' . $contentId . '</contentId><startTime>' . $start . '</startTime><endTime>' . $end . '</endTime></contentPlayed>';
+	}
+
+	public function testThePlaysAreCountedPerContentAndDay(): void
+	{
+		$checksum = str_repeat('a', 64);
+		$this->connection->insert('mediapool_files', [
+			'media_id' => 'm', 'node_id' => 1, 'deleted' => 0, 'UID' => 2, 'upload_time' => '2026-12-01 10:00:00', 'checksum' => $checksum,
+			'mimetype' => 'image/jpeg', 'metadata' => '{}', 'filename' => 'Weihnachten & Co.jpg', 'extension' => 'jpg', 'thumb_extension' => 'jpg'
+		]);
+		$this->takeIn('playlog-a', '<contentPlayLog>'
+			. $this->played($checksum, '2026-12-23T10:00:00Z', '2026-12-23T11:00:05Z')
+			// already the next day in the time zone of the hub
+			. $this->played($checksum, '2026-12-23T23:30:00Z', '2026-12-23T23:30:10Z')
+			. $this->played($checksum, '2026-12-24T09:00:00Z', '2026-12-24T09:00:10Z')
+			. $this->played('item999', '2026-12-24T09:00:10Z', '2026-12-24T09:00:20Z')
+			. $this->played('before', '2026-12-22T22:59:59Z', '2026-12-22T23:00:20Z')
+			. '</contentPlayLog>');
+
+		$response = $this->show();
+		$played   = $this->data($response)['played'][0];
+
+		static::assertSame(['Weihnachten & Co.jpg', 'item999'], array_column($played['row'], 'NAME'));
+		static::assertSame([3, 1], array_column($played['row'], 'PLAYS'));
+		static::assertSame(['1:00:25', '0:00:10'], array_column($played['row'], 'DURATION'));
+		static::assertSame(['75.0', '25.0'], array_column($played['row'], 'PERCENT'));
+		static::assertSame([1, 0], array_map(count(...), array_column($played['row'], 'thumbnail')));
+		static::assertSame([3, 1], json_decode($played['PIE'], true)['values']);
+		static::assertSame(['2026-12-23', '2026-12-24'], json_decode($played['BARS'], true)['labels']);
+		static::assertSame([1, 3], json_decode($played['BARS'], true)['series'][0]['values']);
+		static::assertStringContainsString('Weihnachten &amp; Co.jpg', $this->html($response));
+	}
+
+	public function testMoreContentsThanColoursAreTheRest(): void
+	{
+		$log = '';
+		for ($content = 1; $content <= 10; $content++)
+			$log .= str_repeat($this->played('item' . $content, '2026-12-24T09:00:00Z', '2026-12-24T09:00:10Z'), 11 - $content);
+		$this->takeIn('playlog-a', '<contentPlayLog>' . $log . '</contentPlayLog>');
+
+		$played = $this->data($this->show())['played'][0];
+		$pie    = json_decode($played['PIE'], true);
+
+		static::assertCount(10, $played['row']);
+		static::assertSame([10, 9, 8, 7, 6, 5, 4, 3, 3], $pie['values']);
+		static::assertSame($this->text('reports_others'), $pie['labels'][8]);
+		static::assertTrue($pie['has_others']);
+	}
+
+	public function testTheEventsAreFilteredByTheirSeverity(): void
+	{
+		$event = static fn(string $type, string $name): string => '<event><eventType>' . $type . '</eventType><eventTime>2026-12-24T09:00:00Z</eventTime><eventSource>core</eventSource><eventName>' . $name . '</eventName><metadata><meta name="file" content="a.jpg"/></metadata></event>';
+		$this->takeIn('event-a', '<playerEventLog>' . $event('INFORMATIONAL', 'start') . $event('ERROR', 'load') . $event('FATAL', 'crash') . '</playerEventLog>');
+
+		static::assertCount(3, $this->data($this->show(['tab' => 'events']))['events'][0]['row']);
+
+		$response = $this->show(['tab' => 'events', 'min_type' => 'error']);
+		$rows     = $this->data($response)['events'][0]['row'];
+		static::assertSame(['load', 'crash'], array_column($rows, 'NAME'));
+		static::assertSame(['2026-12-24 10:00', 'file: a.jpg'], [$rows[0]['TIME'], $rows[0]['DETAILS']]);
+		static::assertStringContainsString('<option value="error" selected>', $this->html($response));
+	}
+
+	public function testTheSystemHasOnlyTheChartsThePlayerHasValuesFor(): void
+	{
+		$this->takeIn('system-' . self::UUID, '<systemInfo><systemStartTime>2026-12-24T08:00:00Z</systemStartTime><systemTimeZone>UTC</systemTimeZone><cpuUsage>31%</cpuUsage></systemInfo>');
+
+		$system = $this->data($this->show(['tab' => 'system']))['system'][0];
+		static::assertSame(['2026-12-24 11:00', '2026-12-24 09:00', 'UTC'], array_slice(array_column($system['value'], 'VALUE'), 0, 3));
+		static::assertSame(['CPU (%)'], array_column($system['chart'], 'TITLE'));
+		static::assertSame([31], json_decode($system['chart'][0]['CHART'], true)['series'][0]['values']);
+	}
+
+	public function testTheInventoryStartsWithWhatIsStillLoaded(): void
+	{
+		$file = static fn(string $name, string $state, int $transferred): string => '<object id="' . $name . '"><resourceURI>http://hub/' . $name . '.jpg</resourceURI><state>' . $state . '</state><contentLength>1048576</contentLength><transferLength>' . $transferred . '</transferLength></object>';
+		$this->takeIn('inventory-' . self::UUID, '<contentDirectory><objectInfo>' . $file('a', 'COMPLETE', 1048576) . $file('b', 'TRANSFER', 262144) . '</objectInfo></contentDirectory>');
+
+		$data = $this->data($this->show(['tab' => 'inventory']));
+		static::assertSame([], $data['filter']);
+		static::assertSame(['b.jpg', 'a.jpg'], array_column($data['inventory'][0]['row'], 'NAME'));
+		static::assertSame([$this->text('inventory_transfer') . ' 25 %', $this->text('inventory_complete')], array_column($data['inventory'][0]['row'], 'STATE'));
+		static::assertSame('1.0 MB', $data['inventory'][0]['row'][0]['SIZE']);
+	}
+
+	public function testTheRemoteMaintenanceShowsWhatBecameOfTheCommands(): void
+	{
+		$task = static fn(string $id, string $time, string $state): string => '<task id="' . $id . '"><lastUpdateTime>' . $time . '</lastUpdateTime><state>' . $state . '</state></task>';
+		$this->takeIn('task_execution-' . self::UUID, '<taskState>' . $task('reboot123abc', '2026-12-24T09:00:00Z', 'COMPLETED') . $task('clearcache123abc', '2026-12-24T09:05:00Z', 'ABORTED') . $task('4711', '2026-12-24T09:00:00Z', 'COMPLETED') . '</taskState>');
+
+		$response = $this->container->get(ShowRemoteController::class)->show($this->request('GET', '/player/remote/1'), $this->newResponse(), ['player_id' => '1']);
+
+		static::assertInstanceOf(PageResponse::class, $response);
+		static::assertSame([
+			['TIME' => '2026-12-24 10:05', 'LANG_COMMAND' => $this->text('command_clear_cache'), 'LANG_STATE' => $this->text('execution_aborted')],
+			['TIME' => '2026-12-24 10:00', 'LANG_COMMAND' => $this->text('command_reboot'), 'LANG_STATE' => $this->text('execution_completed')],
+		], $response->getTemplateData()['commands'][0]['executions'][0]['execution']);
+	}
+
+	/**
+	 * @return array<string,array{string}>
+	 */
+	public static function tabs(): array
+	{
+		return ['played' => ['played'], 'events' => ['events'], 'system' => ['system'], 'inventory' => ['inventory']];
+	}
+
+	#[DataProvider('tabs')]
+	public function testAPlayerWithoutReportsHasEmptyTabs(string $tab): void
+	{
+		$data = $this->data($this->show(['tab' => $tab]));
+
+		static::assertSame($this->text('reports_empty'), $data['empty'][0]['LANG_EMPTY']);
+		static::assertSame(['played', 'events', 'system', 'inventory'][array_search('active', array_column($data['tabs'], 'ACTIVE'), true)], $tab);
+	}
+
+	public function testAnExternalServerWithoutItsApiLeavesTheInventory(): void
+	{
+		$this->useReports(['Reports.server' => 'external', 'Reports.report_server_url' => 'https://reports.example.com', 'Reports.report_api_url' => '']);
+
+		static::assertSame([$this->text('reports_inventory')], array_column($this->data($this->show())['tabs'], 'LANG_MODULE'));
+	}
+
+	public function testAnExternalServerWhichIsNotReachableIsAMessage(): void
+	{
+		$this->useReports(['Reports.server' => 'external', 'Reports.report_server_url' => 'https://reports.example.com', 'Reports.report_api_url' => 'http://127.0.0.1:1', 'Reports.report_api_key' => 'key']);
+
+		$data = $this->data($this->show());
+		static::assertCount(4, $data['tabs']);
+		static::assertArrayNotHasKey('played', $data);
+	}
+
+	public function testOnlyWhoMayEditThePlayerSeesItsReports(): void
+	{
+		static::assertSame('/player', $this->show(playerId: 99)->getHeaderLine('Location'));
+		$this->actingAs(2);
+		static::assertSame('/player', $this->show(playerId: 3)->getHeaderLine('Location'));
+
+		$this->actingAs(1);
+		static::assertInstanceOf(PageResponse::class, $this->show());
+	}
+
+	public function testThereIsNoPageWhileTheReportsAreOff(): void
+	{
+		$this->container->get(SettingsService::class)->save(1, 'player', []);
+
+		static::assertSame('/player', $this->show()->getHeaderLine('Location'));
+	}
+}

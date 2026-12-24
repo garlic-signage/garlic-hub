@@ -27,6 +27,14 @@
 				<button type="submit">{{LANG_SAVE}}</button>
 			</div>
 		</form>
+		{{#executions}}
+		<h2>{{LANG_EXECUTIONS}}</h2>
+		<table class="remote-executions">
+			{{#execution}}
+			<tr><td>{{TIME}}</td><td>{{LANG_COMMAND}}</td><td>{{LANG_STATE}}</td></tr>
+			{{/execution}}
+		</table>
+		{{/executions}}
 		{{> media_selector}}
 		<dialog id="mediaSelectorDialog">
 			<header>

@@ -1,0 +1,71 @@
+<?php
+/*
+ garlic-hub: Digital Signage Management Platform
+
+ Copyright (C) 2026 Nikolaos Sagiadinos <garlic@saghiadinos.de>
+ This file is part of the garlic-hub source code
+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU Affero General Public License, version 3,
+ as published by the Free Software Foundation.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU Affero General Public License for more details.
+
+ You should have received a copy of the GNU Affero General Public License
+ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+declare(strict_types=1);
+
+namespace App\Modules\Player\Reports\Sources;
+
+use App\Framework\Exceptions\CoreException;
+use App\Modules\Player\Reports\ReportPeriod;
+
+/**
+ * Where the pages with the reports get their data: garlic-hub itself or garlic-analytics. The queries and the names of
+ * the fields are the ones of the API of garlic-analytics, all times are UTC (2026-12-24T10:00:00Z).
+ */
+interface ReportSource
+{
+	/** the severities of the events, the lowest first */
+	public const array EVENT_TYPES = ['debug', 'informational', 'notice', 'warning', 'error', 'critical', 'fatal'];
+
+	/** the most contents of findPlays() */
+	public const int MAX_CONTENTS = 1000;
+
+	/**
+	 * How often and how long the player played a content, the most played first.
+	 *
+	 * @return list<array{content_id: string, plays: int, duration_s: int}>
+	 * @throws CoreException
+	 */
+	public function findPlays(string $uuid, ReportPeriod $period): array;
+
+	/**
+	 * The plays per hour, day or month. The ones without a play are missing.
+	 *
+	 * @return array<string,int> period => plays
+	 * @throws CoreException
+	 */
+	public function findPlaysPerPeriod(string $uuid, ReportPeriod $period): array;
+
+	/**
+	 * The newest first.
+	 *
+	 * @param string $minType one of EVENT_TYPES, empty for all
+	 * @return array{total: int, items: list<array{event_time: string, event_type: string, event_source: string, event_name: string, metadata: array<string,string>}>}
+	 * @throws CoreException
+	 */
+	public function findEvents(string $uuid, ReportPeriod $period, string $minType, int $limit, int $offset): array;
+
+	/**
+	 * The oldest first. What the player does not tell is null.
+	 *
+	 * @return list<array{reported_at: string, system_start: string, time_zone: string, hdmi_output: string, disk_total: ?int, disk_free: ?int, cpu_usage: ?int, cpu_temperature: ?int, memory_total: ?int, memory_used: ?int}>
+	 * @throws CoreException
+	 */
+	public function findSystemReports(string $uuid, ReportPeriod $period): array;
+}

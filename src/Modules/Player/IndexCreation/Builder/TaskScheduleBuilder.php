@@ -21,6 +21,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Player\IndexCreation\Builder;
 
+use App\Modules\Player\Enums\PlayerCommands;
+
 /**
  * Class TaskScheduleBuilder
  *
@@ -49,7 +51,7 @@ class TaskScheduleBuilder
 
 	public function replaceRebootBlock(): static
 	{
-		$this->template['shutdown'][] = ['SHUTDOWN_TASK_ID' => $this->generateTaskId()];
+		$this->template['shutdown'][] = ['SHUTDOWN_TASK_ID' => $this->generateTaskId(PlayerCommands::REBOOT)];
 
 		return $this;
 	}
@@ -57,7 +59,7 @@ class TaskScheduleBuilder
 	public function replaceClearWebcacheBlock(): static
 	{
 		$this->template['apply_command'][] = [
-			'COMMAND_TASK_ID' => $this->generateTaskId(),
+			'COMMAND_TASK_ID' => $this->generateTaskId(PlayerCommands::CLEAR_WEBCACHE),
 			'COMMAND' => 'clear_webcache'
 		];
 		return $this;
@@ -66,7 +68,7 @@ class TaskScheduleBuilder
 	public function replaceClearCacheBlock(): static
 	{
 		$this->template['apply_command'][] = [
-			'COMMAND_TASK_ID' => $this->generateTaskId(),
+			'COMMAND_TASK_ID' => $this->generateTaskId(PlayerCommands::CLEAR_CACHE),
 			'COMMAND' => 'clear_playercache'
 		];
 
@@ -84,7 +86,7 @@ class TaskScheduleBuilder
 	public function replaceUpdatesUrlsListBlock(array $response): static
 	{
 		$this->template['urls_list'][] = [
-			'URLS_LIST_TASK_ID' => $this->generateTaskId(),
+			'URLS_LIST_TASK_ID' => $this->generateTaskId(PlayerCommands::UPDATE_URLS_LIST),
 			'URLS_LIST_FILE_URI' => $response['file_url'],
 			'URLS_LIST_FILE_LENGTH' => $response['file_size'],
 			'URLS_LIST_FILE_CHECKSUM' => $response['md5_file']
@@ -104,7 +106,7 @@ class TaskScheduleBuilder
 	public function replaceConfigurationBlock(array $response): static
 	{
 		$this->template['configuration'][] = [
-			'CONFIGURATION_TASK_ID' => $this->generateTaskId(),
+			'CONFIGURATION_TASK_ID' => $this->generateTaskId(PlayerCommands::UPDATE_CONFIGURATION),
 			'CONFIGURATION_FILE_URI' => $response['file_url'],
 			'CONFIGURATION_FILE_LENGTH' => $response['file_size'],
 			'CONFIGURATION_FILE_CHECKSUM' => $response['md5_file']
@@ -119,7 +121,7 @@ class TaskScheduleBuilder
 	public function replaceFirmwareBlock(array $response): static
 	{
 		$this->template['firmware'][] = [
-			'FIRMWARE_TASK_ID' => $this->generateTaskId(),
+			'FIRMWARE_TASK_ID' => $this->generateTaskId(PlayerCommands::UPDATE_FIRMWARE),
 			'FIRMWARE_FILE_URI' => $response['file_url'],
 			'FIRMWARE_TARGET_VERSION' => '1.0.0',
 			'FIRMWARE_FILE_LENGTH' => $response['file_size'],
@@ -129,11 +131,14 @@ class TaskScheduleBuilder
 		return $this;
 	}
 
-	protected function generateTaskId(): string
+	/**
+	 * It starts with the command: the player reports only the id of a task, see PlayerCommands::ofTask().
+	 */
+	protected function generateTaskId(PlayerCommands $command): string
 	{
 		$this->isReplacedSomething = true;
 		$rand = (string) rand(1000000000, 9999999999);
-		return uniqid($rand);
+		return $command->taskPrefix() . uniqid($rand);
 	}
 
 }

@@ -28,9 +28,11 @@ use App\Framework\Config\IniConfigLoader;
 use App\Framework\Exceptions\AccessDeniedException;
 use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\TranslatableModuleException;
+use App\Framework\Security\Crypt;
 use App\Shared\Acl\AclHelper;
 use App\Shared\Audit\AuditAction;
 use App\Shared\Audit\AuditLog;
+use Defuse\Crypto\Crypto;
 use Doctrine\DBAL\Exception;
 
 /**
@@ -49,7 +51,8 @@ class SettingsService
 		private readonly ConfigLoaderInterface $defaults,
 		private readonly ConfigOverrides $overrides,
 		private readonly array $schemas,
-		private readonly AuditLog $auditLog
+		private readonly AuditLog $auditLog,
+		private readonly Crypt $crypt
 	) {}
 
 	/**
@@ -81,6 +84,11 @@ class SettingsService
 		{
 			$default  = $this->valueOf($defaults, $field);
 			$override = $this->valueOf($overrides, $field);
+			if ($field->type === SettingType::SECRET)
+			{
+				$settings[] = ['field' => $field, 'value' => '', 'default' => '', 'changed' => $override !== null];
+				continue;
+			}
 			$settings[] = ['field' => $field, 'value' => $this->toUnit($field, $override ?? $default ?? ''), 'default' => $this->toUnit($field, $default ?? ''), 'changed' => $override !== null];
 		}
 
@@ -109,6 +117,8 @@ class SettingsService
 			$name = $field->section . '.' . $field->key;
 			// the form does not send a setting which is greyed out: it keeps its value
 			if (!$this->isChangeable($field, $values))
+				continue;
+			if ($field->type === SettingType::SECRET && ($values[$name] ?? '') === '')
 				continue;
 
 			unset($sections[$field->section][$field->key]);
@@ -179,7 +189,7 @@ class SettingsService
 			$default  = $this->valueOf($defaults, $field) ?? '';
 			$newValue = $this->valueOf($after, $field) ?? $default;
 			if (($this->valueOf($before, $field) ?? $default) !== $newValue)
-				$changed[$field->section . '.' . $field->key] = $newValue;
+				$changed[$field->section . '.' . $field->key] = $field->type === SettingType::SECRET ? '***' : $newValue;
 		}
 
 		if ($changed !== [])
@@ -198,6 +208,7 @@ class SettingsService
 			SettingType::SWITCH => $this->isOn($value) ? '1' : '0',
 			SettingType::NUMBER => $this->validateNumber($field, $value) ?? throw $invalid,
 			SettingType::TEXT   => is_string($value) && ConfigOverrides::isStorable($value) ? trim($value) : throw $invalid,
+			SettingType::SECRET => is_string($value) ? Crypto::encrypt(trim($value), $this->crypt->getEncryptionKey()) : throw $invalid,
 			SettingType::URL    => $this->validateUrl($field, $value) ?? throw $invalid,
 			SettingType::SELECT => is_string($value) && in_array($value, $field->options, true) ? $value : throw $invalid,
 		};

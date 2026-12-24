@@ -22,6 +22,9 @@
 				{{#is_url}}
 				<input type="url" id="{{ID}}" name="settings[{{NAME}}]" value="{{VALUE}}" pattern="https?://.*" {{REQUIRED}} data-depends-on="{{DEPENDS_ON}}" data-depends-option="{{DEPENDS_OPTION}}" {{DISABLED}}>
 				{{/is_url}}
+				{{#is_secret}}
+				<input type="password" id="{{ID}}" name="settings[{{NAME}}]" placeholder="{{PLACEHOLDER}}" autocomplete="new-password" data-depends-on="{{DEPENDS_ON}}" data-depends-option="{{DEPENDS_OPTION}}" {{DISABLED}}>
+				{{/is_secret}}
 				{{#is_select}}
 				<select id="{{ID}}" name="settings[{{NAME}}]" data-depends-on="{{DEPENDS_ON}}" data-depends-option="{{DEPENDS_OPTION}}" {{DISABLED}}>
 					{{#options}}

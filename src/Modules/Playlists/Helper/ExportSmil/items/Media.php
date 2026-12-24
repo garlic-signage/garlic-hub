@@ -23,7 +23,7 @@ namespace App\Modules\Playlists\Helper\ExportSmil\items;
 
 use App\Framework\Helper\Xml;
 use App\Modules\Playlists\Helper\ItemDatasource;
-use App\Modules\Playlists\Helper\ItemFlags;
+use App\Modules\Playlists\Helper\ItemType;
 
 /**
  * Abstract class representing a generic media object.
@@ -64,15 +64,24 @@ abstract class Media extends Base implements ItemInterface
 		if ($this->item['datasource'] === ItemDatasource::FILE->value)
 			$param = self::TABSTOPS_PARAMETER.'<param name="cacheControl" value="onlyIfCached" />'."\n";
 
-		return $this->checkLoggable().$param;
+		return $this->logContentParameter().$param;
 	}
 
-	protected function checkLoggable(): string
+	protected function logContentParameter(): string
 	{
-		if (($this->item['flags'] & ItemFlags::loggable->value) > 0)
-			return self::TABSTOPS_PARAMETER.'<param name="logContentId" value="'. Xml::escape($this->item['item_id']).'" />'."\n";
+		return self::TABSTOPS_PARAMETER.'<param name="logContentId" value="'.Xml::escape($this->getLogContentId()).'" />'."\n";
+	}
 
-		return '';
+	/**
+	 * The name of the content in the play log of the player. A file of the mediapool counts in every playlist as the
+	 * same one, so it has its checksum. Anything else has only its item.
+	 */
+	private function getLogContentId(): string
+	{
+		if (($this->item['item_type'] ?? '') === ItemType::MEDIAPOOL->value)
+			return (string) $this->item['file_resource'];
+
+		return 'item'.$this->item['item_id'];
 	}
 
 }

@@ -1,0 +1,137 @@
+<?php
+/*
+ garlic-hub: Digital Signage Management Platform
+
+ Copyright (C) 2026 Nikolaos Sagiadinos <garlic@saghiadinos.de>
+ This file is part of the garlic-hub source code
+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU Affero General Public License, version 3,
+ as published by the Free Software Foundation.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU Affero General Public License for more details.
+
+ You should have received a copy of the GNU Affero General Public License
+ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+declare(strict_types=1);
+
+namespace App\Modules\Player\Reports\Sources;
+
+use App\Framework\Database\DuckDb;
+use App\Framework\Exceptions\CoreException;
+use App\Modules\Player\Reports\ReportPeriod;
+use App\Modules\Player\Reports\ReportStore;
+use App\Modules\Player\Reports\ReportType;
+use DateTimeZone;
+
+/**
+ * The reports garlic-hub took in itself.
+ */
+final readonly class DuckDbReportSource implements ReportSource
+{
+	use ReportRows;
+
+	private const string ISO_FORMAT = "'%Y-%m-%dT%H:%M:%SZ'";
+
+	public function __construct(private DuckDb $duckDb, private ReportStore $store) {}
+
+	public function findPlays(string $uuid, ReportPeriod $period): array
+	{
+		$rows = $this->select(
+			ReportType::PLAYLOG, $uuid, $period,
+			"content_id, count(*) AS plays, sum(greatest(date_diff('second', start_time, end_time), 0)) AS duration_s",
+			' GROUP BY content_id ORDER BY plays DESC, content_id LIMIT ' . self::MAX_CONTENTS
+		);
+
+		return array_map($this->toPlays(...), $rows);
+	}
+
+	public function findPlaysPerPeriod(string $uuid, ReportPeriod $period): array
+	{
+		$local = "start_time AT TIME ZONE 'UTC' AT TIME ZONE " . DuckDb::quote($period->timeZone());
+		$name  = match ($period->resolution())
+		{
+			'hour'  => "strftime(start_time, '%Y-%m-%dT%H:00:00Z')",
+			'day'   => 'strftime(' . $local . ", '%Y-%m-%d')",
+			default => 'strftime(' . $local . ", '%Y-%m')"
+		};
+
+		$plays = [];
+		foreach ($this->select(ReportType::PLAYLOG, $uuid, $period, $name . ' AS period, count(*) AS plays', ' GROUP BY period') as $row)
+			$plays[$this->text($row, 'period')] = $this->number($row, 'plays') ?? 0;
+
+		return $plays;
+	}
+
+	public function findEvents(string $uuid, ReportPeriod $period, string $minType, int $limit, int $offset): array
+	{
+		$condition = '';
+		$position  = array_search($minType, self::EVENT_TYPES, true);
+		if ($position !== false)
+			$condition = ' AND event_type IN (' . implode(', ', array_map(DuckDb::quote(...), array_slice(self::EVENT_TYPES, $position))) . ')';
+
+		$count = $this->select(ReportType::EVENT, $uuid, $period, 'count(*) AS total', $condition);
+		$rows  = $this->select(
+			ReportType::EVENT, $uuid, $period,
+			'strftime(event_time, ' . self::ISO_FORMAT . ') AS event_time, event_type, event_source, event_name, metadata',
+			$condition . ' ORDER BY r.event_time DESC, event_type, event_source, event_name LIMIT ' . $limit . ' OFFSET ' . $offset
+		);
+
+		return ['total' => $this->number($count[0] ?? [], 'total') ?? 0, 'items' => array_map($this->toEvent(...), $rows)];
+	}
+
+	public function findSystemReports(string $uuid, ReportPeriod $period): array
+	{
+		$rows = $this->select(
+			ReportType::SYSTEM, $uuid, $period,
+			'strftime(reported_at, ' . self::ISO_FORMAT . ') AS reported_at, strftime(system_start, ' . self::ISO_FORMAT . ') AS system_start, * EXCLUDE (player_id, reported_at, system_start)',
+			' ORDER BY r.reported_at'
+		);
+
+		return array_map($this->toSystemReport(...), $rows);
+	}
+
+	/**
+	 * A day is replaced at night by one file: a query which had the old names is asked again.
+	 *
+	 * @return list<array<string,mixed>>
+	 * @throws CoreException
+	 */
+	private function select(ReportType $type, string $uuid, ReportPeriod $period, string $columns, string $end): array
+	{
+		try
+		{
+			return $this->query($type, $uuid, $period, $columns, $end);
+		}
+		catch (CoreException)
+		{
+			return $this->query($type, $uuid, $period, $columns, $end);
+		}
+	}
+
+	/**
+	 * @return list<array<string,mixed>>
+	 * @throws CoreException
+	 */
+	private function query(ReportType $type, string $uuid, ReportPeriod $period, string $columns, string $end): array
+	{
+		$utc   = new DateTimeZone('UTC');
+		$from  = $period->from->setTimezone($utc);
+		// a report can not arrive before its time, but the clock of the player may be a bit ahead
+		$files = $this->store->findFiles($type, $from->modify('-1 day')->format('Y-m-d'));
+		if ($files === [])
+			return [];
+
+		return $this->duckDb->query(
+			'SELECT ' . $columns . ' FROM read_parquet([' . implode(', ', array_map(DuckDb::quote(...), $files)) . ']) AS r'
+			. ' WHERE player_id = ' . DuckDb::quote($uuid)
+			. ' AND r.' . $type->timeColumn() . ' >= TIMESTAMP ' . DuckDb::quote($from->format('Y-m-d H:i:s'))
+			. ' AND r.' . $type->timeColumn() . ' < TIMESTAMP ' . DuckDb::quote($period->to->setTimezone($utc)->format('Y-m-d H:i:s'))
+			. $end
+		);
+	}
+}

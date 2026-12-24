@@ -90,6 +90,22 @@ readonly class ReportStore
 	}
 
 	/**
+	 * @param string $firstDay the first day of the arrival
+	 * @return list<string>
+	 */
+	public function findFiles(ReportType $type, string $firstDay): array
+	{
+		$files = [];
+		foreach ($this->findDays($type) as $day)
+		{
+			if ($day >= $firstDay)
+				array_push($files, ...(glob($this->directory . '/' . $type->value . '/' . $day . '/*.parquet') ?: []));
+		}
+
+		return $files;
+	}
+
+	/**
 	 * When compact() was interrupted, the day is either still in the old directory or already in the new one.
 	 *
 	 * @throws CoreException

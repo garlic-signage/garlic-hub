@@ -67,7 +67,18 @@ use App\Modules\Player\Helper\Datatable\PlayerFilterDefinition;
 use App\Modules\Player\Reports\ReportIngestService;
 use App\Modules\Player\Reports\ReportParser;
 use App\Modules\Player\Reports\ReportStore;
+use App\Modules\Player\Reports\CommandExecutions;
 use App\Modules\Player\Reports\ReportType;
+use App\Modules\Player\Reports\Sources\AnalyticsReportSource;
+use App\Modules\Player\Reports\Sources\DuckDbReportSource;
+use App\Modules\Player\Reports\Sources\ReportSource;
+use App\Modules\Player\Repositories\ReportContentRepository;
+use App\Modules\Player\Helper\Reports\TemplatePreparer as ReportsTemplatePreparer;
+use App\Modules\Player\Services\PlayerReportService;
+use App\Modules\Player\Controller\ShowReportsController;
+use App\Framework\Media\MediaUrlSigner;
+use Slim\Flash\Messages;
+use Defuse\Crypto\Crypto;
 use App\Modules\Player\Repositories\PlayerInventoryRepository;
 use App\Modules\Player\Repositories\PlayerRepository;
 use App\Modules\Player\Services\PlayerPlaylistUsageFinder;
@@ -97,23 +108,73 @@ $dependencies[PlayerRepository::class] = DI\factory(function (ContainerInterface
 {
 	return new PlayerRepository($container->get('SqlConnection'));
 });
+$dependencies['PlayerReportsDuckDb'] = DI\factory(function (ContainerInterface $container)
+{
+	$config = $container->get(Config::class);
+
+	return new DuckDb($container->get(ShellExecutor::class), $config->getConfigValue('duckdb', 'player', 'Reports'), $config->getPaths('varDir') . '/reports/tmp');
+});
+$dependencies[ReportStore::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new ReportStore($container->get('PlayerReportsDuckDb'), $container->get(Config::class)->getPaths('varDir') . '/reports');
+});
+$dependencies[PlayerInventoryRepository::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new PlayerInventoryRepository($container->get('SqlConnection'));
+});
 $dependencies[ReportIngestService::class] = DI\factory(function (ContainerInterface $container)
 {
-	$config    = $container->get(Config::class);
-	$directory = $config->getPaths('varDir') . '/reports';
-	$duckDb    = new DuckDb($container->get(ShellExecutor::class), $config->getConfigValue('duckdb', 'player', 'Reports'), $directory . '/tmp');
-	$days      = [];
+	$config = $container->get(Config::class);
+	$days   = [];
 	foreach (ReportType::withHistory() as $type)
 		$days[$type->value] = (int) $config->getConfigValue($type->value . '_days', 'player', 'Reports');
 
 	return new ReportIngestService(
 		$container->get(PlayerRepository::class),
-		new PlayerInventoryRepository($container->get('SqlConnection')),
+		$container->get(PlayerInventoryRepository::class),
 		new ReportParser(),
-		new ReportStore($duckDb, $directory),
+		$container->get(ReportStore::class),
 		$config->getPaths('varDir') . '/devicelogs',
-		$directory,
+		$config->getPaths('varDir') . '/reports',
 		$days,
+		$container->get('ModuleLogger')
+	);
+});
+// the pages do not know where the reports come from
+$dependencies[ReportSource::class] = DI\factory(function (ContainerInterface $container)
+{
+	$config = $container->get(Config::class);
+	if ($config->getConfigValue('server', 'player', 'Reports') !== 'external')
+		return new DuckDbReportSource($container->get('PlayerReportsDuckDb'), $container->get(ReportStore::class));
+
+	$apiKey = $config->getConfigValue('report_api_key', 'player', 'Reports');
+	return new AnalyticsReportSource(
+		new Client(['timeout' => 10, 'connect_timeout' => 5]),
+		$config->getConfigValue('report_api_url', 'player', 'Reports'),
+		$apiKey === '' ? '' : Crypto::decrypt($apiKey, $container->get(Crypt::class)->getEncryptionKey())
+	);
+});
+$dependencies[PlayerReportService::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new PlayerReportService(
+		$container->get(Config::class),
+		$container->get(ReportSource::class),
+		new ReportContentRepository($container->get('SqlConnection')),
+		$container->get(PlayerInventoryRepository::class)
+	);
+});
+$dependencies[CommandExecutions::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new CommandExecutions(new ReportParser(), $container->get(Config::class)->getPaths('varDir') . '/reports/current');
+});
+$dependencies[ShowReportsController::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new ShowReportsController(
+		$container->get(PlayerService::class),
+		$container->get(PlayerReportService::class),
+		new ReportsTemplatePreparer($container->get(Translator::class), $container->get(MediaUrlSigner::class)),
+		$container->get(Translator::class),
+		$container->get(Messages::class),
 		$container->get('ModuleLogger')
 	);
 });
@@ -276,7 +337,8 @@ $dependencies[PlayerController::class] = DI\factory(function (ContainerInterface
 		$container->get(JsonResponseHandler::class),
 		$container->get(PlayerService::class),
 		$container->get(AclGrantService::class),
-		$container->get(UserSession::class)
+		$container->get(UserSession::class),
+		$container->get(Config::class)
 	);
 });
 

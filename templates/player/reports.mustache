@@ -1,0 +1,106 @@
+<h1>{{LANG_PAGE_HEADER}}</h1>
+<section id="playerReports" class="main-element-group page-tabs">
+	<nav class="tab-header">
+		{{#tabs}}
+		<a href="{{LINK}}" class="tab-button {{ACTIVE}}">{{LANG_MODULE}}</a>
+		{{/tabs}}
+	</nav>
+
+	{{#filter}}
+	<form action="{{PAGE}}" method="get" class="report-filter">
+		<input type="hidden" name="tab" value="{{TAB}}">
+		<label>{{LANG_FROM}} <input type="date" name="from" value="{{FROM}}" required></label>
+		<label>{{LANG_UNTIL}} <input type="date" name="until" value="{{UNTIL}}" required></label>
+		{{#min_type}}
+		<label>{{LANG_MIN_TYPE}}
+			<select name="min_type">
+				<option value="">{{LANG_ALL}}</option>
+				{{#option}}
+				<option value="{{OPTION}}" {{SELECTED}}>{{LANG_OPTION}}</option>
+				{{/option}}
+			</select>
+		</label>
+		{{/min_type}}
+		<button type="submit">{{LANG_FILTER}}</button>
+	</form>
+	{{/filter}}
+
+	{{#empty}}
+	<p class="report-empty">{{LANG_EMPTY}}</p>
+	{{/empty}}
+
+	{{#played}}
+	<div class="report-columns">
+		<table class="report-table">
+			<thead>
+				<tr><th colspan="2">{{LANG_CONTENT}}</th><th class="number">{{LANG_PLAYS}}</th><th class="number">{{LANG_DURATION}}</th><th class="number">%</th></tr>
+			</thead>
+			<tbody>
+				{{#row}}
+				<tr>
+					<td class="thumbnail">{{#thumbnail}}<img src="{{URL}}" alt="" loading="lazy">{{/thumbnail}}</td>
+					<td>{{NAME}}</td>
+					<td class="number">{{PLAYS}}</td>
+					<td class="number">{{DURATION}}</td>
+					<td class="number">{{PERCENT}}</td>
+				</tr>
+				{{/row}}
+			</tbody>
+		</table>
+		<div>
+			<div class="report-chart pie"><canvas data-chart="{{PIE}}"></canvas></div>
+			<div class="report-chart"><canvas data-chart="{{BARS}}"></canvas></div>
+		</div>
+	</div>
+	{{/played}}
+
+	{{#events}}
+	<table class="report-table">
+		<thead>
+			<tr><th>{{LANG_TIME}}</th><th>{{LANG_TYPE}}</th><th>{{LANG_SOURCE}}</th><th>{{LANG_NAME}}</th><th>{{LANG_DETAILS}}</th></tr>
+		</thead>
+		<tbody>
+			{{#row}}
+			<tr><td class="time">{{TIME}}</td><td><span class="event-type {{TYPE}}">{{TYPE}}</span></td><td>{{SOURCE}}</td><td>{{NAME}}</td><td class="details">{{DETAILS}}</td></tr>
+			{{/row}}
+		</tbody>
+	</table>
+	{{#pager}}
+	<nav class="report-pager">
+		{{#previous}}<a href="{{LINK}}" class="button" rel="prev"><i class="bi bi-chevron-left"></i></a>{{/previous}}
+		<span>{{PAGE}} / {{PAGES}}</span>
+		{{#next}}<a href="{{LINK}}" class="button" rel="next"><i class="bi bi-chevron-right"></i></a>{{/next}}
+	</nav>
+	{{/pager}}
+	{{/events}}
+
+	{{#system}}
+	<dl class="report-values">
+		{{#value}}
+		<div><dt>{{LANG_NAME}}</dt><dd>{{VALUE}}</dd></div>
+		{{/value}}
+	</dl>
+	{{#chart}}
+	<h2>{{TITLE}}</h2>
+	<div class="report-chart"><canvas data-chart="{{CHART}}"></canvas></div>
+	{{/chart}}
+	{{/system}}
+
+	{{#inventory}}
+	<table class="report-table">
+		<thead>
+			<tr><th colspan="2">{{LANG_FILE}}</th><th>{{LANG_STATE}}</th><th class="number">{{LANG_SIZE}}</th></tr>
+		</thead>
+		<tbody>
+			{{#row}}
+			<tr>
+				<td class="thumbnail">{{#thumbnail}}<img src="{{URL}}" alt="" loading="lazy">{{/thumbnail}}</td>
+				<td>{{NAME}}</td>
+				<td class="{{STATE_CLASS}}">{{STATE}}</td>
+				<td class="number">{{SIZE}}</td>
+			</tr>
+			{{/row}}
+		</tbody>
+	</table>
+	{{/inventory}}
+</section>

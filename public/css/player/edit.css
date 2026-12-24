@@ -2,6 +2,8 @@
 
 /* the remote maintenance: one tab per form (.page-tabs in theme-base.css) */
 .remote-notice {font-weight: bold;}
+.remote-executions {border-collapse: collapse;}
+.remote-executions td {padding: 0.35rem 2rem 0.35rem 0; border-bottom: 1px solid var(--gh-border-color);}
 .remote-form .form-submits {margin-top: 1rem;}
 .remote-form .remote-check {display: inline-block; margin: 0.25rem 1rem 0.25rem 0;}
 .remote-firmware {width: fit-content; min-width: 30rem; max-width: 100%; box-sizing: border-box; margin-top: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--gh-border-color); border-radius: var(--gh-border-radius);}

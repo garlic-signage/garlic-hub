@@ -157,6 +157,7 @@ readonly class ShowSettingsController
 				'is_number'     => $field->type === SettingType::NUMBER ? ['MIN' => $field->min ?? '', 'MAX' => $field->max ?? ''] : [],
 				'is_text'       => $field->type === SettingType::TEXT ? [[]] : [],
 				'is_url'        => $field->type === SettingType::URL ? [['REQUIRED' => $field->required ? 'required' : '']] : [],
+				'is_secret'     => $field->type === SettingType::SECRET ? [['PLACEHOLDER' => $setting['changed'] ? '••••••••' : '']] : [],
 				'is_select'     => $field->type === SettingType::SELECT ? ['options' => $this->prepareOptions($module, $field, $setting['value'])] : [],
 				'LANG_DEFAULT'  => $setting['default'] === '' ? '' : $this->translator->translate('default_value', self::MODULE_NAME) . ': ' . $this->formatDefault($module, $field, $setting['default']),
 				'is_changed'    => $setting['changed'] ? [['LANG_CHANGED' => $this->translator->translate('changed', self::MODULE_NAME)]] : []

@@ -31,7 +31,7 @@ class Text extends Media
 	public function createSmilTag(): string
 	{
 		$ret  = self::TABSTOPS_TAG.'<ref ' . $this->collectMediaAttributes(). '>' . "\n";
-		$ret .= $this->checkLoggable();
+		$ret .= $this->logContentParameter();
 		$ret .= self::TABSTOPS_TAG.'</ref>'."\n";
 		return $ret;
 	}

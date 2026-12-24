@@ -1,0 +1,27 @@
+.report-filter {display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin: 1rem 0;}
+.report-filter label {display: flex; flex-direction: column;}
+.report-filter :is(input, select, button) {box-sizing: border-box; height: 2.25rem; margin: 0;}
+.report-empty {padding: 1rem 0;}
+.report-columns {display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start;}
+.report-table {width: 100%; border-collapse: collapse;}
+.report-table th {text-align: left; background-color: var(--gh-table-header-bg);}
+.report-table :is(th, td) {padding: 0.35rem 0.5rem;}
+.report-table td {border-bottom: 1px solid var(--gh-border-color); overflow-wrap: anywhere;}
+.report-table .number {text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;}
+.report-table .time {white-space: nowrap;}
+.report-table .thumbnail {width: 56px; height: 40px; text-align: center;}
+.report-table .thumbnail img {max-width: 56px; max-height: 40px; vertical-align: middle;}
+.report-table .details {white-space: pre-line; font-size: 0.85rem;}
+.report-table .incomplete {color: var(--gh-warning-color); font-weight: bold;}
+.event-type.warning {color: var(--gh-warning-color); font-weight: bold;}
+.event-type:is(.error, .critical, .fatal) {color: var(--gh-danger-color); font-weight: bold;}
+.report-chart {position: relative; height: 16rem; margin-bottom: 2rem;}
+.report-chart.pie {height: 20rem;}
+.report-values {display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin: 1rem 0 2rem 0;}
+.report-values dt {font-size: 0.85rem;}
+.report-values dd {margin: 0; font-weight: bold;}
+.report-pager {display: flex; align-items: center; gap: 1rem; margin-top: 1rem;}
+@media (max-width: 60rem)
+{
+	.report-columns {grid-template-columns: minmax(0, 1fr);}
+}

@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Modules\Player\Index;
 
+use App\Modules\Player\Enums\PlayerCommands;
 use App\Modules\Player\Controller\PlayerTasksController;
 use App\Modules\Player\Enums\PlayerModel;
 use App\Modules\Player\Enums\PlayerStatus;
@@ -108,13 +109,14 @@ class PlayerTasksTest extends PlayerIndexTestCase
 	 */
 	public static function reportServers(): array
 	{
-		$external = ['Reports.enabled' => '1', 'Reports.server' => 'external', 'Reports.report_server_url' => 'https://reports.example.com/upload/'];
+		$external = ['Reports.enabled' => '1', 'Reports.server' => 'external', 'Reports.report_server_url' => 'https://reports.example.com/upload/', 'Reports.report_api_url' => ''];
 
 		return [
 			'default'  => [[], []],
 			'internal' => [['Reports.enabled' => '1', 'Reports.server' => 'internal'], ['http://hub.example.com:8080/device-logs/inventory-' . self::UUID . '.xml', 'http://hub.example.com:8080/device-logs']],
 			'internal without scheduler' => [['Reports.enabled' => '1', 'Reports.server' => 'internal'], [], '0'],
-			'external' => [$external, ['https://reports.example.com/upload/inventory-' . self::UUID . '.xml', 'https://reports.example.com/upload'], '0'],
+			'external' => [$external, ['http://hub.example.com:8080/device-logs/inventory-' . self::UUID . '.xml', 'https://reports.example.com/upload']],
+			'external without scheduler' => [$external, ['https://reports.example.com/upload'], '0'],
 			'off'      => [['Reports.enabled' => '0'] + $external, []]
 		];
 	}
@@ -146,7 +148,7 @@ class PlayerTasksTest extends PlayerIndexTestCase
 		static::assertSame(['applyCommand', 'applyCommand', 'shutdownPlayer'], array_map(static fn(SimpleXMLElement $task): string => $task->getName(), $tasks));
 		static::assertSame(['clear_webcache', 'clear_playercache'], [(string) $tasks[0]->command, (string) $tasks[1]->command]);
 		static::assertCount(3, array_unique(array_map(static fn(SimpleXMLElement $task): string => (string) $task['id'], $tasks)));
-		static::assertNotSame('', (string) $tasks[2]['id']);
+		static::assertSame([PlayerCommands::CLEAR_WEBCACHE, PlayerCommands::CLEAR_CACHE, PlayerCommands::REBOOT], array_map(static fn(SimpleXMLElement $task): ?PlayerCommands => PlayerCommands::ofTask((string) $task['id']), $tasks));
 		static::assertSame('', $this->playerRow()['commands']);
 		static::assertSame(404, $this->fetchTasks()->getStatusCode());
 	}

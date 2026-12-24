@@ -27,7 +27,7 @@ use App\Modules\Playlists\Helper\ExportSmil\items\Media;
 use App\Modules\Playlists\Helper\ExportSmil\Utils\Conditional;
 use App\Modules\Playlists\Helper\ExportSmil\Utils\Properties;
 use App\Modules\Playlists\Helper\ExportSmil\Utils\Trigger;
-use App\Modules\Playlists\Helper\ItemFlags;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\MockObject\Stub;
@@ -50,9 +50,9 @@ class ConcreteMedia extends Media
 		return $this->collectParameters();
 	}
 
-	public function testLoggable(): string
+	public function testLogContent(): string
 	{
-		return $this->checkLoggable();
+		return $this->logContentParameter();
 	}
 }
 
@@ -140,7 +140,10 @@ class MediaTest extends TestCase
 
 		$result = $this->concreteMedia->testCollectParameters();
 
-		static::assertSame(Base::TABSTOPS_PARAMETER . '<param name="cacheControl" value="onlyIfCached" />' . "\n", $result);
+		static::assertSame(
+			Base::TABSTOPS_PARAMETER . '<param name="logContentId" value="item1" />' . "\n" . Base::TABSTOPS_PARAMETER . '<param name="cacheControl" value="onlyIfCached" />' . "\n",
+			$result
+		);
 	}
 
 	#[Group('units')]
@@ -151,38 +154,32 @@ class MediaTest extends TestCase
 
 		$result = $this->concreteMedia->testCollectParameters();
 
-		static::assertSame('', $result);
+		static::assertSame(Base::TABSTOPS_PARAMETER . '<param name="logContentId" value="item1" />' . "\n", $result);
 	}
 
-	#[Group('units')]
-	public function testCollectWithLoggableFlag(): void
+	/**
+	 * @return array<string,array{array<string,mixed>,string}>
+	 */
+	public static function logContents(): array
 	{
-		$item = ['item_id' => 123, 'flags' => ItemFlags::loggable->value];
-		$this->concreteMedia = new ConcreteMedia($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub,);
-
-		$result = $this->concreteMedia->testLoggable();
-
-		static::assertSame(Base::TABSTOPS_PARAMETER . '<param name="logContentId" value="123" />' . "\n", $result);
+		return [
+			'a file of the mediapool' => [['item_type' => 'mediapool', 'file_resource' => 'abc"1'], 'abc&quot;1'],
+			'a template'              => [['item_type' => 'template', 'file_resource' => 'tpl/5.png'], 'item123'],
+			'an address'              => [['item_type' => 'mediaurl', 'file_resource' => 'https://example.com'], 'item123'],
+		];
 	}
 
+	/**
+	 * The same file counts in every playlist as one content.
+	 *
+	 * @param array<string,mixed> $item
+	 */
 	#[Group('units')]
-	public function testCollectWithOutLoggableFlag(): void
+	#[DataProvider('logContents')]
+	public function testEveryMediumHasItsNameInThePlayLog(array $item, string $expected): void
 	{
-		$item = ['item_id' => 123, 'flags' => 0];
-		$this->concreteMedia = new ConcreteMedia($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub,);
+		$this->concreteMedia = new ConcreteMedia($this->configStub, $item + ['item_id' => 123, 'flags' => 0], $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
-		static::assertEmpty($this->concreteMedia->testLoggable());
-	}
-
-	#[Group('units')]
-	public function testALoggableFileHasTheLogIdBeforeTheCacheControl(): void
-	{
-		$item = ['item_id' => 123, 'datasource' => 'file', 'flags' => ItemFlags::loggable->value];
-		$this->concreteMedia = new ConcreteMedia($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
-
-		static::assertSame(
-			Base::TABSTOPS_PARAMETER . '<param name="logContentId" value="123" />' . "\n" . Base::TABSTOPS_PARAMETER . '<param name="cacheControl" value="onlyIfCached" />' . "\n",
-			$this->concreteMedia->testCollectParameters()
-		);
+		static::assertSame(Base::TABSTOPS_PARAMETER . '<param name="logContentId" value="' . $expected . '" />' . "\n", $this->concreteMedia->testLogContent());
 	}
 }

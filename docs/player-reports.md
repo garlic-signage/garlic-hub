@@ -4,6 +4,20 @@ garlic-hub can take the reports of the players itself. Switch them on in the set
 *internal*, and switch on the scheduler: without it the players get no address. Which reports a player sends is set in
 its remote maintenance.
 
+With the server *external* the play log, the events and the system reports go to garlic-analytics. The inventory and the
+executions of the commands always go to garlic-hub, so the scheduler is needed for them, too.
+
+## Evaluation
+
+*Reports* in the context menu of a player has the plays per medium, the events, the system and the inventory. The
+executions of the commands are in the remote maintenance. The pages are the same for both servers: garlic-hub asks its
+own Parquet files or the API of garlic-analytics. For the latter the settings need the address of the API and a key with
+the scope `read`. Without the address only the inventory is shown.
+
+The play log counts per medium: the export of a playlist writes `logContentId` for every medium, the checksum of a file
+in the mediapool, `item<item_id>` for templates and external media. A playlist which was exported before that has to be
+exported again.
+
 ## Way of a report
 
 1. The player puts an XML file to `/device-logs` (Apache with `mod_dav`), it lands in `var/devicelogs`. Only the

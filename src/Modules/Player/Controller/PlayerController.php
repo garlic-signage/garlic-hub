@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Player\Controller;
 
+use App\Framework\Config\Config;
 use App\Framework\Controller\JsonResponseHandler;
 use App\Framework\Controller\RequestInput;
 use App\Framework\Exceptions\AccessDeniedException;
@@ -48,7 +49,8 @@ class PlayerController
 		private readonly JsonResponseHandler $responseHandler,
 		private readonly PlayerService       $playerService,
 		private readonly AclGrantService     $aclGrantService,
-		private readonly UserSession         $userSession
+		private readonly UserSession         $userSession,
+		private readonly Config              $config
 	) {}
 
 	/**
@@ -82,6 +84,7 @@ class PlayerController
 			$responseData['can_edit']      = true;
 			$responseData['can_delete']    = $this->playerService->isDeletable($playerId);
 			$responseData['can_maintain']  = $this->playerService->isAdminOf($this->playerData);
+			$responseData['has_reports']   = $this->config->isSwitchOn('enabled', 'player', 'Reports');
 			$responseData['has_playlist']  = (int) $this->playerData['playlist_id'] > 0;
 			$responseData['playlist_id']   = $this->playerData['playlist_id'];
 			$responseData['is_intranet']   = (int) $this->playerData['is_intranet'] === 1;

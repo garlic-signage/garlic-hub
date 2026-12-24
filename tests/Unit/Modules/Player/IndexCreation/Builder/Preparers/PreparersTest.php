@@ -222,21 +222,21 @@ class PreparersTest extends TestCase
 	}
 
 	/**
-	 * @return array<string,array{string,string,string}> the report, the type of the subscription, the address after the report server
+	 * @return array<string,array{string,string,string}> the report, the type of the subscription, its address
 	 */
 	public static function reports(): array
 	{
 		return [
-			'inventory'     => ['inventory', 'InventoryReport', '/inventory-' . PlayerEntities::UUID . '.xml'],
-			'played'        => ['played', 'PlaylogCollection', ''],
-			'events'        => ['events', 'EventlogCollection', ''],
-			'configuration' => ['configuration', 'SystemReport', '/system-' . PlayerEntities::UUID . '.xml'],
-			'executions'    => ['executions', 'TaskExecutionReport', '/task_execution-' . PlayerEntities::UUID . '.xml'],
+			'inventory'     => ['inventory', 'InventoryReport', 'https://hub.example.com/device-logs/inventory-' . PlayerEntities::UUID . '.xml'],
+			'played'        => ['played', 'PlaylogCollection', 'https://reports.example.com'],
+			'events'        => ['events', 'EventlogCollection', 'https://reports.example.com'],
+			'configuration' => ['configuration', 'SystemReport', 'https://reports.example.com/system-' . PlayerEntities::UUID . '.xml'],
+			'executions'    => ['executions', 'TaskExecutionReport', 'https://hub.example.com/device-logs/task_execution-' . PlayerEntities::UUID . '.xml'],
 		];
 	}
 
 	/**
-	 * The reports are a list of names, as the database holds them (reports = 'inventory,played').
+	 * The inventory and the executions go to garlic-hub, the others to the external server. The reports are a list of names, as the database holds them (reports = 'inventory,played').
 	 */
 	#[Group('units')]
 	#[DataProvider('reports')]
@@ -244,7 +244,7 @@ class PreparersTest extends TestCase
 	{
 		$subscriptions = (new SubscriptionPreparer(PlayerEntities::create(['reports' => [$report]])))->prepare();
 
-		static::assertSame([['SUBSCRIPTION_TYPE' => $type, 'SUBSCRIPTION_ACTION' => 'https://reports.example.com' . $address, 'SUBSCRIPTION_METHOD' => 'put']], $subscriptions);
+		static::assertSame([['SUBSCRIPTION_TYPE' => $type, 'SUBSCRIPTION_ACTION' => $address, 'SUBSCRIPTION_METHOD' => 'put']], $subscriptions);
 	}
 
 	#[Group('units')]

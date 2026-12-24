@@ -28,6 +28,9 @@ use App\Framework\Security\CsrfToken;
 use App\Framework\Utils\Forms\FormTemplatePreparer;
 use App\Modules\Player\Enums\PlayerCommands;
 use App\Modules\Player\Helper\NetworkSettings\SettingsFormBuilder;
+use App\Modules\Player\Reports\CommandExecutions;
+use DateTimeImmutable;
+use DateTimeZone;
 
 /**
  * The page of the remote maintenance: a tab per form. What a player has depends on its model, see PlayerModel.
@@ -38,7 +41,8 @@ class TemplatePreparer
 	public function __construct(private readonly Translator $translator,
 								private readonly CsrfToken $csrfToken,
 								private readonly SettingsFormBuilder $networkFormBuilder,
-								private readonly FormTemplatePreparer $formTemplatePreparer)
+								private readonly FormTemplatePreparer $formTemplatePreparer,
+								private readonly CommandExecutions    $commandExecutions)
 	{}
 
 	/**
@@ -87,6 +91,7 @@ class TemplatePreparer
 
 		return [
 			'command'                   => $commands,
+			'executions'                => $player['selectable_reports'] !== [] ? $this->prepareExecutions((string) $player['uuid']) : [],
 			'LANG_FIRMWARE'             => $this->translate('command_update_firmware'),
 			'FIRMWARE_CHECKED'          => in_array(PlayerCommands::UPDATE_FIRMWARE->value, $player['commands'], true) ? 'checked' : '',
 			'LANG_CHOOSE_FIRMWARE'      => $this->translate('choose_from_mediapool'),
@@ -97,6 +102,28 @@ class TemplatePreparer
 			'FIRMWARE_ID'               => $player['firmware']['media_id'] ?? '',
 			'FIRMWARE_NAME'             => $player['firmware']['filename'] ?? ''
 		];
+	}
+
+	/**
+	 * What the player told about its last commands.
+	 *
+	 * @return list<array<string,mixed>>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function prepareExecutions(string $uuid): array
+	{
+		$rows = [];
+		foreach ($this->commandExecutions->find($uuid) as $execution)
+		{
+			$rows[] = [
+				'TIME'         => new DateTimeImmutable($execution['updated_at'], new DateTimeZone('UTC'))->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i'),
+				'LANG_COMMAND' => $this->translate('command_' . $execution['command']->value),
+				'LANG_STATE'   => in_array($execution['state'], ['pending', 'completed', 'aborted'], true) ? $this->translate('execution_' . $execution['state']) : $execution['state']
+			];
+		}
+
+		return $rows === [] ? [] : [['LANG_EXECUTIONS' => $this->translate('report_executions'), 'execution' => $rows]];
 	}
 
 	/**

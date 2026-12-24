@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Modules\Player;
 
+use App\Framework\Config\Config;
 use App\Framework\Controller\JsonResponseHandler;
 use App\Framework\Database\Datatable\FilterConditions;
 use App\Modules\Player\Controller\PlayerController;
@@ -48,7 +49,7 @@ class PlayerEdgeCasesTest extends TestCase
 	{
 		$service = $this->createStub(PlayerService::class);
 		$service->method('delete')->willReturn(0);
-		$controller = new PlayerController(new JsonResponseHandler(), $service, $this->createStub(AclGrantService::class), $this->createStub(UserSession::class));
+		$controller = new PlayerController(new JsonResponseHandler(), $service, $this->createStub(AclGrantService::class), $this->createStub(UserSession::class), $this->createStub(Config::class));
 		$request    = new ServerRequestFactory()->createServerRequest('DELETE', '/async/player')->withParsedBody(['player_id' => '3']);
 
 		$response = $controller->delete($request, new Response());

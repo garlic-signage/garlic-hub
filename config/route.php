@@ -36,6 +36,7 @@ use App\Modules\Player\Controller\PlayerPlaylistController;
 use App\Modules\Player\Controller\PlayerIndexController;
 use App\Modules\Player\Controller\PlayerTasksController;
 use App\Modules\Player\Controller\ShowRemoteController;
+use App\Modules\Player\Controller\ShowReportsController;
 use App\Modules\Player\Controller\ShowMasterDataController;
 use App\Modules\Playlists\Controller\ConditionalPlayController;
 use App\Modules\Playlists\Controller\ExportController;
@@ -165,6 +166,7 @@ $app->group('', function (RouteCollectorProxy $group) use ($container)
 	$group->post('/player/remote/configuration', resolve([ShowRemoteController::class, 'storeConfiguration'], $container));
 	$group->post('/player/remote/reports', resolve([ShowRemoteController::class, 'storeReports'], $container));
 	$group->post('/player/remote/connectivity', resolve([ShowRemoteController::class, 'storeConnectivity'], $container));
+	$group->get('/player/reports/{player_id:\d+}', resolve([ShowReportsController::class, 'show'], $container));
 	$group->get('/player/master-data/{player_id}', resolve([ShowMasterDataController::class, 'show'], $container));
 	$group->post('/player/master-data', resolve([ShowMasterDataController::class, 'store'], $container));
 

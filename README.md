@@ -63,6 +63,7 @@ The demo is deleted and rebuilt regularly.
 | **Versioning**            | ✅      | Exported playlists and saved templates are versioned and can be restored, including the template items of a playlist |
 | **Release**               | ✅      | Editors mark playlists as ready for release, only admins export; status in the list and on the dashboard; off by default |
 | **System settings**       | ✅      | Settings per module, e.g. playlist defaults and mediapool file sizes                                                   |
+| **Player reports**        | ✅      | Plays, events, system and inventory per player, kept by garlic-hub or by garlic-analytics; off by default             |
 | **Audit log**             | ✅      | Log of rights, shares, settings, users, deletions and failed logins; off by default                                   |
 | **Scheduler**             | ✅      | Background jobs run by cron every 5 minutes; off by default                                                            |
 | **AI helpers**            | ✅      | Correct texts, tag media and whole folders, fill a playlist on a theme, generate images; with a local model (e.g. Ollama) or a provider over the OpenAI compatible API, per company or per user; off by default, see [AI Helpers](docs/ai.md) |

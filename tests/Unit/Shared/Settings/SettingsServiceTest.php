@@ -24,6 +24,7 @@ namespace Tests\Unit\Shared\Settings;
 use App\Framework\Config\ConfigOverrides;
 use App\Framework\Exceptions\AccessDeniedException;
 use App\Framework\Exceptions\TranslatableModuleException;
+use App\Framework\Security\Crypt;
 use App\Shared\Acl\AclHelper;
 use App\Shared\Audit\AuditAction;
 use App\Shared\Audit\AuditLog;
@@ -31,6 +32,8 @@ use App\Shared\Settings\SettingField;
 use App\Shared\Settings\SettingsSchema;
 use App\Shared\Settings\SettingsService;
 use App\Shared\Settings\SettingType;
+use Defuse\Crypto\Crypto;
+use Defuse\Crypto\Key;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -45,6 +48,7 @@ class SettingsServiceTest extends TestCase
 	private const int ADMIN = 1;
 	private const int USER  = 2;
 
+	private Key $key;
 	/** @var array<string,array<string,array<string,string>>> module => the stored changes */
 	private array $stored = [];
 	/** @var list<array{int,string,AuditAction,array<string,mixed>}> */
@@ -82,14 +86,15 @@ class SettingsServiceTest extends TestCase
 					new SettingField('General', 'fit', SettingType::SELECT, 'fit', options: ['meet', 'slice']),
 					new SettingField('General', 'address', SettingType::URL, 'address'),
 					new SettingField('General', 'target', SettingType::URL, 'target', dependsOn: 'General.fit', dependsOnOption: 'slice', required: true),
+					new SettingField('General', 'secret', SettingType::SECRET, 'secret'),
 				];
 			}
 		};
 		$defaults = new RecordingConfigLoader(['demo' => ['General' => [
-			'enabled' => '0', 'extra' => '', 'title' => 'Hub ; the name', 'count' => '5', 'any' => '0', 'size' => '1048576', 'fit' => 'meet', 'address' => '', 'target' => ''
+			'enabled' => '0', 'extra' => '', 'title' => 'Hub ; the name', 'count' => '5', 'any' => '0', 'size' => '1048576', 'fit' => 'meet', 'address' => '', 'target' => '', 'secret' => ''
 		]]]);
 
-		$this->service = new SettingsService($aclHelperStub, $defaults, $overridesStub, ['demo' => $schema], $auditLogStub);
+		$this->service = new SettingsService($aclHelperStub, $defaults, $overridesStub, ['demo' => $schema], $auditLogStub, new Crypt($this->key = Key::createNewRandomKey()));
 	}
 
 	/**
@@ -98,7 +103,7 @@ class SettingsServiceTest extends TestCase
 	 */
 	private static function values(array $changes = []): array
 	{
-		return array_merge(['General.enabled' => '0', 'General.extra' => '', 'General.title' => 'Hub', 'General.count' => '5', 'General.any' => '0', 'General.size' => '1', 'General.fit' => 'meet', 'General.address' => '', 'General.target' => ''], $changes);
+		return array_merge(['General.enabled' => '0', 'General.extra' => '', 'General.title' => 'Hub', 'General.count' => '5', 'General.any' => '0', 'General.size' => '1', 'General.fit' => 'meet', 'General.address' => '', 'General.target' => '', 'General.secret' => ''], $changes);
 	}
 
 	/**
@@ -164,8 +169,8 @@ class SettingsServiceTest extends TestCase
 		$settings = $this->service->findSettings(self::ADMIN, 'demo');
 
 		static::assertSame(self::values(), $this->formValues());
-		static::assertSame(['0', '', 'Hub', '5', '0', '1', 'meet', '', ''], array_column($settings, 'default'));
-		static::assertSame(array_fill(0, 9, false), array_column($settings, 'changed'));
+		static::assertSame(['0', '', 'Hub', '5', '0', '1', 'meet', '', '', ''], array_column($settings, 'default'));
+		static::assertSame(array_fill(0, 10, false), array_column($settings, 'changed'));
 	}
 
 	#[Group('units')]
@@ -360,5 +365,25 @@ class SettingsServiceTest extends TestCase
 		$this->stored['demo'] = ['General' => ['any' => '1.5']];
 
 		static::assertSame('1.5', $this->formValues()['General.any']);
+	}
+
+	/**
+	 * The page can only replace it: it does not show it, and an empty field keeps it.
+	 */
+	#[Group('units')]
+	public function testASecretIsStoredEncryptedAndNeverGivenBack(): void
+	{
+		$this->service->save(self::ADMIN, 'demo', self::values(['General.secret' => ' s3cret ']));
+
+		$stored = $this->stored['demo']['General']['secret'];
+		static::assertSame('s3cret', Crypto::decrypt($stored, $this->key));
+		static::assertSame('', $this->formValues()['General.secret']);
+		static::assertSame('***', $this->recorded[0][3]['changed']['General.secret']);
+
+		$this->service->save(self::ADMIN, 'demo', self::values(['General.secret' => '']));
+		static::assertSame($stored, $this->stored['demo']['General']['secret']);
+
+		$this->service->reset(self::ADMIN, 'demo', 'General.secret');
+		static::assertArrayNotHasKey('secret', $this->stored['demo']['General'] ?? []);
 	}
 }

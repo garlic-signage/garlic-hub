@@ -39,7 +39,7 @@ final class PlayerEntities
 	 */
 	public static function create(array $data = [], string $model = 'Garlic', string $firmware = 'garlic-macOS/v0.6.0.679', string $name = 'Eingang', string $uuid = self::UUID): PlayerEntity
 	{
-		$config = new Config(new RecordingConfigLoader(['player' => ['Reports' => ['enabled' => '1', 'server' => 'external', 'report_server_url' => 'https://reports.example.com'], 'index_server_url' => 'https://hub.example.com/smil-index']]));
+		$config = new Config(new RecordingConfigLoader(['player' => ['Reports' => ['enabled' => '1', 'server' => 'external', 'report_server_url' => 'https://reports.example.com'], 'index_server_url' => 'https://hub.example.com/smil-index', 'report_url' => '/device-logs'], 'system' => ['Scheduler' => ['enabled' => '1']]]));
 		$agent  = new UserAgentHandler(new PlayerDetector($config));
 		$agent->parseUserAgent('GAPI/1.0 (UUID:' . $uuid . '; NAME:' . $name . ') ' . $firmware . ' (MODEL:' . $model . ')');
 

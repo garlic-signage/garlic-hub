@@ -1,0 +1,316 @@
+<?php
+/*
+ garlic-hub: Digital Signage Management Platform
+
+ Copyright (C) 2026 Nikolaos Sagiadinos <garlic@saghiadinos.de>
+ This file is part of the garlic-hub source code
+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU Affero General Public License, version 3,
+ as published by the Free Software Foundation.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU Affero General Public License for more details.
+
+ You should have received a copy of the GNU Affero General Public License
+ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+declare(strict_types=1);
+
+namespace App\Modules\Player\Helper\Reports;
+
+use App\Framework\Exceptions\CoreException;
+use App\Framework\Exceptions\FrameworkException;
+use App\Framework\Localization\Translate\Translator;
+use App\Framework\Media\MediaUrlSigner;
+use App\Modules\Player\Reports\ReportPeriod;
+use App\Modules\Player\Services\PlayerReportService;
+use DateTimeImmutable;
+use DateTimeZone;
+use Exception;
+
+/**
+ * The page with the reports of a player. Only the open tab has data, the tabs are links.
+ */
+readonly class TemplatePreparer
+{
+	/** the severities to choose from: the event log shows them and the worse ones */
+	public const array MIN_TYPES = ['informational', 'warning', 'error', 'critical'];
+
+	/** the slices of the pie, the last one is the rest */
+	private const int MAX_SLICES = 9;
+
+	public function __construct(private Translator $translator, private MediaUrlSigner $mediaUrlSigner) {}
+
+	/**
+	 * @param array<string,mixed> $player
+	 * @param list<string> $tabs
+	 * @param array<string,mixed> $content the sections of the open tab
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function prepare(array $player, array $tabs, string $openTab, ReportPeriod $period, string $minType, array $content): array
+	{
+		$title = $this->translate('remote_reports') . ': ' . $player['player_name'];
+		$page  = '/player/reports/' . (int) $player['player_id'];
+		$days  = ['from' => $period->firstDay(), 'until' => $period->lastDay()];
+
+		$minTypes = [];
+		foreach (self::MIN_TYPES as $type)
+			$minTypes[] = ['OPTION' => $type, 'LANG_OPTION' => $this->translate('event_' . $type), 'SELECTED' => $type === $minType ? 'selected' : ''];
+
+		return [
+			'main_layout' => [
+				'LANG_PAGE_TITLE' => $title,
+				'additional_css'  => ['/css/player/reports.css'],
+				'footer_modules'  => ['/js/player/reports/init.js'],
+				'footer_scripts'  => ['/js/external/chart.umd.min.js']
+			],
+			'this_layout' => [
+				'template' => 'player/reports',
+				'data'     => $content + [
+					'LANG_PAGE_HEADER' => $title,
+					'tabs'             => array_map(fn(string $tab): array => [
+						'LINK'        => $page . '?' . http_build_query(['tab' => $tab] + $days),
+						'LANG_MODULE' => $this->translate('reports_' . $tab),
+						'ACTIVE'      => $tab === $openTab ? 'active' : ''
+					], $tabs),
+					// the inventory is the one of now
+					'filter' => $openTab === 'inventory' ? [] : [[
+						'PAGE'        => $page,
+						'TAB'         => $openTab,
+						'FROM'        => $days['from'],
+						'UNTIL'       => $days['until'],
+						'LANG_FROM'   => $this->translator->translate('from', 'main'),
+						'LANG_UNTIL'  => $this->translator->translate('until', 'main'),
+						'LANG_FILTER' => $this->translator->translate('filter', 'main'),
+						'min_type'    => $openTab === 'events' ? [['LANG_MIN_TYPE' => $this->translate('event_min_type'), 'LANG_ALL' => $this->translate('event_all'), 'option' => $minTypes]] : []
+					]]
+				]
+			]
+		];
+	}
+
+	/**
+	 * @param array{contents: list<array{name: string, checksum: string, thumb_extension: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>} $played
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function preparePlayed(array $played): array
+	{
+		if ($played['contents'] === [])
+			return $this->prepareEmpty();
+
+		$rows = [];
+		foreach ($played['contents'] as $content)
+			$rows[] = $this->prepareThumbnail($content) + ['NAME' => $content['name'], 'PLAYS' => $content['plays'], 'DURATION' => $this->formatDuration($content['duration_s']), 'PERCENT' => number_format($content['percent'], 1)];
+
+		$slices = $played['contents'];
+		$others = count($slices) > self::MAX_SLICES ? array_splice($slices, self::MAX_SLICES - 1) : [];
+		$labels = array_column($slices, 'name');
+		$values = array_column($slices, 'plays');
+		if ($others !== [])
+		{
+			$labels[] = $this->translate('reports_others');
+			$values[] = array_sum(array_column($others, 'plays'));
+		}
+
+		return ['played' => [[
+			'LANG_CONTENT'  => $this->translate('reports_content'),
+			'LANG_PLAYS'    => $this->translate('reports_plays'),
+			'LANG_DURATION' => $this->translate('reports_duration'),
+			'row'           => $rows,
+			'PIE'           => $this->encode(['type' => 'pie', 'labels' => $labels, 'values' => $values, 'has_others' => $others !== []]),
+			'BARS'          => $this->encode(['type' => 'bar', 'labels' => array_map(strval(...), array_keys($played['periods'])), 'series' => [['label' => $this->translate('reports_plays'), 'values' => array_values($played['periods'])]]])
+		]]];
+	}
+
+	/**
+	 * @param array{total: int, items: list<array{event_time: string, event_type: string, event_source: string, event_name: string, metadata: array<string,string>}>} $events
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function prepareEvents(int $playerId, array $events, ReportPeriod $period, string $minType, int $page): array
+	{
+		if ($events['items'] === [])
+			return $this->prepareEmpty();
+
+		$rows = [];
+		foreach ($events['items'] as $event)
+		{
+			$details = [];
+			foreach ($event['metadata'] as $name => $value)
+				$details[] = $name . ': ' . $value;
+			$rows[] = ['TIME' => $this->formatTime($event['event_time'], $period), 'TYPE' => $event['event_type'], 'SOURCE' => $event['event_source'], 'NAME' => $event['event_name'], 'DETAILS' => implode("\n", $details)];
+		}
+
+		$pages = (int) ceil($events['total'] / PlayerReportService::EVENTS_PER_PAGE);
+		$link  = static fn(int $number): array => $number < 1 || $number > $pages ? [] : [['LINK' => '/player/reports/' . $playerId . '?' . http_build_query(['tab' => 'events', 'from' => $period->firstDay(), 'until' => $period->lastDay(), 'min_type' => $minType, 'page' => $number])]];
+
+		return ['events' => [[
+			'LANG_TIME'    => $this->translate('reports_time'),
+			'LANG_TYPE'    => $this->translate('event_type'),
+			'LANG_SOURCE'  => $this->translate('event_source'),
+			'LANG_NAME'    => $this->translate('event_name'),
+			'LANG_DETAILS' => $this->translate('event_details'),
+			'row'          => $rows,
+			'pager'        => $pages > 1 ? [['PAGE' => $page, 'PAGES' => $pages, 'previous' => $link($page - 1), 'next' => $link($page + 1)]] : []
+		]]];
+	}
+
+	/**
+	 * @param array{latest: array<string,int|string|null>, reports: list<array<string,int|string|null>>} $system
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function prepareSystem(array $system, ReportPeriod $period): array
+	{
+		$latest = $system['latest'];
+		if ($latest === [])
+			return $this->prepareEmpty();
+
+		$free   = $latest['disk_total'] > 0 ? $this->formatSize((int) $latest['disk_free']) . ' / ' . $this->formatSize((int) $latest['disk_total']) : '';
+		$values = [
+			'reported_at'  => $this->formatTime((string) $latest['reported_at'], $period),
+			'system_start' => $this->formatTime((string) $latest['system_start'], $period),
+			'time_zone'    => (string) $latest['time_zone'],
+			'disk_free'    => $free,
+			'memory_total' => $latest['memory_total'] > 0 ? $this->formatSize((int) $latest['memory_total']) : '',
+			'hdmi_output'  => (string) $latest['hdmi_output']
+		];
+		$rows = [];
+		foreach (array_filter($values) as $name => $value)
+			$rows[] = ['LANG_NAME' => $this->translate('system_' . $name), 'VALUE' => $value];
+
+		$labels = $cpu = $memory = $disk = $temperature = [];
+		foreach ($system['reports'] as $report)
+		{
+			$labels[]      = $this->formatTime((string) $report['reported_at'], $period);
+			$cpu[]         = $report['cpu_usage'];
+			// a total of 0 is a player which does not tell it
+			$memory[]      = (int) $report['memory_total'] === 0 || $report['memory_used'] === null ? null : $this->percentOf((int) $report['memory_used'], $report['memory_total']);
+			$disk[]        = (int) $report['disk_total'] === 0 || $report['disk_free'] === null ? null : $this->percentOf((int) $report['disk_total'] - (int) $report['disk_free'], $report['disk_total']);
+			$temperature[] = $report['cpu_temperature'];
+		}
+		$charts = [
+			$this->prepareLines($labels, '%', ['system_cpu' => $cpu, 'system_memory' => $memory, 'system_disk' => $disk]),
+			$this->prepareLines($labels, '°C', ['system_temperature' => $temperature])
+		];
+
+		return ['system' => [['value' => $rows, 'chart' => array_merge(...$charts)]]];
+	}
+
+	/**
+	 * @param list<array{name: string, checksum: string, thumb_extension: string, state: string, file_size: int, transferred_size: int}> $files
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function prepareInventory(array $files): array
+	{
+		if ($files === [])
+			return $this->prepareEmpty();
+
+		$rows = [];
+		foreach ($files as $file)
+		{
+			$isComplete = $file['state'] === 'complete';
+			$state      = $isComplete ? $this->translate('inventory_complete') : $this->translate('inventory_transfer') . ' ' . $this->percentOf($file['transferred_size'], $file['file_size']) . ' %';
+			$rows[]     = $this->prepareThumbnail($file) + ['NAME' => $file['name'], 'STATE' => $state, 'STATE_CLASS' => $isComplete ? '' : 'incomplete', 'SIZE' => $this->formatSize($file['file_size'])];
+		}
+
+		return ['inventory' => [['LANG_FILE' => $this->translate('inventory_file'), 'LANG_STATE' => $this->translate('status'), 'LANG_SIZE' => $this->translate('inventory_size'), 'row' => $rows]]];
+	}
+
+	/**
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function prepareEmpty(): array
+	{
+		return ['empty' => [['LANG_EMPTY' => $this->translate('reports_empty')]]];
+	}
+
+	/**
+	 * A value the player never told gets no line, a chart without lines is left out.
+	 *
+	 * @param list<string> $labels
+	 * @param array<string,list<int|string|null>> $series translation => values
+	 * @return list<array{TITLE: string, CHART: string}>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function prepareLines(array $labels, string $unit, array $series): array
+	{
+		$lines = [];
+		foreach ($series as $name => $values)
+		{
+			if (array_filter($values, static fn(int|string|null $value): bool => $value !== null) !== [])
+				$lines[] = ['label' => $this->translate($name), 'values' => $values];
+		}
+		if ($lines === [])
+			return [];
+
+		return [['TITLE' => implode(', ', array_column($lines, 'label')) . ' (' . $unit . ')', 'CHART' => $this->encode(['type' => 'line', 'labels' => $labels, 'series' => $lines, 'max' => $unit === '%' ? 100 : null])]];
+	}
+
+	/**
+	 * @param array{checksum: string, thumb_extension: string, ...} $file
+	 * @return array{thumbnail: list<array{URL: string}>}
+	 */
+	private function prepareThumbnail(array $file): array
+	{
+		return ['thumbnail' => $file['checksum'] === '' ? [] : [['URL' => $this->mediaUrlSigner->thumbUrl($file['checksum'], $file['thumb_extension'] ?: 'jpg')]]];
+	}
+
+	private function percentOf(int $part, int|string|null $total): int
+	{
+		return (int) $total > 0 ? max(0, min(100, (int) round(100 * $part / (int) $total))) : 0;
+	}
+
+	private function formatDuration(int $seconds): string
+	{
+		return sprintf('%d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds, 60) % 60, $seconds % 60);
+	}
+
+	private function formatSize(int $bytes): string
+	{
+		return $bytes >= 1073741824 ? number_format($bytes / 1073741824, 1) . ' GB' : number_format($bytes / 1048576, 1) . ' MB';
+	}
+
+	private function formatTime(string $time, ReportPeriod $period): string
+	{
+		try
+		{
+			return new DateTimeImmutable($time, new DateTimeZone('UTC'))->setTimezone($period->from->getTimezone())->format('Y-m-d H:i');
+		}
+		catch (Exception)
+		{
+			return $time;
+		}
+	}
+
+	/**
+	 * @param array<string,mixed> $chart
+	 */
+	private function encode(array $chart): string
+	{
+		return (string) json_encode($chart, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+	}
+
+	/**
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function translate(string $key): string
+	{
+		return $this->translator->translate($key, 'player');
+	}
+}

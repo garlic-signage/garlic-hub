@@ -2,6 +2,16 @@
 	"_comment": "Third party libraries in public/, which composer does not know. bin/sbom-frontend.php adds them to the SBOM, tests/Architecture/FrontendSbomTest.php checks the hashes. Update a library: replace the files, set version, purl, source and the new sha256 here.",
 	"components": [
 		{
+			"name": "chart.js",
+			"version": "4.6.4",
+			"license": "MIT",
+			"purl": "pkg:npm/chart.js@4.6.4",
+			"source": "https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/",
+			"files": {
+				"public/js/external/chart.umd.min.js": "4d8b806445090302b5726da87680c1ce1a93de0456939203d1c715f23852e544"
+			}
+		},
+		{
 			"name": "dragula",
 			"version": "3.7.3",
 			"license": "MIT",

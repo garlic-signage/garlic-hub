@@ -116,7 +116,8 @@ class ExportServiceTest extends ContainerTestCase
 		$read = fn(string $file): string => (string) file_get_contents($this->workspace->absolute('/var/smil/playlists/1/' . $file . '.smil'));
 		static::assertStringContainsString('src="' . $expected . '"', $read('items'));
 		static::assertStringNotContainsString('cam.example.com', $read('prefetch'));
-		static::assertStringNotContainsString('checksum-video', $read('prefetch') . $read('items'));
+		static::assertStringNotContainsString('checksum-video', $read('prefetch'));
+		static::assertStringNotContainsString('delivery.php/checksum-video', $read('items'));
 	}
 
 	/**

@@ -46,4 +46,23 @@ enum PlayerCommands : string
 	{
 		return [self::REBOOT->value, self::CLEAR_WEBCACHE->value, self::CLEAR_CACHE->value];
 	}
+
+	/**
+	 * Only letters: the id of a task has only letters and digits.
+	 */
+	public function taskPrefix(): string
+	{
+		return str_replace('_', '', $this->value);
+	}
+
+	public static function ofTask(string $taskId): ?self
+	{
+		foreach (self::cases() as $command)
+		{
+			if (preg_match('/^' . $command->taskPrefix() . '\d/', $taskId) === 1)
+				return $command;
+		}
+
+		return null;
+	}
 }

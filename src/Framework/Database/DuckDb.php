@@ -39,10 +39,35 @@ readonly class DuckDb
 	 */
 	public function run(string $sql): void
 	{
+		$this->execute($sql, '');
+	}
+
+	/**
+	 * Large numbers come as text: DuckDB has integers which do not fit into the ones of JSON.
+	 *
+	 * @return list<array<string,mixed>>
+	 * @throws CoreException
+	 */
+	public function query(string $sql): array
+	{
+		$rows = json_decode($this->execute($sql, ' -json'), true);
+		if (!is_array($rows))
+			throw new CoreException('The answer of DuckDB is no JSON.');
+
+		return array_values(array_filter($rows, is_array(...)));
+	}
+
+	/**
+	 * @throws CoreException
+	 */
+	private function execute(string $sql, string $option): string
+	{
 		$settings = self::SETTINGS . 'SET temp_directory=' . self::quote($this->temporaryDirectory) . '; ';
 
 		// without the file of the user (~/.duckdbrc)
-		$this->shellExecutor->setCommand(escapeshellarg($this->program) . ' -init /dev/null -c ' . escapeshellarg($settings . $sql))->execute();
+		$result = $this->shellExecutor->setCommand(escapeshellarg($this->program) . ' -init /dev/null' . $option . ' -c ' . escapeshellarg($settings . $sql))->execute();
+
+		return implode("\n", $result['output']);
 	}
 
 	public static function quote(string $text): string

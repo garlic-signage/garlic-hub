@@ -130,6 +130,7 @@ class ShowSettingsControllerTest extends TestCase
 			'is_number'    => [],
 			'is_text'      => [],
 			'is_url'       => [],
+			'is_secret'    => [],
 			'is_select'    => [],
 			'LANG_DEFAULT' => 'system.default_value: ' . $default,
 			'is_changed'   => []
@@ -196,10 +197,12 @@ class ShowSettingsControllerTest extends TestCase
 			self::setting(new SettingField('Defaults', 'volume', SettingType::NUMBER, 'volume', 0, 100), '80', '100'),
 			self::setting(new SettingField('Defaults', 'duration', SettingType::NUMBER, 'duration'), '15', '15'),
 			self::setting(new SettingField('Defaults', 'fit', SettingType::SELECT, 'fit', options: ['meet', 'slice', 'fill']), 'slice', 'meet'),
+			['changed' => true] + self::setting(new SettingField('Defaults', 'key', SettingType::SECRET, 'key'), '', ''),
 		]]);
 
 		static::assertInstanceOf(PageResponse::class, $response);
 		$fields = $response->getTemplateData()['tabs'][0]['fields'];
+		static::assertSame([['PLACEHOLDER' => '••••••••']], array_pop($fields)['is_secret']);
 		static::assertSame([
 			['is_switch' => ['CHECKED' => ''], 'is_number' => [], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: system.value_on'],
 			['is_switch' => [], 'is_number' => ['MIN' => 0, 'MAX' => 100], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 100'],

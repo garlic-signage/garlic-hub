@@ -42,11 +42,14 @@ class SubscriptionPreparer extends AbstractPreparer implements PreparerInterface
 		if (!empty($this->playerEntity->getCommands()))
 			$subscriptions[] = $this->replaceTaskSchedule();
 
-		if (count($this->playerEntity->getReports()) === 0 || $this->playerEntity->getReportServer() === '')
-			return $subscriptions;
-
-		// the reports are a list of names: ['inventory', 'played', ...]
+		// a list of names: ['inventory', 'played', ...]. Without an address there is nobody who takes the report
+		$ofHub   = [PlayerReports::INVENTORY->value, PlayerReports::TASKS_EXECUTIONS->value];
 		$reports = $this->playerEntity->getReports();
+		if ($reports !== [] && $this->playerEntity->getHubReportServer() === '')
+			$reports = array_diff($reports, $ofHub);
+		if ($reports !== [] && $this->playerEntity->getReportServer() === '')
+			$reports = array_intersect($reports, $ofHub);
+
 		if (in_array(PlayerReports::INVENTORY->value, $reports, true))
 			$subscriptions[] = $this->replaceReportInventory();
 		if (in_array(PlayerReports::PLAYED->value, $reports, true))
@@ -83,7 +86,7 @@ class SubscriptionPreparer extends AbstractPreparer implements PreparerInterface
 	{
 		return [
 			'SUBSCRIPTION_TYPE'   => 'InventoryReport',
-			'SUBSCRIPTION_ACTION' => $this->playerEntity->getReportServer() . '/inventory-' . $this->playerEntity->getUuid() . '.xml',
+			'SUBSCRIPTION_ACTION' => $this->playerEntity->getHubReportServer() . '/inventory-' . $this->playerEntity->getUuid() . '.xml',
 			'SUBSCRIPTION_METHOD' => 'put'
 		];
 	}
@@ -136,7 +139,7 @@ class SubscriptionPreparer extends AbstractPreparer implements PreparerInterface
 	{
 		return [
 			'SUBSCRIPTION_TYPE' => 'TaskExecutionReport',
-			'SUBSCRIPTION_ACTION' => $this->playerEntity->getReportServer() . '/task_execution-' . $this->playerEntity->getUuid(). '.xml',
+			'SUBSCRIPTION_ACTION' => $this->playerEntity->getHubReportServer() . '/task_execution-' . $this->playerEntity->getUuid(). '.xml',
 			'SUBSCRIPTION_METHOD' => 'put'
 		];
 	}

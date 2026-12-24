@@ -28,4 +28,6 @@ enum SettingType: string
 	case TEXT   = 'text';
 	case URL    = 'url';
 	case SELECT = 'select';
+	/** stored encrypted, never shown again and not in the audit log, an empty field keeps the stored one */
+	case SECRET = 'secret';
 }
