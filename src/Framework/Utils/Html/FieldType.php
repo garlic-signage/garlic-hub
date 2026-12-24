@@ -31,6 +31,7 @@ namespace App\Framework\Utils\Html;
 enum FieldType: string
 {
 	case TEXT         = 'text';
+	case TEXTAREA     = 'textarea';
 	case AUTOCOMPLETE = 'autocomplete';
 	case NUMBER       = 'number';
 	case DROPDOWN     = 'dropdown';

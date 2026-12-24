@@ -32,6 +32,8 @@ const PAGE = `
 			<li class="push">Push</li>
 			<li class="goto"><a href="">Go to playlist</a></li>
 			<li class="preview">Preview</li>
+			<li class="master-data"><a href="">Master data</a></li>
+			<li class="connectivity"><a href="">Connectivity</a></li>
 			<li class="share">Share</li>
 			<li class="delete" data-confirm="Delete the player?">Delete</li>
 		</ul>
@@ -183,7 +185,7 @@ Deno.test('the factory builds the menu of the players from its template', () =>
 	const menu = page.factory.create();
 
 	assertInstanceOf(menu, PlayerActionsContextMenu);
-	assertEquals(menu.view.menu.querySelectorAll('li').length, 7);
+	assertEquals(menu.view.menu.querySelectorAll('li').length, 9);
 });
 
 Deno.test('the rights of the player are asked for the clicked row', async () =>
@@ -202,8 +204,10 @@ Deno.test('a player with a playlist in the intranet has every entry, the link go
 
 	await open(page);
 
-	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview', 'share', 'delete']);
+	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview', 'master-data', 'connectivity', 'share', 'delete']);
 	assertEquals(page.document.querySelector('body > .context-menu .goto a').getAttribute('href'), '/playlists/compose/5');
+	assertEquals(page.document.querySelector('body > .context-menu .master-data a').getAttribute('href'), '/player/master-data/7');
+	assertEquals(page.document.querySelector('body > .context-menu .connectivity a').getAttribute('href'), '/player/connectivity/7');
 });
 
 Deno.test('a player without a playlist can only get one', async () =>
@@ -213,7 +217,7 @@ Deno.test('a player without a playlist can only get one', async () =>
 
 	await open(page);
 
-	assertEquals(entries(page), ['assign', 'share', 'delete']);
+	assertEquals(entries(page), ['assign', 'master-data', 'connectivity', 'share', 'delete']);
 });
 
 Deno.test('only a player in the intranet gets the playlist pushed', async () =>
@@ -223,7 +227,7 @@ Deno.test('only a player in the intranet gets the playlist pushed', async () =>
 
 	await open(page);
 
-	assertEquals(entries(page), ['assign', 'unassign', 'goto', 'preview', 'share', 'delete']);
+	assertEquals(entries(page), ['assign', 'unassign', 'goto', 'preview', 'master-data', 'connectivity', 'share', 'delete']);
 });
 
 Deno.test('the share dialog gets its entry, the player and the right', async () =>
@@ -235,7 +239,7 @@ Deno.test('the share dialog gets its entry, the player and the right', async () 
 
 	const [[item, unitId, allowed]] = page.shared;
 	assertEquals([item.className, unitId, allowed], ['share', 7, false]);
-	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview']);
+	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview', 'master-data', 'connectivity']);
 });
 
 Deno.test('without the right to edit there is no menu', async () =>

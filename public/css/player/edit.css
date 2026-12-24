@@ -1,1 +1,4 @@
 #api_endpoint {width: 40rem;}
+#location_description, #location_street {width: 40rem; max-width: 100%;}
+#location_country, #location_city {width: 20rem; max-width: 100%;}
+#location_zip, #location_longitude, #location_latitude {width: 12rem;}

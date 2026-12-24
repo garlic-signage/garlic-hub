@@ -88,6 +88,8 @@ class DatatableBuilderTest extends TestCase
 		$this->parameters->setValueOfParameter('activity', 'active');
 		$this->parameters->setValueOfParameter('player_name', 'Lobby');
 		$this->parameters->setValueOfParameter('model', '3');
+		$this->parameters->setValueOfParameter('location_zip', '50667');
+		$this->parameters->setValueOfParameter('location_city', 'Köln');
 		$this->parameters->setValueOfParameter('UID', 4);
 	}
 
@@ -107,11 +109,13 @@ class DatatableBuilderTest extends TestCase
 		$this->builder->collectFormElements();
 
 		$form = $this->builder->getDatatableStructure()['form'];
-		static::assertSame(['activity', 'player_name', 'model', 'UID'], array_keys($form));
+		static::assertSame(['activity', 'player_name', 'model', 'location_zip', 'location_city', 'UID'], array_keys($form));
 		static::assertSame([
 			[FieldType::DROPDOWN, 'player.activity', 'player.activity', 'active'],
 			[FieldType::TEXT, 'player.player_name', 'player.player_name', 'Lobby'],
 			[FieldType::DROPDOWN, 'player.model', 'player.model', '3'],
+			[FieldType::TEXT, 'player.location_zip', 'player.location_zip', '50667'],
+			[FieldType::TEXT, 'player.location_city', 'player.location_city', 'Köln'],
 			[FieldType::AUTOCOMPLETE, 'main.owner', 'main.owner', '4']
 		], array_map(static fn($field): array => [$field->getType(), $field->getTitle(), $field->getLabel(), $field->getValue()], array_values($form)));
 		static::assertInstanceOf(DropdownField::class, $form['activity']);
@@ -128,7 +132,7 @@ class DatatableBuilderTest extends TestCase
 
 		$this->builder->collectFormElements();
 
-		static::assertSame(['player_name', 'model'], array_keys($this->builder->getDatatableStructure()['form']));
+		static::assertSame(['player_name', 'model', 'location_zip', 'location_city'], array_keys($this->builder->getDatatableStructure()['form']));
 	}
 
 	#[Group('units')]

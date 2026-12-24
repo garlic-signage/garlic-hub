@@ -36,6 +36,7 @@ use App\Framework\Utils\Html\FieldType;
 use App\Framework\Utils\Html\HiddenField;
 use App\Framework\Utils\Html\NumberField;
 use App\Framework\Utils\Html\PasswordField;
+use App\Framework\Utils\Html\TextareaField;
 use App\Framework\Utils\Html\TextField;
 use App\Framework\Utils\Html\TextRenderer;
 use App\Framework\Utils\Html\UrlField;
@@ -83,6 +84,7 @@ class FieldsRenderFactoryTest extends TestCase
 
 		return [
 			'text'           => [static fn() => new TextField($id + ['type' => FieldType::TEXT]), '<input type="text" '],
+			'textarea'       => [static fn() => new TextareaField($id + ['type' => FieldType::TEXTAREA]), '<textarea '],
 			'number'         => [static fn() => new NumberField($id + ['type' => FieldType::NUMBER]), '<input type="number" '],
 			'email'          => [static fn() => new EmailField($id + ['type' => FieldType::EMAIL]), '<input type="email" '],
 			'password'       => [static fn() => new PasswordField($id + ['type' => FieldType::PASSWORD]), '<div class="password-container">'],

@@ -29,6 +29,7 @@ use App\Framework\Exceptions\ModuleException;
 use App\Framework\Exceptions\NotFoundException;
 use App\Framework\Exceptions\TranslatableModuleException;
 use App\Framework\Exceptions\UserException;
+use App\Framework\Helper\Serialization;
 use App\Modules\Auth\UserSession;
 use App\Modules\Player\Repositories\PlayerRepository;
 use App\Modules\Playlists\Helper\PlaylistMode;
@@ -109,6 +110,56 @@ class PlayerService
 			$this->playerTokenService->deleteToken($playerId);
 
 		return $this->playerRepository->update($playerId, $this->collectData($saveData));
+	}
+
+	/**
+	 * The player with the name of its owner and the description of its location as text.
+	 * Only an admin gives a player to another user, an editor of a shared player changes the location.
+	 *
+	 * @return array<string,mixed>
+	 * @throws AccessDeniedException
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws NotFoundException
+	 * @throws UserException
+	 */
+	public function fetchMasterData(int $playerId): array
+	{
+		$this->fetchAclCheckedPlayerData($playerId);
+
+		$player = $this->playerRepository->findFirstWithUserName($playerId);
+		$owner  = ['UID' => (int) ($player['UID'] ?? 0), 'company_id' => (int) ($player['company_id'] ?? 0)];
+
+		$player['location_description'] = Serialization::unserializeSecure($player['location_data'] ?? null)['description'] ?? '';
+		$player['can_change_owner']     = $this->playerValidator->isAdmin($this->userSession->getUID(), $owner);
+
+		return $player;
+	}
+
+	/**
+	 * @param array<string,mixed> $masterData
+	 * @throws AccessDeniedException
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws NotFoundException
+	 * @throws UserException
+	 */
+	public function updateMasterData(int $playerId, array $masterData): int
+	{
+		// the caller may have checked the rights already, a method which writes does not rely on that
+		$player = $this->fetchMasterData($playerId);
+
+		$fields   = ['location_street', 'location_country', 'location_zip', 'location_city', 'location_longitude', 'location_latitude'];
+		$saveData = array_intersect_key($masterData, array_flip($fields));
+		if (isset($masterData['location_description']))
+			$saveData['location_data'] = serialize(['description' => $masterData['location_description']]);
+
+		if ($player['can_change_owner'] === true && isset($masterData['UID']))
+			$saveData['UID'] = $masterData['UID'];
+
+		return $this->playerRepository->update($playerId, $saveData);
 	}
 
 	/**

@@ -34,6 +34,7 @@ use App\Framework\Utils\Html\FieldType;
 use App\Framework\Utils\Html\HiddenField;
 use App\Framework\Utils\Html\NumberField;
 use App\Framework\Utils\Html\PasswordField;
+use App\Framework\Utils\Html\TextareaField;
 use App\Framework\Utils\Html\TextField;
 use App\Framework\Utils\Html\UrlField;
 use Defuse\Crypto\Exception\EnvironmentIsBrokenException;
@@ -61,6 +62,7 @@ class FieldsFactoryTest extends TestCase
 	{
 		return [
 			'text'           => ['createTextField', TextField::class, FieldType::TEXT, []],
+			'textarea'       => ['createTextareaField', TextareaField::class, FieldType::TEXTAREA, []],
 			'number'         => ['createNumberField', NumberField::class, FieldType::NUMBER, []],
 			'autocomplete'   => ['createAutocompleteField', AutocompleteField::class, FieldType::AUTOCOMPLETE, ['data-label' => 'test-label']],
 			'dropdown'       => ['createDropdownField', DropdownField::class, FieldType::DROPDOWN, ['options' => []]],

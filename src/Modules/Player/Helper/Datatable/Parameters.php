@@ -37,6 +37,8 @@ class Parameters extends BaseFilterParameters
 	const string PARAMETER_PLAYER_NAME = 'player_name';
 	const string PARAMETER_UUID = 'uuid';
 	const string PARAMETER_MODEL = 'model';
+	const string PARAMETER_LOCATION_ZIP = 'location_zip';
+	const string PARAMETER_LOCATION_CITY = 'location_city';
 	const string PARAMETER_PLAYER_ID = 'player_id';
 
 	/**
@@ -46,6 +48,8 @@ class Parameters extends BaseFilterParameters
 		self::PARAMETER_PLAYER_NAME => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
 		// a string: the model 0 is "unknown", only the empty value of the select means all models
 		self::PARAMETER_MODEL => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
+		self::PARAMETER_LOCATION_ZIP => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
+		self::PARAMETER_LOCATION_CITY => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
 		self::PARAMETER_UUID => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
 	];
 

@@ -37,6 +37,7 @@ use App\Framework\Utils\Html\FormBuilder;
 use App\Framework\Utils\Html\HiddenField;
 use App\Framework\Utils\Html\NumberField;
 use App\Framework\Utils\Html\PasswordField;
+use App\Framework\Utils\Html\TextareaField;
 use App\Framework\Utils\Html\TextField;
 use App\Framework\Utils\Html\UrlField;
 use Defuse\Crypto\Exception\EnvironmentIsBrokenException;
@@ -73,6 +74,7 @@ class FormBuilderTest extends TestCase
 	{
 		return [
 			'text'           => [FieldType::TEXT, TextField::class, []],
+			'textarea'       => [FieldType::TEXTAREA, TextareaField::class, []],
 			'number'         => [FieldType::NUMBER, NumberField::class, []],
 			'dropdown'       => [FieldType::DROPDOWN, DropdownField::class, ['options' => []]],
 			'url'            => [FieldType::URL, UrlField::class, []],

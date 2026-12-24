@@ -127,8 +127,8 @@ class DatatablePreparer extends AbstractDatatablePreparer
 					case 'player_name':
 						$resultElements['is_link'] = $this->prepareService->getBodyPreparer()->formatLink(
 							$player[$innerKey],
-							$this->translator->translate('api_connectivity', 'player'),
-							'/player/connectivity/'.$player['player_id'],
+							$this->translator->translate('master_data', 'player'),
+							'/player/master-data/'.$player['player_id'],
 							'player_name_'.$player['player_id'],
 						);
 						break;
@@ -166,6 +166,8 @@ class DatatablePreparer extends AbstractDatatablePreparer
 			'LANG_GOTO_PLAYLIST' => $this->translator->translate('goto_playlist', 'player'),
 			'LANG_PUSH_PLAYLIST' => $this->translator->translate('push_playlist', 'player'),
 			'LANG_PREVIEW' => $this->translator->translate('preview', 'player'),
+			'LANG_MASTER_DATA' => $this->translator->translate('master_data', 'player'),
+			'LANG_CONNECTIVITY' => $this->translator->translate('api_connectivity', 'player'),
 			'LANG_SHARE' => $this->translator->translate('share_unit', 'users'),
 			'LANG_PLAYER_DELETE' => $this->translator->translate('delete', 'main'),
 			'LANG_PLAYER_DELETE_CONFIRM' => $this->translator->translate('delete_confirm', 'player')

@@ -62,6 +62,8 @@ export class PlayerActionsContextMenu extends ActionsContextMenu
 		}
 
 		this.#addAssignEventListener(); // always active
+		this.view.setLink("master-data", "/player/master-data/" + this.unitId);
+		this.view.setLink("connectivity", "/player/connectivity/" + this.unitId);
 		this.#shareDialog.attachTo(this.view.item("share"), this.unitId, rights.can_share);
 
 		if (!rights.has_playlist || !rights.is_intranet)

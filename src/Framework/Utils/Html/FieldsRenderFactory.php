@@ -37,6 +37,7 @@ class FieldsRenderFactory
 		return match (true)
 		{
 			$field instanceof TextField          => $this->getCachedRenderer(TextRenderer::class)->render($field),
+			$field instanceof TextareaField      => $this->getCachedRenderer(TextareaRenderer::class)->render($field),
 			$field instanceof NumberField        => $this->getCachedRenderer(NumberRenderer::class)->render($field),
 			$field instanceof DropdownField      => $this->getCachedRenderer(DropdownRenderer::class)->render($field),
 			$field instanceof AutocompleteField  => $this->getCachedRenderer(AutocompleteRenderer::class)->render($field),

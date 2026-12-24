@@ -95,7 +95,7 @@ class ShowDatatableControllerTest extends PlayerControllerTestCase
 
 		static::assertSame('player/datatable', $this->list()->getTemplate());
 		static::assertSame(['last_access', 'player_name', 'model', 'playlist_id'], array_column($data['elements_result_header'], 'CONTROL_NAME'));
-		static::assertSame(['LANG_ASSIGN_PLAYLIST', 'LANG_UNASSIGN_PLAYLIST', 'LANG_GOTO_PLAYLIST', 'LANG_PUSH_PLAYLIST', 'LANG_PREVIEW', 'LANG_SHARE', 'LANG_PLAYER_DELETE', 'LANG_PLAYER_DELETE_CONFIRM'], array_keys($data['player_actions_contextmenu']));
+		static::assertSame(['LANG_ASSIGN_PLAYLIST', 'LANG_UNASSIGN_PLAYLIST', 'LANG_GOTO_PLAYLIST', 'LANG_PUSH_PLAYLIST', 'LANG_PREVIEW', 'LANG_MASTER_DATA', 'LANG_CONNECTIVITY', 'LANG_SHARE', 'LANG_PLAYER_DELETE', 'LANG_PLAYER_DELETE_CONFIRM'], array_keys($data['player_actions_contextmenu']));
 		foreach ($data['player_actions_contextmenu'] as $key => $text)
 			static::assertNotSame('', $text, $key);
 	}
@@ -119,14 +119,14 @@ class ShowDatatableControllerTest extends PlayerControllerTestCase
 		static::assertStringContainsString('2', (string) $this->list()->getTemplateData()['LANG_COUNT_SEARCH_RESULTS']);
 	}
 
-	public function testThePlayerNameIsALinkToTheNetworkSettings(): void
+	public function testThePlayerNameIsALinkToTheMasterData(): void
 	{
 		$this->actingAs(1);
 
 		$cell = $this->rows()[2]['player_name'];
 
 		static::assertSame('Bernds Player', $cell['is_link']['CONTROL_ELEMENT_VALUE_NAME']);
-		static::assertSame('/player/connectivity/3', $cell['is_link']['CONTROL_ELEMENT_VALUE_LINK']);
+		static::assertSame('/player/master-data/3', $cell['is_link']['CONTROL_ELEMENT_VALUE_LINK']);
 		static::assertSame('player_name_3', $cell['is_link']['CONTROL_ELEMENT_VALUE_ID']);
 	}
 
@@ -217,7 +217,7 @@ class ShowDatatableControllerTest extends PlayerControllerTestCase
 		$this->lastAccessSecondsAgo(1, 10);
 		$this->lastAccessSecondsAgo(2, 5000);
 
-		static::assertSame(['player_name', 'model'], array_column($this->list()->getTemplateData()['form_element'], 'LANG_ELEMENT_NAME'));
+		static::assertSame(['player_name', 'model', 'location_zip', 'location_city'], array_column($this->list()->getTemplateData()['form_element'], 'LANG_ELEMENT_NAME'));
 		static::assertSame([1, 2, 3, 4], $this->idsOf(['activity' => 'active']));
 	}
 

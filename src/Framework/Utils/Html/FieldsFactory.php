@@ -40,6 +40,14 @@ class FieldsFactory
 	/**
 	 * @param array<string,mixed> $attributes
 	 */
+	public function createTextareaField(array $attributes): TextareaField
+	{
+		return new TextareaField($attributes);
+	}
+
+	/**
+	 * @param array<string,mixed> $attributes
+	 */
 	public function createNumberField(array $attributes): NumberField
 	{
 		return new NumberField($attributes);

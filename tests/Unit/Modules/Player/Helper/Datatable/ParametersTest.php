@@ -52,7 +52,7 @@ class ParametersTest extends TestCase
 	#[Group('units')]
 	public function testConstructor(): void
 	{
-		static::assertCount(7, $this->parameters->getCurrentParameters());
+		static::assertCount(9, $this->parameters->getCurrentParameters());
 		static::assertSame('player', $this->parameters->getModuleName());
 	}
 

@@ -97,6 +97,18 @@ class DatatableBuilder extends AbstractDatatableBuilder
 			'options' => $this->translator->translateArrayForOptions(Parameters::PARAMETER_MODEL.'_selects', 'player')
 		]);
 
+		foreach ([Parameters::PARAMETER_LOCATION_ZIP, Parameters::PARAMETER_LOCATION_CITY] as $name)
+		{
+			$form[$name] = $this->buildService->buildFormField([
+				'type' => FieldType::TEXT,
+				'id' => $name,
+				'name' => $name,
+				'title' => $this->translator->translate($name, 'player'),
+				'label' => $this->translator->translate($name, 'player'),
+				'value' => $this->parameters->getValueOfParameter($name)
+			]);
+		}
+
 		if ($this->parameters->hasParameter(BaseParameters::PARAMETER_UID))
 		{
 			$form[BaseParameters::PARAMETER_UID] = $this->buildService->buildFormField([

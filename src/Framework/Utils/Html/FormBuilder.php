@@ -84,6 +84,7 @@ class FormBuilder
 	{
 		return match ($attributes['type']) {
 			FieldType::TEXT           => $this->fieldsFactory->createTextField($attributes),
+			FieldType::TEXTAREA       => $this->fieldsFactory->createTextareaField($attributes),
 			FieldType::NUMBER         => $this->fieldsFactory->createNumberField($attributes),
 			FieldType::DROPDOWN       => $this->fieldsFactory->createDropdownField($attributes),
 			FieldType::URL            => $this->fieldsFactory->createUrlField($attributes),

@@ -43,6 +43,18 @@ class PlayerRepository extends SqlBase
 	}
 
 	/**
+	 * @return array<string,mixed>
+	 * @throws Exception
+	 */
+	public function findFirstWithUserName(int $playerId): array
+	{
+		$select = [$this->table.'.*', 'user_main.username', 'user_main.company_id'];
+		$join   = ['user_main' => 'user_main.UID=' . $this->table . '.UID'];
+
+		return $this->findAllByWithFields($select, ['player_id' => $playerId], $join)[0] ?? [];
+	}
+
+	/**
 	 * Without UID all players (module admin), with UID the own ones and the shared ones, like the list.
 	 *
 	 * @param list<int> $sharedPlayerIds

@@ -108,7 +108,7 @@ class ShowDatatableEnterpriseTest extends PlayerControllerTestCase
 		$data = $this->list()->getTemplateData();
 
 		static::assertSame(['last_access', 'player_name', 'UID', 'model', 'playlist_id'], array_column($data['elements_result_header'], 'CONTROL_NAME'));
-		static::assertEqualsCanonicalizing(['activity', 'player_name', 'model', 'UID'], array_column($data['form_element'], 'LANG_ELEMENT_NAME'));
+		static::assertEqualsCanonicalizing(['activity', 'player_name', 'model', 'location_zip', 'location_city', 'UID'], array_column($data['form_element'], 'LANG_ELEMENT_NAME'));
 	}
 
 	public function testTheOwnerIsShownWithItsName(): void

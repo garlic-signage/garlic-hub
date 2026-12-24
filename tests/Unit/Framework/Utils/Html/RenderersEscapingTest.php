@@ -44,7 +44,9 @@ use App\Framework\Utils\Html\NumberField;
 use App\Framework\Utils\Html\NumberRenderer;
 use App\Framework\Utils\Html\PasswordField;
 use App\Framework\Utils\Html\PasswordRenderer;
+use App\Framework\Utils\Html\TextareaField;
 use App\Framework\Utils\Html\TextField;
+use App\Framework\Utils\Html\TextareaRenderer;
 use App\Framework\Utils\Html\TextRenderer;
 use App\Framework\Utils\Html\UrlField;
 use App\Framework\Utils\Html\UrlRenderer;
@@ -82,6 +84,7 @@ class RenderersEscapingTest extends TestCase
 
 		return [
 			'text'      => [new TextRenderer(), static fn() => new TextField($common(FieldType::TEXT))],
+			'textarea'  => [new TextareaRenderer(), static fn() => new TextareaField($common(FieldType::TEXTAREA))],
 			'number'    => [new NumberRenderer(), static fn() => new NumberField($common(FieldType::NUMBER))],
 			'email'     => [new EmailRenderer(), static fn() => new EmailField($common(FieldType::EMAIL))],
 			'hidden'    => [new HiddenRenderer(), static fn() => new HiddenField($common(FieldType::HIDDEN))],

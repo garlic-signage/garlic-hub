@@ -35,6 +35,7 @@ use App\Modules\Player\Controller\PlayerController;
 use App\Modules\Player\Controller\PlayerPlaylistController;
 use App\Modules\Player\Controller\PlayerIndexController;
 use App\Modules\Player\Controller\ShowConnectivityController;
+use App\Modules\Player\Controller\ShowMasterDataController;
 use App\Modules\Playlists\Controller\ConditionalPlayController;
 use App\Modules\Playlists\Controller\ExportController;
 use App\Modules\Playlists\Controller\ItemsController;
@@ -156,6 +157,8 @@ $app->group('', function (RouteCollectorProxy $group) use ($container)
 	$group->get('/player', resolve([\App\Modules\Player\Controller\ShowDatatableController::class, 'show'], $container));
 	$group->get('/player/connectivity/{player_id}', resolve([ShowConnectivityController::class, 'show'], $container));
 	$group->post('/player/connectivity', resolve([ShowConnectivityController::class, 'store'], $container));
+	$group->get('/player/master-data/{player_id}', resolve([ShowMasterDataController::class, 'show'], $container));
+	$group->post('/player/master-data', resolve([ShowMasterDataController::class, 'store'], $container));
 
 	$group->get('/templates', resolve([\App\Modules\Templates\Controller\ShowDatatableController::class, 'show'], $container));
 	$group->get('/templates/settings/{type:canvas|svg|html}', resolve([\App\Modules\Templates\Controller\ShowSettingsController::class, 'create'], $container));

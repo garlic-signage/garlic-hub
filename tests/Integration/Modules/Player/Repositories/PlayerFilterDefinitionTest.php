@@ -63,6 +63,16 @@ class PlayerFilterDefinitionTest extends RepositoryTestCase
 		return array_map('intval', array_column($this->query->findForModuleAdmin($this->definition, $parameters), 'player_id'));
 	}
 
+	public function testTheFiltersByZipCodeAndCity(): void
+	{
+		$this->connection->executeStatement("UPDATE player SET location_zip = '50667', location_city = 'Köln' WHERE player_id IN (1, 2)");
+		$this->connection->executeStatement("UPDATE player SET location_zip = '01067', location_city = 'Dresden' WHERE player_id = 3");
+
+		static::assertEqualsCanonicalizing([1, 2], $this->idsFor(['location_city' => 'Köln']));
+		static::assertSame([3], $this->idsFor(['location_zip' => '01067']));
+		static::assertSame([], $this->idsFor(['location_zip' => '01067', 'location_city' => 'Köln']));
+	}
+
 	private function lastAccessSecondsAgo(int $playerId, int $seconds): void
 	{
 		$this->connection->executeStatement('UPDATE player SET last_access = ? WHERE player_id = ?', [gmdate('Y-m-d H:i:s', time() - $seconds), $playerId]);
