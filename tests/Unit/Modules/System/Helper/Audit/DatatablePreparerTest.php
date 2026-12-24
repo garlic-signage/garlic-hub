@@ -56,7 +56,7 @@ class DatatablePreparerTest extends TestCase
 	{
 		parent::setUp();
 		$translator = $this->createStub(Translator::class);
-		$translator->method('translate')->willReturnCallback(static fn(string $key, string $module): string => $module . '.' . $key);
+		$translator->method('translate')->willReturnCallback(static fn(string $key, string $module): string => $key === 'detail_untranslated' ? '' : $module . '.' . $key);
 		$session    = new MemorySession();
 		$urlBuilder = new UrlBuilder();
 
@@ -134,6 +134,22 @@ class DatatablePreparerTest extends TestCase
 		static::assertSame('„mallory" (system.unknown)', $row['UID']);
 		static::assertSame('', $row['target_UID']);
 		static::assertSame('', $row['details']);
+	}
+
+	#[Group('units')]
+	public function testSwitchesAreYesOrNo(): void
+	{
+		$details = $this->row(['details' => '{"enabled":1,"secret_changed":false}'])['details'];
+		static::assertSame('system.detail_enabled: system.detail_yes; system.detail_secret_changed: system.detail_no', $details);
+
+		$details = $this->row(['details' => '{"enabled":0,"secret_changed":true}'])['details'];
+		static::assertSame('system.detail_enabled: system.detail_no; system.detail_secret_changed: system.detail_yes', $details);
+	}
+
+	#[Group('units')]
+	public function testADetailWithoutATranslationShowsItsKey(): void
+	{
+		static::assertSame('untranslated: abc', $this->row(['details' => '{"untranslated":"abc"}'])['details']);
 	}
 
 	#[Group('units')]

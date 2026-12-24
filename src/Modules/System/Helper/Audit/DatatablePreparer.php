@@ -141,7 +141,11 @@ class DatatablePreparer extends AbstractDatatablePreparer
 
 		$parts = [];
 		foreach ($details as $key => $value)
-			$parts[] = $this->translator->translate('detail_' . $key, self::MODULE_NAME) . ': ' . $this->formatValue($key, $value);
+		{
+			// a detail without a translation shows its key
+			$label   = $this->translator->translate('detail_' . $key, self::MODULE_NAME) ?: $key;
+			$parts[] = $label . ': ' . $this->formatValue($key, $value);
+		}
 
 		return implode('; ', $parts);
 	}
@@ -154,6 +158,10 @@ class DatatablePreparer extends AbstractDatatablePreparer
 	{
 		if ($key === 'role' && is_string($value))
 			return $this->translator->translate('role_' . $value, 'users');
+
+		// enabled is stored as 1 or 0
+		if (is_bool($value) || $key === 'enabled')
+			return $this->translator->translate($value ? 'detail_yes' : 'detail_no', self::MODULE_NAME);
 
 		if (!is_array($value))
 			return is_scalar($value) ? (string) $value : '';
