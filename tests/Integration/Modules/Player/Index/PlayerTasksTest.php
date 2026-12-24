@@ -25,6 +25,7 @@ use App\Modules\Player\Controller\PlayerTasksController;
 use App\Modules\Player\Enums\PlayerModel;
 use App\Modules\Player\Enums\PlayerStatus;
 use App\Modules\Player\Repositories\PlayerIndexRepository;
+use App\Shared\Settings\SettingsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Http\Message\ResponseInterface;
@@ -100,6 +101,38 @@ class PlayerTasksTest extends PlayerIndexTestCase
 		$this->fetchTasks();
 		$path = $this->service()->handleIndexRequest(2, self::AGENT, $server, false);
 		static::assertStringNotContainsString('TaskSchedule', (string) file_get_contents($path));
+	}
+
+	/**
+	 * @return array<string,array{array<string,string>,list<string>}> the settings, the addresses in the index
+	 */
+	public static function reportServers(): array
+	{
+		$external = ['Reports.enabled' => '1', 'Reports.server' => 'external', 'Reports.report_server_url' => 'https://reports.example.com/upload/'];
+
+		return [
+			'default'  => [[], []],
+			'internal' => [['Reports.enabled' => '1', 'Reports.server' => 'internal'], ['http://hub.example.com:8080/device-logs/inventory-' . self::UUID . '.xml', 'http://hub.example.com:8080/device-logs']],
+			'external' => [$external, ['https://reports.example.com/upload/inventory-' . self::UUID . '.xml', 'https://reports.example.com/upload']],
+			'off'      => [['Reports.enabled' => '0'] + $external, []]
+		];
+	}
+
+	/**
+	 * @param array<string,string> $settings
+	 * @param list<string> $expected
+	 */
+	#[DataProvider('reportServers')]
+	public function testTheIndexNamesTheReportsOnlyWhileTheyAreOn(array $settings, array $expected): void
+	{
+		$this->container->get(SettingsService::class)->save(1, 'player', $settings);
+		$this->give('');
+		$this->connection->executeStatement("UPDATE player SET reports = 'inventory,played'");
+
+		$path = $this->service()->handleIndexRequest(2, self::AGENT, ['HTTP_HOST' => 'hub.example.com:8080'], false);
+
+		preg_match_all('#<action>(.*)</action>#', (string) file_get_contents($path), $found);
+		static::assertSame($expected, $found[1]);
 	}
 
 	public function testTheRestartIsTheLastTaskAndNothingIsOfferedTwice(): void

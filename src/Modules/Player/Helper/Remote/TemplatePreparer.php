@@ -31,7 +31,7 @@ use App\Modules\Player\Helper\NetworkSettings\SettingsFormBuilder;
 
 /**
  * The page of the remote maintenance: a tab per form. What a player has depends on its model, see PlayerModel.
- * garlic-player without a supervisor and a player of an unknown model have only the connectivity.
+ * garlic-player without a supervisor has only the reports and the connectivity, an unknown model only the connectivity.
  */
 class TemplatePreparer
 {
@@ -57,7 +57,7 @@ class TemplatePreparer
 		$dataSections['form_action']       = '/player/remote/connectivity#connectivity';
 		$dataSections['save_button_label'] = $this->translator->translate('save', 'main');
 
-		$tabs     = [...($player['has_firmware'] ? ['commands'] : []), ...($player['has_configuration'] ? ['configuration'] : []), 'connectivity'];
+		$tabs     = [...($player['has_firmware'] ? ['commands'] : []), ...($player['has_configuration'] ? ['configuration'] : []), ...($player['selectable_reports'] !== [] ? ['reports'] : []), 'connectivity'];
 		$template = $this->formTemplatePreparer->prepareUITemplate($dataSections);
 		$template['this_layout']['data'] += [
 			'CSRF_TOKEN'    => $this->csrfToken->getToken(),
@@ -66,7 +66,8 @@ class TemplatePreparer
 			'tabs'          => array_map(fn(string $tab): array => ['MODULE' => $tab, 'LANG_MODULE' => $this->translate('remote_' . $tab)], $tabs),
 			'no_playlist'   => $player['has_firmware'] && (int) $player['playlist_id'] === 0 ? [['LANG_NO_PLAYLIST' => $this->translate('remote_no_playlist')]] : [],
 			'commands'      => $player['has_firmware'] ? [$this->prepareCommands($player)] : [],
-			'configuration' => $player['has_configuration'] ? [$this->prepareConfiguration($player)] : []
+			'configuration' => $player['has_configuration'] ? [$this->prepareConfiguration($player)] : [],
+			'reports'       => $player['selectable_reports'] !== [] ? [['report' => $this->prepareReports($player)]] : []
 		];
 
 		return $template;
@@ -140,6 +141,21 @@ class TemplatePreparer
 			'LANG_REBOOT_DAYS'         => $this->translate('reboot_days'),
 			'reboot_day'               => $days
 		];
+	}
+
+	/**
+	 * @param array<string,mixed> $player
+	 * @return list<array{REPORT: string, LANG_REPORT: string, CHECKED: string}>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function prepareReports(array $player): array
+	{
+		$reports = [];
+		foreach ($player['selectable_reports'] as $report)
+			$reports[] = ['REPORT' => $report, 'LANG_REPORT' => $this->translate('report_' . $report), 'CHECKED' => in_array($report, $player['reports'], true) ? 'checked' : ''];
+
+		return $reports;
 	}
 
 	/**

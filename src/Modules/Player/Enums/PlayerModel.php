@@ -78,4 +78,19 @@ enum PlayerModel: int
 	{
 		return $this === self::GARLIC;
 	}
+
+	/**
+	 * The reports a player of this model can send. They need no supervisor.
+	 *
+	 * @return list<string>
+	 */
+	public function reports(): array
+	{
+		if ($this === self::UNKNOWN)
+			return [];
+
+		$reports = array_column(PlayerReports::cases(), 'value');
+
+		return $this === self::GARLIC || $this === self::IADEA_XMP2X00 ? $reports : array_values(array_diff($reports, [PlayerReports::TASKS_EXECUTIONS->value]));
+	}
 }

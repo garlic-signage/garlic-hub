@@ -90,6 +90,21 @@
 	</section>
 	{{/configuration}}
 
+	{{#reports}}
+	<section class="tab-content" data-module="reports">
+		<form action="/player/remote/reports#reports" method="post" class="remote-form">
+			<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
+			<input type="hidden" name="player_id" value="{{PLAYER_ID}}">
+			{{#report}}
+			<label class="remote-check"><input type="checkbox" name="reports[]" value="{{REPORT}}" {{CHECKED}}> {{LANG_REPORT}}</label>
+			{{/report}}
+			<div class="form-submits">
+				<button type="submit">{{LANG_SAVE}}</button>
+			</div>
+		</form>
+	</section>
+	{{/reports}}
+
 	<section class="tab-content" data-module="connectivity">
 		{{> edit_form}}
 	</section>

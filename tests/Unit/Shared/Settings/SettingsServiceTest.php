@@ -80,11 +80,13 @@ class SettingsServiceTest extends TestCase
 					new SettingField('General', 'any', SettingType::NUMBER, 'any'),
 					new SettingField('General', 'size', SettingType::NUMBER, 'size', factor: 1048576),
 					new SettingField('General', 'fit', SettingType::SELECT, 'fit', options: ['meet', 'slice']),
+					new SettingField('General', 'address', SettingType::URL, 'address'),
+					new SettingField('General', 'target', SettingType::URL, 'target', dependsOn: 'General.fit', dependsOnOption: 'slice', required: true),
 				];
 			}
 		};
 		$defaults = new RecordingConfigLoader(['demo' => ['General' => [
-			'enabled' => '0', 'extra' => '', 'title' => 'Hub ; the name', 'count' => '5', 'any' => '0', 'size' => '1048576', 'fit' => 'meet'
+			'enabled' => '0', 'extra' => '', 'title' => 'Hub ; the name', 'count' => '5', 'any' => '0', 'size' => '1048576', 'fit' => 'meet', 'address' => '', 'target' => ''
 		]]]);
 
 		$this->service = new SettingsService($aclHelperStub, $defaults, $overridesStub, ['demo' => $schema], $auditLogStub);
@@ -96,7 +98,7 @@ class SettingsServiceTest extends TestCase
 	 */
 	private static function values(array $changes = []): array
 	{
-		return array_merge(['General.enabled' => '0', 'General.extra' => '', 'General.title' => 'Hub', 'General.count' => '5', 'General.any' => '0', 'General.size' => '1', 'General.fit' => 'meet'], $changes);
+		return array_merge(['General.enabled' => '0', 'General.extra' => '', 'General.title' => 'Hub', 'General.count' => '5', 'General.any' => '0', 'General.size' => '1', 'General.fit' => 'meet', 'General.address' => '', 'General.target' => ''], $changes);
 	}
 
 	/**
@@ -162,8 +164,8 @@ class SettingsServiceTest extends TestCase
 		$settings = $this->service->findSettings(self::ADMIN, 'demo');
 
 		static::assertSame(self::values(), $this->formValues());
-		static::assertSame(['0', '', 'Hub', '5', '0', '1', 'meet'], array_column($settings, 'default'));
-		static::assertSame([false, false, false, false, false, false, false], array_column($settings, 'changed'));
+		static::assertSame(['0', '', 'Hub', '5', '0', '1', 'meet', '', ''], array_column($settings, 'default'));
+		static::assertSame(array_fill(0, 9, false), array_column($settings, 'changed'));
 	}
 
 	#[Group('units')]
@@ -233,6 +235,39 @@ class SettingsServiceTest extends TestCase
 		static::assertSame($expected, $this->formValues()['General.enabled']);
 	}
 
+	#[Group('units')]
+	public function testASettingOfAnOptionIsRequiredWithItAndKeptWithoutIt(): void
+	{
+		$this->service->save(self::ADMIN, 'demo', self::values(['General.fit' => 'slice', 'General.target' => 'https://example.com']));
+		$this->service->save(self::ADMIN, 'demo', self::values(['General.target' => 'https://other.example.com']));
+		static::assertSame(['General' => ['target' => 'https://example.com']], $this->stored['demo']);
+
+		$this->expectException(TranslatableModuleException::class);
+		$this->service->save(self::ADMIN, 'demo', self::values(['General.fit' => 'slice']));
+	}
+
+	/**
+	 * @return array<string,array{string,string}>
+	 */
+	public static function addresses(): array
+	{
+		return [
+			'with a path'  => ['https://example.com/reports', 'https://example.com/reports'],
+			'with a slash' => [' http://192.168.1.10:8080/reports/ ', 'http://192.168.1.10:8080/reports'],
+		];
+	}
+
+	#[Group('units')]
+	#[DataProvider('addresses')]
+	public function testAnAddressIsStoredWithoutTheLastSlash(string $value, string $stored): void
+	{
+		$this->service->save(self::ADMIN, 'demo', self::values(['General.address' => $value]));
+		static::assertSame($stored, $this->stored['demo']['General']['address']);
+
+		$this->service->save(self::ADMIN, 'demo', self::values());
+		static::assertSame('', $this->formValues()['General.address']);
+	}
+
 	/**
 	 * @return array<string,array{string,mixed}>
 	 */
@@ -248,6 +283,15 @@ class SettingsServiceTest extends TestCase
 			'number with a dot'      => ['General.count', '6.5'],
 			'number as array'        => ['General.count', ['6']],
 			'select of nothing'      => ['General.fit', 'stretch'],
+			'address without scheme' => ['General.address', 'logs.example.com'],
+			'address of a file'      => ['General.address', 'file:///etc/passwd'],
+			'address without host'   => ['General.address', 'https://'],
+			'address with a query'   => ['General.address', 'https://example.com/?a=1'],
+			'address with a fragment' => ['General.address', 'https://example.com/#a'],
+			'address with a space'   => ['General.address', 'https://example.com/a b'],
+			'address with a quote'   => ['General.address', 'https://example.com/"'],
+			'address as array'       => ['General.address', ['https://example.com']],
+			'only slashes'           => ['General.address', '//'],
 		];
 	}
 

@@ -22,7 +22,9 @@ declare(strict_types=1);
 namespace Tests\Integration\Modules\Player\Index;
 
 use App\Framework\Config\Config;
+use App\Framework\Config\ConfigOverrides;
 use App\Framework\Config\IniConfigLoader;
+use App\Framework\Config\OverridingConfigLoader;
 use App\Framework\TemplateEngine\AdapterInterface;
 use App\Modules\Player\Entities\PlayerEntityFactory;
 use App\Modules\Player\IndexCreation\Builder\Preparers\PreparerFactory;
@@ -79,7 +81,7 @@ abstract class PlayerIndexTestCase extends ContainerTestCase
 	protected function config(string $edition = Config::PLATFORM_EDITION_CORE, string $container = ''): Config
 	{
 		return new Config(
-			new IniConfigLoader(dirname(__DIR__, 5) . '/config/settings'),
+			new OverridingConfigLoader(new IniConfigLoader(dirname(__DIR__, 5) . '/config/settings'), $this->container->get(ConfigOverrides::class)),
 			['systemDir' => $this->directory],
 			['APP_PLATFORM_EDITION' => $edition, 'APP_CONTAINER' => $container]
 		);

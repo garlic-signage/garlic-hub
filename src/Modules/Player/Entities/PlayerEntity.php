@@ -321,11 +321,19 @@ class PlayerEntity implements PlaylistTargetInterface
 	}
 
 	/**
-	 * @return string
+	 * Where the player puts its reports, garlic-hub itself or an external server. Empty while the reports are off.
 	 */
 	public function getReportServer(): string
 	{
-		return $this->config->getConfigValue('report_server_url', 'player');
+		if (!$this->config->isSwitchOn('enabled', 'player', 'Reports'))
+			return '';
+
+		if ($this->config->getConfigValue('server', 'player', 'Reports') === 'external')
+			return $this->config->getConfigValue('report_server_url', 'player', 'Reports');
+
+		$host = preg_match('#^https?://[^/]+#i', $this->indexAddress(), $matches) === 1 ? $matches[0] : '';
+
+		return $host === '' ? '' : $host . $this->config->getConfigValue('report_url', 'player');
 	}
 
 	/**
@@ -333,6 +341,11 @@ class PlayerEntity implements PlaylistTargetInterface
 	 */
 	public function getIndexPath(): string
 	{
-		return ($this->config->getConfigValue('index_server_url', 'player') ?: $this->indexUrl).'/'.$this->getUuid();
+		return $this->indexAddress() . '/' . $this->getUuid();
+	}
+
+	private function indexAddress(): string
+	{
+		return $this->config->getConfigValue('index_server_url', 'player') ?: $this->indexUrl;
 	}
 }

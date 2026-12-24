@@ -142,8 +142,8 @@ readonly class ShowSettingsController
 		{
 			$field  = $setting['field'];
 			$name   = $field->section . '.' . $field->key;
-			// greyed out like its switch, too: the switch comes first in the schema
-			$disabled[$name] = $field->dependsOn !== null && (($values[$field->dependsOn] ?? '0') !== '1' || ($disabled[$field->dependsOn] ?? false));
+			// greyed out like its switch or select, too: it comes first in the schema
+			$disabled[$name] = $field->dependsOn !== null && (($values[$field->dependsOn] ?? '0') !== ($field->dependsOnOption ?? '1') || ($disabled[$field->dependsOn] ?? false));
 			$fields[] = [
 				'NAME'          => $name,
 				'ID'            => 'setting_' . $module . '_' . $field->section . '_' . $field->key,
@@ -151,12 +151,14 @@ readonly class ShowSettingsController
 				'VALUE'         => $setting['value'],
 				// a setting of a switch which is off is greyed out, the script follows the switch
 				'DEPENDS_ON'    => $field->dependsOn !== null ? 'setting_' . $module . '_' . str_replace('.', '_', $field->dependsOn) : '',
+				'DEPENDS_OPTION' => $field->dependsOnOption ?? '',
 				'DISABLED'      => $disabled[$name] ? 'disabled' : '',
 				'is_switch'     => $field->type === SettingType::SWITCH ? ['CHECKED' => $setting['value'] === '1' ? 'checked' : ''] : [],
 				'is_number'     => $field->type === SettingType::NUMBER ? ['MIN' => $field->min ?? '', 'MAX' => $field->max ?? ''] : [],
 				'is_text'       => $field->type === SettingType::TEXT ? [[]] : [],
-				'is_select'     => $field->type === SettingType::SELECT ? ['options' => $this->prepareOptions($field->options, $setting['value'])] : [],
-				'LANG_DEFAULT'  => $this->translator->translate('default_value', self::MODULE_NAME) . ': ' . $this->formatDefault($field->type, $setting['default']),
+				'is_url'        => $field->type === SettingType::URL ? [['REQUIRED' => $field->required ? 'required' : '']] : [],
+				'is_select'     => $field->type === SettingType::SELECT ? ['options' => $this->prepareOptions($module, $field, $setting['value'])] : [],
+				'LANG_DEFAULT'  => $setting['default'] === '' ? '' : $this->translator->translate('default_value', self::MODULE_NAME) . ': ' . $this->formatDefault($module, $field, $setting['default']),
 				'is_changed'    => $setting['changed'] ? [['LANG_CHANGED' => $this->translator->translate('changed', self::MODULE_NAME)]] : []
 			];
 		}
@@ -169,18 +171,22 @@ readonly class ShowSettingsController
 	}
 
 	/**
-	 * @param list<string> $options
-	 * @return list<array{OPTION:string, SELECTED:string}>
+	 * @return list<array{OPTION:string, LANG_OPTION:string, SELECTED:string}>
 	 */
-	private function prepareOptions(array $options, string $value): array
+	private function prepareOptions(string $module, SettingField $field, string $value): array
 	{
-		return array_map(static fn(string $option): array => ['OPTION' => $option, 'SELECTED' => $option === $value ? 'selected' : ''], $options);
+		return array_map(fn(string $option): array => ['OPTION' => $option, 'LANG_OPTION' => $this->optionLabel($module, $field, $option), 'SELECTED' => $option === $value ? 'selected' : ''], $field->options);
 	}
 
-	private function formatDefault(SettingType $type, string $default): string
+	private function optionLabel(string $module, SettingField $field, string $option): string
 	{
-		if ($type !== SettingType::SWITCH)
-			return $default;
+		return $field->translateOptions ? $this->translator->translate($field->label . '_' . $option, $module) : $option;
+	}
+
+	private function formatDefault(string $module, SettingField $field, string $default): string
+	{
+		if ($field->type !== SettingType::SWITCH)
+			return $this->optionLabel($module, $field, $default);
 
 		return $this->translator->translate($default === '1' ? 'value_on' : 'value_off', self::MODULE_NAME);
 	}

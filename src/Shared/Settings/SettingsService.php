@@ -107,8 +107,8 @@ class SettingsService
 		foreach ($this->schemas[$module]->fields() as $field)
 		{
 			$name = $field->section . '.' . $field->key;
-			// the form does not send a setting whose switch is off: it keeps its value
-			if ($field->dependsOn !== null && !$this->isOn($values[$field->dependsOn] ?? null))
+			// the form does not send a setting which is greyed out: it keeps its value
+			if (!$this->isChangeable($field, $values))
 				continue;
 
 			unset($sections[$field->section][$field->key]);
@@ -198,8 +198,22 @@ class SettingsService
 			SettingType::SWITCH => $this->isOn($value) ? '1' : '0',
 			SettingType::NUMBER => $this->validateNumber($field, $value) ?? throw $invalid,
 			SettingType::TEXT   => is_string($value) && ConfigOverrides::isStorable($value) ? trim($value) : throw $invalid,
+			SettingType::URL    => $this->validateUrl($field, $value) ?? throw $invalid,
 			SettingType::SELECT => is_string($value) && in_array($value, $field->options, true) ? $value : throw $invalid,
 		};
+	}
+
+	/**
+	 * @param array<string,mixed> $values
+	 */
+	private function isChangeable(SettingField $field, array $values): bool
+	{
+		if ($field->dependsOn === null)
+			return true;
+
+		$value = $values[$field->dependsOn] ?? null;
+
+		return $field->dependsOnOption === null ? $this->isOn($value) : $value === $field->dependsOnOption;
 	}
 
 	private function isOn(mixed $value): bool
@@ -217,6 +231,21 @@ class SettingsService
 			return null;
 
 		return (string) ($number * $field->factor);
+	}
+
+	/**
+	 * Empty or the start of an address: files are added to it, so it has neither a query nor a fragment.
+	 */
+	private function validateUrl(SettingField $field, mixed $value): ?string
+	{
+		if (!is_string($value) || !ConfigOverrides::isStorable($value))
+			return null;
+
+		$url = rtrim(trim($value), '/');
+		if (trim($value) === '')
+			return $field->required ? null : '';
+
+		return preg_match('#^https?://[^\s?\#]+$#Di', $url) === 1 && filter_var($url, FILTER_VALIDATE_URL) !== false ? $url : null;
 	}
 
 	/**

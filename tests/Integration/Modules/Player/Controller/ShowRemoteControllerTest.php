@@ -28,6 +28,7 @@ use App\Modules\Player\Controller\ShowRemoteController;
 use App\Modules\Player\Helper\Remote\Orchestrator;
 use App\Modules\Player\Services\PlayerRemoteService;
 use App\Shared\Firmware\FirmwareProvider;
+use App\Shared\Settings\SettingsService;
 use DI\Container;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -36,7 +37,7 @@ use App\Shared\Acl\AclGrantService;
 use App\Shared\Acl\AclSections;
 
 /**
- * The page /player/remote/{id} with the commands, the configuration and the connectivity of a player. The forms are
+ * The page /player/remote/{id} with the commands, the configuration, the reports and the connectivity of a player. The forms are
  * shown and stored through the real validation and the database.
  */
 #[Group('acl')]
@@ -59,6 +60,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
+		$this->container->get(SettingsService::class)->save(1, 'player', ['Reports.enabled' => '1', 'Reports.server' => 'internal']);
 		$this->controller = $this->container->get(ShowRemoteController::class);
 	}
 
@@ -352,7 +354,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		static::assertSame('', $this->playerField(3, 'commands'));
 
 		$this->setPlayer(3, self::SUPERVISED);
-		static::assertSame(['commands', 'configuration', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
+		static::assertSame(['commands', 'configuration', 'reports', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
 	}
 
 	public function testCheckedCommandsArePendingAndUncheckedOnesAreWithdrawn(): void
@@ -572,7 +574,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->actingAs(1);
 
 		$tabs = array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE');
-		static::assertSame($isSupervised ? ['commands', 'configuration', 'connectivity'] : ['connectivity'], $tabs);
+		static::assertSame($isSupervised ? ['commands', 'configuration', 'reports', 'connectivity'] : ['reports', 'connectivity'], $tabs);
 
 		$this->storeCommands(['player_id' => '3', 'commands' => ['reboot']]);
 		static::assertSame($isSupervised ? 'reboot' : '', (string) $this->playerField(3, 'commands'));
@@ -612,5 +614,61 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		static::assertSame(in_array('reboot', $commands, true) ? 'reboot' : '', (string) $this->playerField(3, 'commands'));
 		$this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION);
 		static::assertSame($fields !== [], str_contains((string) $this->playerField(3, 'commands'), 'update_configuration'));
+	}
+
+	private function storeReports(mixed $reports): ResponseInterface
+	{
+		return $this->controller->storeReports($this->request('POST', '/player/remote/reports', ['player_id' => '3', 'reports' => $reports]), $this->newResponse());
+	}
+
+	/**
+	 * @return array<string,array{int,string}> model, the reports which are stored when all are checked
+	 */
+	public static function reports(): array
+	{
+		return [
+			'IAdea XMP3x0'  => [2, 'inventory,played,events,configuration'],
+			'IAdea android' => [5, 'inventory,played,events,configuration,executions'],
+			'garlic'        => [6, 'inventory,played,events,configuration,executions'],
+		];
+	}
+
+	#[DataProvider('reports')]
+	public function testTheReportsOfTheModelAreSwitchedOnAndOff(int $model, string $stored): void
+	{
+		$this->setPlayer(3, 'model = ?', $model);
+		$this->actingAs(1);
+
+		$this->assertRedirect($this->storeReports(['executions', 'configuration', 'events', 'played', 'inventory', 'screenshot', ['x']]), '/player/remote/3#reports');
+		static::assertSame($stored, $this->playerField(3, 'reports'));
+		preg_match_all('/name="reports\[\]" value="(\w+)" checked/', $this->html($this->show(3)), $found);
+		static::assertSame($stored, implode(',', $found[1]));
+
+		$this->storeReports(null);
+		static::assertSame('', $this->playerField(3, 'reports'));
+	}
+
+	public function testWithoutReportsInTheSettingsNoPlayerHasTheTab(): void
+	{
+		$this->container->get(SettingsService::class)->save(1, 'player', []);
+		$this->setPlayer(3, self::SUPERVISED . ", reports = 'played'");
+		$this->actingAs(1);
+
+		static::assertSame(['commands', 'configuration', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
+		$this->assertRedirect($this->storeReports(['inventory']), '/player');
+		static::assertSame('played', $this->playerField(3, 'reports'), 'The choice is kept until the reports are on again.');
+	}
+
+	public function testReportsNeedAKnownModelAndAnAdmin(): void
+	{
+		$this->setPlayer(3, 'model = 0');
+		$this->actingAs(1);
+		$this->assertRedirect($this->storeReports(['inventory']), '/player');
+
+		$this->setPlayer(3, 'model = 6');
+		$this->connection->executeStatement('UPDATE player SET UID = 1 WHERE player_id = 3');
+		$this->actingAs(2);
+		$this->assertRedirect($this->storeReports(['inventory']), '/player');
+		static::assertSame('', (string) $this->playerField(3, 'reports'));
 	}
 }

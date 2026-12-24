@@ -81,7 +81,7 @@ class SettingsTest extends ContainerTestCase
 
 	public function testOnlyTheModuleAdminGetsTheTabsOfTheModulesWithASchema(): void
 	{
-		static::assertSame(['users', 'mediapool', 'playlists', 'system'], $this->service->findEditableModules(1));
+		static::assertSame(['users', 'mediapool', 'player', 'playlists', 'system'], $this->service->findEditableModules(1));
 		static::assertSame([], $this->service->findEditableModules(2));
 	}
 
@@ -140,7 +140,7 @@ class SettingsTest extends ContainerTestCase
 		$response = $this->controller()->show(new ServerRequestFactory()->createServerRequest('GET', '/system/settings'), new Response());
 
 		static::assertInstanceOf(PageResponse::class, $response);
-		$fields = $response->getTemplateData()['tabs'][3]['fields'];
+		$fields = $response->getTemplateData()['tabs'][4]['fields'];
 		static::assertSame(['setting_system_Scheduler_enabled', 'disabled'], [$fields[1]['DEPENDS_ON'], $fields[1]['DISABLED']]);
 		static::assertSame(['setting_system_Audit_enabled', 'disabled'], [$fields[2]['DEPENDS_ON'], $fields[2]['DISABLED']]);
 	}
@@ -154,7 +154,7 @@ class SettingsTest extends ContainerTestCase
 		$response = $this->controller()->show(new ServerRequestFactory()->createServerRequest('GET', '/system/settings'), new Response());
 
 		static::assertInstanceOf(PageResponse::class, $response);
-		static::assertSame('disabled', $response->getTemplateData()['tabs'][3]['fields'][2]['DISABLED']);
+		static::assertSame('disabled', $response->getTemplateData()['tabs'][4]['fields'][2]['DISABLED']);
 	}
 
 	public function testASettingIsResetToItsDefault(): void
@@ -218,8 +218,9 @@ class SettingsTest extends ContainerTestCase
 	{
 		foreach ($this->service->findEditableModules(1) as $module)
 		{
-			foreach ($this->settings(1, $module) as $name => $setting)
-				static::assertNotSame('', $setting['default'], $module . ': ' . $name . ' is not in config_' . $module . '.ini');
+			$defaults = $this->container->get('ConfigDefaults')->load($module);
+			foreach ($this->service->findSettings(1, $module) as $setting)
+				static::assertArrayHasKey($setting['field']->key, $defaults[$setting['field']->section] ?? [], $module . ': not in config_' . $module . '.ini');
 		}
 	}
 
@@ -255,7 +256,7 @@ class SettingsTest extends ContainerTestCase
 		$response = $this->controller()->show(new ServerRequestFactory()->createServerRequest('GET', '/system/settings'), new Response());
 
 		static::assertInstanceOf(PageResponse::class, $response);
-		$fit = $response->getTemplateData()['tabs'][2]['fields'][2]['is_select']['options'];
+		$fit = $response->getTemplateData()['tabs'][3]['fields'][2]['is_select']['options'];
 		static::assertSame(['slice'], array_column(array_filter($fit, static fn(array $option): bool => $option['SELECTED'] === 'selected'), 'OPTION'));
 	}
 
@@ -297,8 +298,8 @@ class SettingsTest extends ContainerTestCase
 
 		static::assertInstanceOf(PageResponse::class, $response);
 		$data = $response->getTemplateData();
-		static::assertSame(['users', 'mediapool', 'playlists', 'system'], array_column($data['tabs'], 'MODULE'));
-		static::assertSame(['Scheduler.enabled', 'Audit.enabled', 'Audit.retention_days', 'Versioning.enabled', 'Versioning.max_versions'], array_column($data['tabs'][3]['fields'], 'NAME'));
+		static::assertSame(['users', 'mediapool', 'player', 'playlists', 'system'], array_column($data['tabs'], 'MODULE'));
+		static::assertSame(['Scheduler.enabled', 'Audit.enabled', 'Audit.retention_days', 'Versioning.enabled', 'Versioning.max_versions'], array_column($data['tabs'][4]['fields'], 'NAME'));
 	}
 
 	public function testAUserWithoutRightsIsSentBack(): void

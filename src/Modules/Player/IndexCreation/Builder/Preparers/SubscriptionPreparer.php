@@ -42,7 +42,7 @@ class SubscriptionPreparer extends AbstractPreparer implements PreparerInterface
 		if (!empty($this->playerEntity->getCommands()))
 			$subscriptions[] = $this->replaceTaskSchedule();
 
-		if (count($this->playerEntity->getReports()) === 0)
+		if (count($this->playerEntity->getReports()) === 0 || $this->playerEntity->getReportServer() === '')
 			return $subscriptions;
 
 		// the reports are a list of names: ['inventory', 'played', ...]

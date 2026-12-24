@@ -2,6 +2,7 @@
 #systemSettings .setting {display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.4rem 0;}
 #systemSettings .setting label {flex: 0 0 18rem;}
 #systemSettings .setting input[type="number"], #systemSettings .setting input[type="text"] {width: 10rem;}
+#systemSettings .setting input[type="url"] {width: 25rem; max-width: 100%;}
 #systemSettings .setting-default {color: var(--gh-input-placeholder); font-size: 0.9em;}
 #systemSettings .setting :disabled {opacity: 0.5;}
 #systemSettings .setting-changed {font-weight: bold;}

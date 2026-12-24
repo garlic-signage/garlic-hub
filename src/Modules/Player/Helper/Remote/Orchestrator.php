@@ -82,11 +82,9 @@ class Orchestrator
 	 */
 	public function storeCommands(array $player, array $post): bool
 	{
-		$commands = is_array($post['commands'] ?? null) ? $post['commands'] : [];
-
 		$firmware = is_string($post['firmware'] ?? null) ? $post['firmware'] : '';
 
-		return $this->playerRemoteService->updateCommands((int) $player['player_id'], array_values(array_filter($commands, is_string(...))), $firmware);
+		return $this->playerRemoteService->updateCommands((int) $player['player_id'], $this->textsOf($post, 'commands'), $firmware);
 	}
 
 	/**
@@ -113,6 +111,30 @@ class Orchestrator
 			$player = ['configuration' => $configuration, 'entered_name' => $playerName, 'stored_content_url' => $player['configuration'][Parameters::PARAMETER_CONTENT_URL] ?? ''] + $player;
 
 		return $errors;
+	}
+
+	/**
+	 * @param array<string,mixed> $player
+	 * @param array<string,mixed> $post
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws UserException
+	 */
+	public function storeReports(array $player, array $post): void
+	{
+		$this->playerRemoteService->updateReports((int) $player['player_id'], $this->textsOf($post, 'reports'));
+	}
+
+	/**
+	 * The checked boxes of a form.
+	 *
+	 * @param array<string,mixed> $post
+	 * @return list<string>
+	 */
+	private function textsOf(array $post, string $name): array
+	{
+		return is_array($post[$name] ?? null) ? array_values(array_filter($post[$name], is_string(...))) : [];
 	}
 
 	/**

@@ -104,6 +104,24 @@ class ShowRemoteController
 	 * @throws CoreException
 	 * @throws Exception
 	 * @throws FrameworkException
+	 * @throws UserException
+	 */
+	public function storeReports(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+	{
+		$input  = RequestInput::of($request->getParsedBody());
+		$player = $this->orchestrator->loadPlayer($input->id('player_id'));
+		if ($player === [] || $player['selectable_reports'] === [])
+			return $this->redirectWithError($response);
+
+		$this->orchestrator->storeReports($player, $input->all());
+
+		return $this->redirectWithSuccess($response, (int) $player['player_id'], 'reports');
+	}
+
+	/**
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
 	 * @throws ModuleException
 	 * @throws UserException
 	 */

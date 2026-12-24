@@ -31,6 +31,7 @@ use App\Modules\System\Controller\ShowSettingsController;
 use App\Shared\Settings\SettingField;
 use App\Shared\Settings\SettingsService;
 use App\Shared\Settings\SettingType;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -123,10 +124,12 @@ class ShowSettingsControllerTest extends TestCase
 			'LANG_LABEL'   => '',
 			'VALUE'        => $value,
 			'DEPENDS_ON'   => '',
+			'DEPENDS_OPTION' => '',
 			'DISABLED'     => '',
 			'is_switch'    => [],
 			'is_number'    => [],
 			'is_text'      => [],
+			'is_url'       => [],
 			'is_select'    => [],
 			'LANG_DEFAULT' => 'system.default_value: ' . $default,
 			'is_changed'   => []
@@ -202,9 +205,9 @@ class ShowSettingsControllerTest extends TestCase
 			['is_switch' => [], 'is_number' => ['MIN' => 0, 'MAX' => 100], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 100'],
 			['is_switch' => [], 'is_number' => ['MIN' => '', 'MAX' => ''], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 15'],
 			['is_switch' => [], 'is_number' => [], 'is_text' => [], 'is_select' => ['options' => [
-				['OPTION' => 'meet', 'SELECTED' => ''],
-				['OPTION' => 'slice', 'SELECTED' => 'selected'],
-				['OPTION' => 'fill', 'SELECTED' => '']
+				['OPTION' => 'meet', 'LANG_OPTION' => 'meet', 'SELECTED' => ''],
+				['OPTION' => 'slice', 'LANG_OPTION' => 'slice', 'SELECTED' => 'selected'],
+				['OPTION' => 'fill', 'LANG_OPTION' => 'fill', 'SELECTED' => '']
 			]], 'LANG_DEFAULT' => 'system.default_value: meet'],
 		], array_map(static fn(array $field): array => array_intersect_key($field, array_flip(['is_switch', 'is_number', 'is_text', 'is_select', 'LANG_DEFAULT'])), $fields));
 	}
@@ -330,5 +333,29 @@ class ShowSettingsControllerTest extends TestCase
 
 		static::assertSame(302, $response->getStatusCode());
 		static::assertSame(['error' => ['system.settings_not_saved{"{reason}":"not writable"}']], $this->flash());
+	}
+
+	/**
+	 * @return array<string,array{string,string}> the chosen option, whether the address is greyed out
+	 */
+	public static function options(): array
+	{
+		return ['another one' => ['internal', 'disabled'], 'the one' => ['external', '']];
+	}
+
+	#[Group('units')]
+	#[DataProvider('options')]
+	public function testASettingFollowsTheOptionOfASelectWithTranslatedOptions(string $option, string $disabled): void
+	{
+		$response = $this->show(['player' => [
+			self::setting(new SettingField('Reports', 'server', SettingType::SELECT, 'server', options: ['internal', 'external'], translateOptions: true), $option, 'internal'),
+			self::setting(new SettingField('Reports', 'url', SettingType::URL, 'url', dependsOn: 'Reports.server', dependsOnOption: 'external', required: true), '', '')
+		]]);
+
+		static::assertInstanceOf(PageResponse::class, $response);
+		[$server, $url] = $response->getTemplateData()['tabs'][0]['fields'];
+		static::assertSame(['player.server_internal', 'player.server_external'], array_column($server['is_select']['options'], 'LANG_OPTION'));
+		static::assertSame('system.default_value: player.server_internal', $server['LANG_DEFAULT']);
+		static::assertSame(['setting_player_Reports_server', 'external', $disabled, [['REQUIRED' => 'required']], ''], [$url['DEPENDS_ON'], $url['DEPENDS_OPTION'], $url['DISABLED'], $url['is_url'], $url['LANG_DEFAULT']]);
 	}
 }

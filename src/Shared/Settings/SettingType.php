@@ -26,5 +26,6 @@ enum SettingType: string
 	case SWITCH = 'switch';
 	case NUMBER = 'number';
 	case TEXT   = 'text';
+	case URL    = 'url';
 	case SELECT = 'select';
 }

@@ -21,7 +21,8 @@ import {PageTabs} from "../../core/PageTabs.js";
 
 /**
  * The settings page: every tab is a form which is sent to the server. A setting which depends on a switch
- * is greyed out while the switch is off or greyed out itself (audit log -> scheduler).
+ * is greyed out while the switch is off or greyed out itself (audit log -> scheduler), one which depends on an
+ * option of a select while another option is chosen.
  */
 document.addEventListener("DOMContentLoaded", function()
 {
@@ -36,7 +37,7 @@ document.addEventListener("DOMContentLoaded", function()
 		{
 			const toggle = document.getElementById(setting.dataset.dependsOn);
 			if (toggle !== null)
-				setting.disabled = !toggle.checked || toggle.disabled;
+				setting.disabled = toggle.disabled || !(setting.dataset.dependsOption ? toggle.value === setting.dataset.dependsOption : toggle.checked);
 		}
 	};
 

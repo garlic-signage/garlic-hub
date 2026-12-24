@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Player\Services;
 
+use App\Framework\Config\Config;
 use App\Framework\Exceptions\AccessDeniedException;
 use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\FrameworkException;
@@ -41,11 +42,12 @@ class PlayerRemoteService
 {
 	public function __construct(private readonly PlayerService $playerService,
 								private readonly PlayerRepository $playerRepository,
-								private readonly FirmwareProvider $firmwareProvider)
+								private readonly FirmwareProvider $firmwareProvider,
+								private readonly Config $config)
 	{}
 
 	/**
-	 * The player with its commands as a list and its configuration as an array.
+	 * The player with its commands and reports as lists and its configuration as an array.
 	 *
 	 * @return array<string,mixed>
 	 * @throws AccessDeniedException
@@ -60,16 +62,18 @@ class PlayerRemoteService
 		$player = $this->playerService->fetchPlayerForAdmin($playerId);
 
 		$player['commands']      = array_values(array_filter(explode(',', (string) $player['commands'])));
+		$player['reports']       = array_values(array_filter(explode(',', (string) $player['reports'])));
 		$player['configuration'] = Serialization::unserializeSecure($player['properties'] ?? null);
 
 		$model          = PlayerModel::tryFrom((int) $player['model']) ?? PlayerModel::UNKNOWN;
 		$isMaintainable = $model !== PlayerModel::GARLIC || $this->hasSupervisor((string) $player['firmware']);
-		$player['selectable']        = $isMaintainable ? $model->commands() : [];
-		$player['has_configuration'] = $isMaintainable && $model->configurationTemplate() !== '';
-		$player['has_rotation']      = $model->hasRotation();
-		$player['has_standby_mode']  = $model->hasStandbyMode();
+		$player['selectable']          = $isMaintainable ? $model->commands() : [];
+		$player['selectable_reports']  = $this->config->isSwitchOn('enabled', 'player', 'Reports') ? $model->reports() : [];
+		$player['has_configuration']   = $isMaintainable && $model->configurationTemplate() !== '';
+		$player['has_rotation']        = $model->hasRotation();
+		$player['has_standby_mode']    = $model->hasStandbyMode();
 		// the same task for every player: what is in the file is a matter of the player and its supervisor
-		$player['has_firmware']      = $isMaintainable && $model !== PlayerModel::UNKNOWN;
+		$player['has_firmware']        = $isMaintainable && $model !== PlayerModel::UNKNOWN;
 		// the chosen file stays after the update: a failed download only needs the command again
 		$player['firmware'] = $player['configuration']['firmware'] ?? null;
 
@@ -134,6 +138,24 @@ class PlayerRemoteService
 			'properties'  => serialize(array_merge($player['configuration'], $configuration)),
 			'commands'    => implode(',', $commands)
 		]);
+	}
+
+	/**
+	 * The next index of the player names the chosen reports.
+	 *
+	 * @param list<string> $reports
+	 * @throws AccessDeniedException
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws NotFoundException
+	 * @throws UserException
+	 */
+	public function updateReports(int $playerId, array $reports): void
+	{
+		$player = $this->fetchPlayer($playerId);
+
+		$this->playerRepository->update($playerId, ['reports' => implode(',', array_intersect($player['selectable_reports'], $reports))]);
 	}
 
 	/**
