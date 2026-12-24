@@ -74,6 +74,7 @@ use App\Modules\Player\Services\PlayerRestAPIService;
 use App\Modules\Player\Services\PlayerService;
 use App\Modules\Player\Services\PlayerTokenService;
 use App\Modules\Playlists\Collector\Builder\PlaylistBuilderFactory;
+use App\Modules\Playlists\Collector\ContentReader;
 use App\Modules\Playlists\Services\PlaylistsService;
 use GuzzleHttp\Client;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
@@ -131,7 +132,8 @@ $dependencies[PlayerDataAssembler::class] = DI\factory(function (ContainerInterf
 		new UserAgentHandler(new PlayerDetector($container->get(Config::class))),
 		$container->get(PlayerIndexRepository::class),
 		$container->get(Config::class),
-		new PlayerEntityFactory($container->get(Config::class))
+		new PlayerEntityFactory($container->get(Config::class)),
+		new ContentReader($container->get(Config::class), $container->get('LocalFileSystem'))
 	);
 });
 $dependencies[PlayerIndexService::class] = DI\factory(function (ContainerInterface $container)

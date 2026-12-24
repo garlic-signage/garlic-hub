@@ -103,7 +103,10 @@ class UiTemplatesPreparerTest extends TestCase
 	#[Group('units')]
 	public function testBuildMultizoneEditor(): void
 	{
-		$playlist = ['playlist_id' => 456, 'playlist_name' => 'Multizone Playlist'];
+		$playlist = ['playlist_id' => 456, 'playlist_name' => 'Multizone Playlist', 'release_status' => 'ready', 'export_time' => '2026-12-24 10:00:00', 'last_update' => '2026-12-24 11:00:00'];
+		// an editor while the release is on
+		$this->playlistReleaseStub->method('isEnabled')->willReturn(true);
+		$this->playlistReleaseStub->method('mayExport')->willReturn(false);
 
 		$this->translatorStub->method('translate')
 			->willReturnMap([
@@ -135,13 +138,16 @@ class UiTemplatesPreparerTest extends TestCase
 				['zone_top', UiTemplatesPreparer::MODULE_NAME, [], 'Zone Top'],
 				['zone_bgcolor', UiTemplatesPreparer::MODULE_NAME, [], 'Background Color'],
 				['zone_transparent', UiTemplatesPreparer::MODULE_NAME, [], 'Transparent'],
-				['confirm_close_editor', UiTemplatesPreparer::MODULE_NAME, [], 'Confirm Close Editor']
+				['confirm_close_editor', UiTemplatesPreparer::MODULE_NAME, [], 'Confirm Close Editor'],
+				['request_release', UiTemplatesPreparer::MODULE_NAME, [], 'Request release'],
+				['release_requested', UiTemplatesPreparer::MODULE_NAME, [], 'Release requested']
 			]);
 
 		$this->translatorStub->method('translateArrayForOptions')
 			->willReturnMap([
 				['export_unit_selects', UiTemplatesPreparer::MODULE_NAME, ['unit_one' => 'Unit One', 'unit_two' => 'Unit Two']],
-				['multizone_preset_selects', UiTemplatesPreparer::MODULE_NAME, ['fullscreen' => 'Fullscreen']]
+				['multizone_preset_selects', UiTemplatesPreparer::MODULE_NAME, ['fullscreen' => 'Fullscreen']],
+				['release_status_selects', UiTemplatesPreparer::MODULE_NAME, ['released' => 'Released']]
 			]);
 		// a preset without a translation shows its id
 		$fullscreen = ['left' => 0, 'top' => 0, 'width' => 100, 'height' => 100, 'bgcolor' => '#4a6fa5'];
@@ -196,7 +202,11 @@ class UiTemplatesPreparerTest extends TestCase
 					'LANG_ZONE_HEIGHT' => 'Height',
 					'LANG_ZONE_BGCOLOR' => 'Background Color',
 					'LANG_ZONE_TRANSPARENT' => 'Transparent',
-					'LANG_JS' => '{"confirm_close":"Confirm Close Editor","confirm_preset":"Replace?","presets":"Layout presets","close":"Close"}',
+					'LANG_JS' => '{"confirm_close":"Confirm Close Editor","confirm_preset":"Replace?","presets":"Layout presets","close":"Close","request_release":"Request release","release_requested":"Release requested","released":"Released"}',
+					'LANG_PLAYER_EXPORT' => 'Request release',
+					'RELEASE_REQUEST' => '1',
+					'release_waiting' => [],
+					'EXPORT_STATE_JS' => '{"release_status":"ready","export_time":"2026-12-24 10:00:00","last_update":"2026-12-24 11:00:00"}',
 					'PRESETS_JS' => '{"presets":[{"id":"fullscreen","name":"Fullscreen","zones":[{"left":0,"top":0,"width":100,"height":100,"bgcolor":"#4a6fa5"}]},'
 						. '{"id":"own_layout","name":"own_layout","zones":[{"left":0,"top":0,"width":100,"height":100,"bgcolor":"#4a6fa5"}]}]}'
 				]

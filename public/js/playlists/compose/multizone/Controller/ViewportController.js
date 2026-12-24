@@ -30,16 +30,22 @@ export class ViewportController
 	#view;
 	#viewportService;
 	#settings;
+	#fabricWrapper;
 
 	constructor(view, viewportService, settings, fabricWrapper)
 	{
 		this.#view            = view;
 		this.#viewportService = viewportService;
 		this.#settings        = settings;
+		this.#fabricWrapper   = fabricWrapper;
 
 		this.#view.screenWidth.addEventListener("blur", () => this.#resize());
 		this.#view.screenHeight.addEventListener("blur", () => this.#resize());
-		this.#view.exportUnit.addEventListener("change", () => this.#settings.exportUnit = this.#view.exportUnit.value);
+		this.#view.exportUnit.addEventListener("change", () =>
+		{
+			this.#settings.exportUnit = this.#view.exportUnit.value;
+			this.#fabricWrapper.changed();
+		});
 		this.#view.slider.addEventListener("input", () =>
 		{
 			this.#view.showZoomPercent();
@@ -67,6 +73,10 @@ export class ViewportController
 
 	#resize()
 	{
+		// leaving a field without a change is none
+		if (Number(this.#view.screenWidth.value) !== Number(this.#viewportService.width) || Number(this.#view.screenHeight.value) !== Number(this.#viewportService.height))
+			this.#fabricWrapper.changed();
+
 		this.#viewportService.setDimensions(this.#view.screenWidth.value, this.#view.screenHeight.value);
 		this.#viewportService.scaleCanvas(this.#view.slider.value);
 	}

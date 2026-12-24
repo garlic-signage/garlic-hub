@@ -39,7 +39,7 @@ class MultizonePlaylistBuilder extends AbstractPlaylistBuilder
 		$prefetch  = '';
 		$exclusive = '';
 		$zones = $this->playlistTarget->getLayout();
-		foreach ($zones['zones'] as $screenId => $value)
+		foreach ($zones['zones'] ?? [] as $screenId => $value)
 		{
 			$zonePlaylistId = (int) $value['zone_playlist_id'];
 

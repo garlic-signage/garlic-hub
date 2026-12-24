@@ -384,3 +384,23 @@ Deno.test('a release which could not be requested stays to be asked for', async 
 	assertEquals(page.errors, ['Not allowed']);
 	assertEquals([page.exportButton.disabled, label(page), isNotified(page)], [false, 'Request release', true]);
 });
+
+Deno.test('the multizone editor has only the export button and saves before', async () =>
+{
+	for (const saved of [true, false])
+	{
+		using dom     = createDom('<button id="playerExport" data-release="0"><span class="label">Export</span></button>');
+		using globals = replaceGlobals({lang: LANG});
+		const service = new FakePlaylistsService();
+		const button  = dom.document.getElementById('playerExport');
+		new PlaylistsProperties(service, {showError: () => {}}, LANG).initExport(4, async () => saved);
+		PlaylistsProperties.showExportState(playlist({export_time: '0000-00-00 00:00:00'}));
+		assertEquals(button.classList.contains('notify-save'), true);
+
+		button.dispatchEvent(new Event('click'));
+		await new Promise(resolve => setTimeout(resolve, 0));
+
+		assertEquals(service.calls, saved ? [['export', 4]] : []);
+		assertEquals(button.classList.contains('notify-save'), !saved);
+	}
+});

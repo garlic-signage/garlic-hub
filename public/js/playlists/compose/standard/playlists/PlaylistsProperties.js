@@ -71,8 +71,22 @@ export class PlaylistsProperties
 			PlaylistsProperties.notifySave();
 
 		});
+		this.initExport(playlistId);
+	}
+
+	/**
+	 * Only the export button, the multizone editor has no other properties.
+	 *
+	 * @param playlistId
+	 * @param {function(): Promise<boolean>} beforeExport false: nothing is exported
+	 */
+	initExport(playlistId, beforeExport = async () => true)
+	{
 		this.#playerExport.addEventListener('click', async () =>
 		{
+			if (!await beforeExport())
+				return;
+
 			if (PlaylistsProperties.#isRelease())
 			{
 				const result = await this.#sendSafe(() => this.#playlistsService.requestRelease(playlistId));
@@ -113,7 +127,14 @@ export class PlaylistsProperties
 	{
 		this.#toggleShuffle.checked = playlist.shuffle === 1;
 		this.#pickingValue = Number(playlist.shuffle_picking);
+		PlaylistsProperties.showExportState(playlist);
+	}
 
+	/**
+	 * The state of the export button after the load.
+	 */
+	static showExportState(playlist)
+	{
 		// while the release is on, the button asks for it: the server knows whether this is done already,
 		// or whether the admin released the playlist and nothing changed since
 		if (PlaylistsProperties.#isRelease())

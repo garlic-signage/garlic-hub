@@ -80,7 +80,7 @@ class LayoutPreparer extends AbstractPreparer implements PreparerInterface
 
 		$regions = [];
 
-		foreach ($zones['zones'] as $key => $value)
+		foreach ($zones['zones'] ?? [] as $key => $value)
 		{
 			if ($zones['export_unit'] == 'percent')
 			{

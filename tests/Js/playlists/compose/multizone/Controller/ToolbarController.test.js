@@ -55,9 +55,10 @@ function createController(saveResult = {success: true}, {confirmed = true} = {})
 		window: {location}
 	});
 	const saveService = {saves: 0, save: async () => { saveService.saves++; return saveResult; }};
-	new ToolbarController(view, zones, saveService, {activate: (zone) => activated.push(zone)}, canvas);
+	const saved      = [];
+	const controller = new ToolbarController(view, zones, saveService, {activate: (zone) => activated.push(zone)}, canvas, () => saved.push(canvas.hasChanged));
 
-	return {view, zones, canvas, activated, asked, location, saveService, [Symbol.dispose]: () => globals[Symbol.dispose]()};
+	return {controller, saved, view, zones, canvas, activated, asked, location, saveService, [Symbol.dispose]: () => globals[Symbol.dispose]()};
 }
 
 function press(page, key, modifiers = {})
@@ -150,6 +151,7 @@ Deno.test('a saved layout is no change any more', async () =>
 
 	assertEquals(page.saveService.saves, 1);
 	assertEquals(page.canvas.hasChanged, false);
+	assertEquals(page.saved, [false], 'told once, after the change is saved');
 });
 
 Deno.test('a failed save shows the error and keeps the change', async () =>
@@ -163,6 +165,7 @@ Deno.test('a failed save shows the error and keeps the change', async () =>
 
 	assertEquals(dom.document.querySelector('.message-bar--error span').textContent, 'Not allowed');
 	assertEquals(page.canvas.hasChanged, true);
+	assertEquals(page.saved, []);
 });
 
 Deno.test('without a change the editor closes at once', () =>
@@ -194,4 +197,26 @@ Deno.test('with a change the editor asks before it closes', () =>
 
 		assertEquals(page.location.href, '/playlists/compose/12');
 	}
+});
+
+Deno.test('before the export only a change is saved', async () =>
+{
+	using page = createController();
+
+	assertEquals(await page.controller.saveChanges(), true);
+	assertEquals(page.saveService.saves, 0);
+
+	page.canvas.changed();
+	assertEquals(await page.controller.saveChanges(), true);
+	assertEquals([page.saveService.saves, page.canvas.hasChanged], [1, false]);
+});
+
+Deno.test('a change which could not be saved stops the export', async () =>
+{
+	using dom  = createDom(FLASH_TEMPLATE);
+	using page = createController({success: false, error_message: 'Not allowed'});
+	page.canvas.changed();
+
+	assertEquals(await page.controller.saveChanges(), false);
+	assertEquals(dom.document.querySelector('.message-bar--error span').textContent, 'Not allowed');
 });

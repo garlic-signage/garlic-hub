@@ -30,14 +30,19 @@ export class ToolbarController
 	#saveService;
 	#propertiesController;
 	#fabricWrapper;
+	#onSaved;
 
-	constructor(view, zoneService, saveService, propertiesController, fabricWrapper)
+	/**
+	 * onSaved: a saved layout is not exported yet
+	 */
+	constructor(view, zoneService, saveService, propertiesController, fabricWrapper, onSaved)
 	{
 		this.#view                 = view;
 		this.#zoneService          = zoneService;
 		this.#saveService          = saveService;
 		this.#propertiesController = propertiesController;
 		this.#fabricWrapper        = fabricWrapper;
+		this.#onSaved              = onSaved;
 
 		this.#view.addZone.addEventListener("click", () =>
 			this.#zoneService.insert({"zone_name": "Zone " + (this.#zoneService.countObjects() + 1)})
@@ -69,6 +74,16 @@ export class ToolbarController
 		this.#fabricWrapper.changed();
 	}
 
+	/**
+	 * Before the export: it takes the layout of the database.
+	 *
+	 * @return {Promise<boolean>} false: the layout could not be saved
+	 */
+	async saveChanges()
+	{
+		return !this.#fabricWrapper.hasChanged || await this.#save();
+	}
+
 	async #save()
 	{
 		const result = await this.#saveService.save();
@@ -76,8 +91,11 @@ export class ToolbarController
 		if (result.success === false)
 		{
 			new FlashMessageHandler().showError(result.error_message);
-			return;
+			return false;
 		}
 		this.#fabricWrapper.resetChange();
+		this.#onSaved();
+
+		return true;
 	}
 }

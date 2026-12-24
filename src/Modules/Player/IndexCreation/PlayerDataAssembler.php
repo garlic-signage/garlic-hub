@@ -28,6 +28,8 @@ use App\Modules\Player\Entities\PlayerEntityFactory;
 use App\Modules\Player\Enums\PlayerModel;
 use App\Modules\Player\Enums\PlayerStatus;
 use App\Modules\Player\Repositories\PlayerIndexRepository;
+use App\Modules\Playlists\Collector\Contracts\ContentReaderInterface;
+use App\Modules\Playlists\Helper\PlaylistMode;
 use Doctrine\DBAL\Exception;
 
 /**
@@ -47,16 +49,19 @@ class PlayerDataAssembler
 	private readonly PlayerIndexRepository $playerRepository;
 	private readonly Config $config;
 	private readonly PlayerEntityFactory $playerEntityFactory;
+	private readonly ContentReaderInterface $contentReader;
 
 	public function __construct(UserAgentHandler $userAgentHandler,
 		PlayerIndexRepository $playerRepository,
 		Config $config,
-		PlayerEntityFactory $playerEntityFactory)
+		PlayerEntityFactory $playerEntityFactory,
+		ContentReaderInterface $contentReader)
 	{
 		$this->userAgentHandler = $userAgentHandler;
 		$this->playerRepository = $playerRepository;
 		$this->config           = $config;
 		$this->playerEntityFactory = $playerEntityFactory;
+		$this->contentReader    = $contentReader;
 	}
 
 
@@ -111,7 +116,7 @@ class PlayerDataAssembler
 
 		$this->playerRepository->updateLastAccess(1);
 
-		return $this->playerEntityFactory->create($result, $this->userAgentHandler);
+		return $this->createEntity($result);
 	}
 
 	/**
@@ -144,7 +149,7 @@ class PlayerDataAssembler
 		if ($result !== [])
 			$this->playerRepository->updateLastAccess((int) $result['player_id']);
 
-		return $this->playerEntityFactory->create($result, $this->userAgentHandler);
+		return $this->createEntity($result);
 	}
 
 	/**
@@ -164,6 +169,20 @@ class PlayerDataAssembler
 			(string) ($result['firmware'] ?? ''),
 			PlayerModel::tryFrom((int) ($result['model'] ?? 0)) ?? PlayerModel::UNKNOWN
 		);
+
+		return $this->createEntity($result);
+	}
+
+	/**
+	 * The layout of a multizone playlist comes from its export: the database has the one of the editor, which is
+	 * perhaps not released yet.
+	 *
+	 * @param array<string,mixed> $result
+	 */
+	private function createEntity(array $result): PlayerEntity
+	{
+		if (($result['playlist_mode'] ?? '') === PlaylistMode::MULTIZONE->value)
+			$result['layout'] = $this->contentReader->init((int) $result['playlist_id'])->loadLayout();
 
 		return $this->playerEntityFactory->create($result, $this->userAgentHandler);
 	}

@@ -26,6 +26,7 @@ namespace App\Modules\Playlists\Collector;
 use App\Framework\Config\Config;
 use App\Framework\Exceptions\CoreException;
 use App\Modules\Playlists\Collector\Contracts\ContentReaderInterface;
+use JsonException;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
 
@@ -79,6 +80,21 @@ class ContentReader implements ContentReaderInterface
 	public function loadPlaylistExclusive(): string
 	{
 		return $this->load('exclusive.smil');
+	}
+
+	/**
+	 * The layout of a multizone playlist as it was exported last. Never exported: no layout.
+	 *
+	 * @return array<string,mixed>
+	 * @throws FilesystemException
+	 * @throws JsonException
+	 */
+	public function loadLayout(): array
+	{
+		if (!$this->fileSystem->fileExists($this->playlistsPath . '/' . $this->playlistId . '/layout.json'))
+			return [];
+
+		return (array) json_decode($this->load('layout.json'), true, 512, JSON_THROW_ON_ERROR);
 	}
 
 	/**

@@ -54,6 +54,10 @@
             </li>
             <li>
                 <button id="save_zones" class="primary">{{LANG_SAVE}}</button>
+                {{#release_waiting}}
+                    <strong id="releaseWaiting" hidden><i class="bi bi-hourglass-split"></i> {{LANG_RELEASE_REQUESTED}}</strong>
+                {{/release_waiting}}
+                <button id="playerExport" data-release="{{RELEASE_REQUEST}}"><i class="bi bi-floppy"></i> <span class="label">{{LANG_PLAYER_EXPORT}}</span></button>
                 <button id="close_zones_editor">{{LANG_CLOSE}}</button>
 			</li>
         </ul>
@@ -117,4 +121,5 @@
 <script nonce="{{CSP_NONCE}}">
     let lang = {{{LANG_JS}}};
     let multizonePresets = {{{PRESETS_JS}}};
+    let multizoneExportState = {{{EXPORT_STATE_JS}}};
 </script>

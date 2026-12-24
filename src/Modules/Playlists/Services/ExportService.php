@@ -74,8 +74,8 @@ class ExportService extends AbstractBaseService
 
 	/**
 	 * A multizone playlist exports nothing of its zones: the players get the zone playlists as they were exported
-	 * last, with their own export (and release) only. A zone playlist which was never exported stops the export,
-	 * see docs/multizone-export.md.
+	 * last, with their own export (and release) only. A zone playlist which was never exported stops the export.
+	 * Only the layout is written: until then the players keep the one before, see docs/multizone-export.md.
 	 *
 	 * @throws AccessDeniedException
 	 * @throws CoreException
@@ -97,10 +97,10 @@ class ExportService extends AbstractBaseService
 				throw new AccessDeniedException('playlists', 'playlist_export_not_allowed', ['playlist_id' => $playlistId]);
 
 			$layout = Serialization::unserializeSecure($playlist['layout'] ?? null);
-			if (($playlist['playlist_mode'] ?? '') === PlaylistMode::MULTIZONE->value && !empty($layout['zones']))
+			if (($playlist['playlist_mode'] ?? '') === PlaylistMode::MULTIZONE->value)
 			{
 				$metrics = ['filesize' => 0, 'duration' => 0, 'owner_duration' => 0];
-				foreach ($layout['zones'] as $zone)
+				foreach ($layout['zones'] ?? [] as $zone)
 				{
 					if ((int) ($zone['zone_playlist_id'] ?? 0) === 0)
 						continue;
@@ -114,6 +114,7 @@ class ExportService extends AbstractBaseService
 					foreach (array_keys($metrics) as $key)
 						$metrics[$key] = max($metrics[$key], (int) $zonePlaylist[$key]);
 				}
+				$this->localSmilWriter->writeLayout($playlistId, $layout);
 			}
 			else
 				$metrics = $this->export($playlist);

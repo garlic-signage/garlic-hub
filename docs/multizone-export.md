@@ -19,12 +19,25 @@ with its own export button.
    message `zone_playlist_not_exported` and its name. Nothing is stored then.
 3. The metrics of the multizone playlist (duration, owner duration, file size) are the highest values of the zone
    playlists, taken from their last export.
-4. The multizone playlist is marked as released and its version is recorded. The zone playlists keep their files,
+4. The layout is written to `var/smil/playlists/<id>/layout.json`. The players get this layout, not the one of the
+   database: a change of the zones is only saved and reaches them with the next export.
+5. The multizone playlist is marked as released and its version is recorded. The zone playlists keep their files,
    export time and release status.
+
+## The button in the zone editor
+
+It is the same as in the composer of the other playlists: while the release is on, an editor asks for the release
+with it and an admin exports. Unsaved changes are saved first.
+
+## After the update from 1.3.0 or older
+
+Up to 1.3.0 the players got the layout from the database at once. Now a multizone playlist without an exported
+layout shows nothing: **export every multizone playlist once after the update.**
 
 ## For users
 
-Who changes a zone playlist exports it first (or reports it for release), then the multizone playlist.
+Who changes a zone playlist exports it (or reports it for release), the players get it without a new export of the
+multizone playlist. The multizone playlist is exported when its layout changes, or for the first time after its zones.
 
 The code is in [ExportService](../src/Modules/Playlists/Services/ExportService.php), the tests in
 `tests/Integration/Modules/Playlists/Services/ExportServiceTest.php`.

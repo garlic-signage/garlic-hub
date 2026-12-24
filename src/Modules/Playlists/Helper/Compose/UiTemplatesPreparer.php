@@ -83,6 +83,7 @@ readonly class UiTemplatesPreparer
 	 * @param array<string,mixed> $playlist
 	 * @return array<string,mixed>
 	 * @throws CoreException
+	 * @throws Exception
 	 * @throws FrameworkException
 	 */
 	public function buildMultizoneEditor(array $playlist): array
@@ -145,7 +146,15 @@ readonly class UiTemplatesPreparer
 						'confirm_close' => $this->translator->translate('confirm_close_editor', self::MODULE_NAME),
 						'confirm_preset' => $this->translator->translate('confirm_multizone_preset', self::MODULE_NAME),
 						'presets' => $this->translator->translate('multizone_presets', self::MODULE_NAME),
-						'close' => $this->translator->translate('close', 'main')
+						'close' => $this->translator->translate('close', 'main'),
+						...$this->buildReleaseTexts()
+					]),
+					...$this->buildExportButton($playlist),
+					// the state of the export button, see PlaylistsProperties.js
+					'EXPORT_STATE_JS' => Json::encodeForScript([
+						'release_status' => $playlist['release_status'] ?? '',
+						'export_time' => $playlist['export_time'] ?? '',
+						'last_update' => $playlist['last_update'] ?? ''
 					]),
 					'PRESETS_JS' => Json::encodeForScript(['presets' => $presets])
 				]
@@ -164,12 +173,6 @@ readonly class UiTemplatesPreparer
 	public function buildCircularEditor(array $playlist, bool $canFillWithAi = false): array
 	{
 		$title = $this->translator->translate('composer', self::MODULE_NAME). ' ('.$playlist['playlist_name'].')';
-		// while the release is on, a user who may not export asks for the release with the same button,
-		// the admin sees whether the playlist waits for him
-		$requestRelease = !$this->playlistRelease->mayExport($playlist);
-		$releaseWaiting = [];
-		if ($this->playlistRelease->isEnabled() && !$requestRelease)
-			$releaseWaiting = ['LANG_RELEASE_REQUESTED' => $this->translator->translate('release_requested', self::MODULE_NAME)];
 		return [
 			'main_layout' => [
 				'LANG_PAGE_TITLE' => $title,
@@ -214,15 +217,11 @@ readonly class UiTemplatesPreparer
 					'LANG_SHUFFLE' => $this->translator->translate('shuffle', self::MODULE_NAME),
 					'LANG_JS' => Json::encodeForScript([
 						'picking_all' => $this->translator->translate('all', self::MODULE_NAME),
-						'request_release' => $this->translator->translate('request_release', self::MODULE_NAME),
-						'release_requested' => $this->translator->translate('release_requested', self::MODULE_NAME),
-						'released' => $this->translator->translateArrayForOptions('release_status_selects', self::MODULE_NAME)['released'] ?? '',
+						...$this->buildReleaseTexts(),
 						'ai_inserted' => $this->translator->translate('ai_inserted', self::MODULE_NAME)
 					]),
 					'LANG_PICKING_MEDIA_PER_CYCLE' => $this->translator->translate('picking_media_per_cycle', self::MODULE_NAME),
-					'LANG_PLAYER_EXPORT' => $this->translator->translate($requestRelease ? 'request_release' : 'player_export', self::MODULE_NAME),
-					'RELEASE_REQUEST' => $requestRelease ? '1' : '0',
-					'release_waiting' => $releaseWaiting,
+					...$this->buildExportButton($playlist),
 					'LANG_PLAYLIST_PREVIEW' => $this->translator->translate('preview', self::MODULE_NAME),
 					'LANG_ITEM_NAME' => $this->translator->translate('item_name', self::MODULE_NAME),
 					'LANG_SAVE' => $this->translator->translate('save', 'main'),
@@ -232,4 +231,43 @@ readonly class UiTemplatesPreparer
 		];
 	}
 
+	/**
+	 * While the release is on, a user who may not export asks for the release with the same button,
+	 * the admin sees whether the playlist waits for him.
+	 *
+	 * @param array<string,mixed> $playlist
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 */
+	private function buildExportButton(array $playlist): array
+	{
+		$requestRelease = !$this->playlistRelease->mayExport($playlist);
+		$releaseWaiting = [];
+		if ($this->playlistRelease->isEnabled() && !$requestRelease)
+			$releaseWaiting = ['LANG_RELEASE_REQUESTED' => $this->translator->translate('release_requested', self::MODULE_NAME)];
+
+		return [
+			'LANG_PLAYER_EXPORT' => $this->translator->translate($requestRelease ? 'request_release' : 'player_export', self::MODULE_NAME),
+			'RELEASE_REQUEST' => $requestRelease ? '1' : '0',
+			'release_waiting' => $releaseWaiting
+		];
+	}
+
+	/**
+	 * The texts of the export button in the script of the page.
+	 *
+	 * @return array<string,string>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function buildReleaseTexts(): array
+	{
+		return [
+			'request_release' => $this->translator->translate('request_release', self::MODULE_NAME),
+			'release_requested' => $this->translator->translate('release_requested', self::MODULE_NAME),
+			'released' => $this->translator->translateArrayForOptions('release_status_selects', self::MODULE_NAME)['released'] ?? ''
+		];
+	}
 }

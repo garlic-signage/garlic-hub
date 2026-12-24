@@ -28,6 +28,7 @@ use App\Modules\Player\IndexCreation\PlayerDataAssembler;
 use App\Modules\Player\IndexCreation\PlayerDetector;
 use App\Modules\Player\IndexCreation\UserAgentHandler;
 use App\Modules\Player\Repositories\PlayerIndexRepository;
+use App\Modules\Playlists\Collector\Contracts\ContentReaderInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\RecordingConfigLoader;
@@ -45,7 +46,7 @@ class PlayerDataAssemblerTest extends TestCase
 		$repository->method('findPlayerById')->willReturn([]);
 		$repository->method('insertPlayer')->willReturn(0);
 
-		$assembler = new PlayerDataAssembler(new UserAgentHandler(new PlayerDetector($config)), $repository, $config, new PlayerEntityFactory($config));
+		$assembler = new PlayerDataAssembler(new UserAgentHandler(new PlayerDetector($config)), $repository, $config, new PlayerEntityFactory($config), $this->createStub(ContentReaderInterface::class));
 		$assembler->parseUserAgent('GAPI/1.0 (UUID:3f0cd56c-d511-486a-a8e1-9d2cefd78b3f; NAME:Eingang) garlic/v0.6.0.679 (MODEL:Garlic)');
 
 		return $assembler;

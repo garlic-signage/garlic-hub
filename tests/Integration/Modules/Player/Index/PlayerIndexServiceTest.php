@@ -315,4 +315,46 @@ class PlayerIndexServiceTest extends PlayerIndexTestCase
 		static::assertSame('', $this->service()->handlePreviewRequest(5));
 		static::assertTrue($this->logs->hasErrorThatContains('Error fetch preview index'));
 	}
+
+	/**
+	 * The layout of the editor is in the database, the one of the players in the file of the export.
+	 */
+	public function testAMultizonePlaylistIsPlayedWithTheLayoutOfItsExport(): void
+	{
+		$this->givePlayer(PlayerStatus::RELEASED->value, 3);
+		$this->connection->executeStatement("UPDATE playlists SET playlist_mode = 'multizone', layout = ? WHERE playlist_id = 3", [serialize($this->layout('1280x720', 111))]);
+		mkdir($this->directory . '/var/smil/playlists/3', 0775, true);
+		file_put_contents($this->directory . '/var/smil/playlists/3/layout.json', json_encode($this->layout('1920x1080', 777)));
+
+		foreach ([$this->service()->handleIndexRequest(2, self::AGENT, [], false), $this->service()->handlePreviewRequest(5)] as $path)
+		{
+			$index = (string) file_get_contents($path);
+			static::assertStringContainsString('777', $index);
+			static::assertStringContainsString('1920', $index);
+			static::assertStringNotContainsString('111', $index);
+			static::assertStringNotContainsString('1280', $index);
+		}
+	}
+
+	public function testAMultizonePlaylistWhichWasNeverExportedShowsNoZones(): void
+	{
+		$this->givePlayer(PlayerStatus::RELEASED->value, 3);
+		$this->connection->executeStatement("UPDATE playlists SET playlist_mode = 'multizone', layout = ? WHERE playlist_id = 3", [serialize($this->layout('1280x720', 111))]);
+
+		$path = $this->service()->handleIndexRequest(2, self::AGENT, [], false);
+
+		static::assertFileExists($path);
+		static::assertStringNotContainsString('111', (string) file_get_contents($path));
+		static::assertFalse($this->logs->hasErrorRecords());
+	}
+
+	/**
+	 * @return array<string,mixed>
+	 */
+	private function layout(string $resolution, int $left): array
+	{
+		return ['resolution' => $resolution, 'zoom' => 50, 'export_unit' => 'pixel', 'zones' => [
+			['zone_name' => 'Main', 'zone_left' => $left, 'zone_top' => 0, 'zone_width' => 640, 'zone_height' => 480, 'zone_z-index' => 0, 'zone_bgcolor' => '#ff0000', 'zone_playlist_id' => 0]
+		]];
+	}
 }

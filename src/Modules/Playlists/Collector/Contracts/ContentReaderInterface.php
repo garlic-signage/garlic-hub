@@ -33,4 +33,9 @@ interface ContentReaderInterface
 	public function loadPlaylistItems(): string;
 	public function loadPlaylistPrefetch(): string;
 	public function loadPlaylistExclusive(): string;
+
+	/**
+	 * @return array<string,mixed>
+	 */
+	public function loadLayout(): array;
 }

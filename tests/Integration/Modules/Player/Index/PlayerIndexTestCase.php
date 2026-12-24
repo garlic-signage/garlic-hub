@@ -37,6 +37,7 @@ use App\Modules\Player\IndexCreation\UserAgentHandler;
 use App\Modules\Player\Repositories\PlayerIndexRepository;
 use App\Modules\Player\Services\PlayerIndexService;
 use App\Modules\Playlists\Collector\Builder\PlaylistBuilderFactory;
+use App\Modules\Playlists\Collector\ContentReader;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Monolog\Handler\TestHandler;
@@ -97,7 +98,7 @@ abstract class PlayerIndexTestCase extends ContainerTestCase
 		);
 
 		return new PlayerIndexService(
-			new PlayerDataAssembler(new UserAgentHandler(new PlayerDetector($config)), new PlayerIndexRepository($this->connection), $config, new PlayerEntityFactory($config)),
+			new PlayerDataAssembler(new UserAgentHandler(new PlayerDetector($config)), new PlayerIndexRepository($this->connection), $config, new PlayerEntityFactory($config), new ContentReader($config, new Filesystem(new LocalFilesystemAdapter($this->directory)))),
 			new IndexProvider($config, $creator),
 			$logger
 		);

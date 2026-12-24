@@ -23,6 +23,7 @@ namespace App\Modules\Playlists\Helper\ExportSmil;
 
 use App\Framework\Config\Config;
 use App\Framework\Exceptions\CoreException;
+use JsonException;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
 
@@ -62,6 +63,18 @@ class LocalWriter
 	public function isExported(int $playlistId): bool
 	{
 		return $this->fileSystem->fileExists($this->playlistBasePath . '/' . $playlistId . '/items.smil');
+	}
+
+	/**
+	 * The layout of a multizone playlist as the players get it, until the next export (see ContentReader::loadLayout).
+	 *
+	 * @param array<string,mixed> $layout
+	 * @throws FilesystemException
+	 * @throws JsonException
+	 */
+	public function writeLayout(int $playlistId, array $layout): void
+	{
+		$this->fileSystem->write($this->playlistBasePath . '/' . $playlistId . '/layout.json', json_encode($layout, JSON_THROW_ON_ERROR));
 	}
 
 	/**

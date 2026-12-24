@@ -23,6 +23,8 @@ import "../../../core/canvas/fabricDefaults.js";
 import {FabricWrapper}            from "../../../core/canvas/FabricWrapper.js";
 import {AutocompleteFactory}      from "../../../core/AutocompleteFactory.js";
 import {FetchClient}              from "../../../core/FetchClient.js";
+import {FlashMessageHandler}      from "../../../core/FlashMessageHandler.js";
+import {PlaylistsProperties}      from "../standard/playlists/PlaylistsProperties.js";
 import {PlaylistsService}         from "../standard/playlists/PlaylistsService.js";
 import {LabeledZoneFactory}       from "./Utils/LabeledZoneFactory.js";
 import {LayoutSettings}           from "./Utils/LayoutSettings.js";
@@ -69,7 +71,16 @@ window.onload = async function ()
 	);
 	new ZoneListController(new ZoneListView(), zoneService, propertiesController, fabricWrapper);
 	new ContextMenuController(new ContextMenuView(), zoneService, fabricWrapper);
-	new ToolbarController(new ToolbarView(), zoneService, new SaveService(settings, viewportService, zoneService, playlistId), propertiesController, fabricWrapper);
+	const toolbarController = new ToolbarController(
+		new ToolbarView(),
+		zoneService,
+		new SaveService(settings, viewportService, zoneService, playlistId),
+		propertiesController,
+		fabricWrapper,
+		() => PlaylistsProperties.notifySave()
+	);
+	new PlaylistsProperties(playlistsService, new FlashMessageHandler(), lang).initExport(playlistId, () => toolbarController.saveChanges());
+	PlaylistsProperties.showExportState(multizoneExportState);
 	new PresetController(new PresetDialogView(), new PresetService(viewportService, zoneService), viewportService, propertiesController, fabricWrapper, multizonePresets.presets ?? []);
 
 	try

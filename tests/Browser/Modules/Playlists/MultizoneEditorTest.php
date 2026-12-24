@@ -80,6 +80,23 @@ class MultizoneEditorTest extends BrowserTestCase
 		$this->assertNoErrors();
 	}
 
+	/**
+	 * The export takes the zone which was not saved before.
+	 */
+	public function testTheExportSavesTheZonesAndReleasesThePlaylist(): void
+	{
+		$this->login('anna');
+		$this->visit('/playlists/compose/4');
+		$this->waitForEditor();
+		$this->click('#add_zone');
+
+		$this->click('#playerExport');
+
+		$this->client()->getWebDriver()->wait(10)->until(fn() => $this->connection->fetchOne('SELECT release_status FROM playlists WHERE playlist_id = 4') === 'released');
+		static::assertStringContainsString('Zone 1', (string) $this->connection->fetchOne('SELECT layout FROM playlists WHERE playlist_id = 4'));
+		$this->assertNoErrors();
+	}
+
 	public function testAPixelLayoutIsShownAndSavedUnchanged(): void
 	{
 		$this->open(self::PIXEL_LAYOUT);

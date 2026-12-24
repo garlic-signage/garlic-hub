@@ -31,6 +31,7 @@ use App\Modules\Playlists\Helper\TemplateItemName;
 use Defuse\Crypto\Crypto;
 use GuzzleHttp\Client;
 use App\Modules\Playlists\Services\ExportService;
+use App\Modules\Playlists\Services\PlaylistsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\NullLogger;
@@ -334,5 +335,26 @@ class ExportServiceTest extends ContainerTestCase
 
 		static::assertSame([0, 0, 0], array_map(intval(...), (array) $this->connection->fetchNumeric('SELECT duration, filesize, owner_duration FROM playlists WHERE playlist_id = 3')));
 		static::assertSame('released', $this->connection->fetchOne('SELECT release_status FROM playlists WHERE playlist_id = 3'));
+	}
+
+	/**
+	 * A layout which is only saved does not reach the players: the file changes with the export.
+	 */
+	public function testTheExportWritesTheLayoutOfTheMultizonePlaylist(): void
+	{
+		$this->actingAs(2);
+		$file   = $this->workspace->absolute('/var/smil/playlists/3/layout.json');
+		$layout = ['resolution' => '1920x1080', 'export_unit' => 'percent', 'zones' => [['zone_left' => 66.666666666667, 'zone_playlist_id' => 0]]];
+		$this->connection->executeStatement("UPDATE playlists SET playlist_mode = 'multizone', layout = ? WHERE playlist_id = 3", [serialize($layout)]);
+		$this->exportService->exportToSmil(3);
+		static::assertSame($layout, json_decode((string) file_get_contents($file), true));
+
+		// all zones removed: this is a layout, too
+		$empty = ['resolution' => '1280x720', 'export_unit' => 'pixel', 'zones' => []];
+		$this->container->get(PlaylistsService::class)->saveZones(3, $empty);
+		static::assertSame($layout, json_decode((string) file_get_contents($file), true));
+
+		$this->exportService->exportToSmil(3);
+		static::assertSame($empty, json_decode((string) file_get_contents($file), true));
 	}
 }

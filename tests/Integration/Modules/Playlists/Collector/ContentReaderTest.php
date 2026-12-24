@@ -86,4 +86,12 @@ class ContentReaderTest extends TestCase
 		$this->expectException(FilesystemException::class);
 		$this->reader->init(5)->loadPlaylistItems();
 	}
+
+	public function testTheLayoutIsTheOneOfTheExport(): void
+	{
+		$this->workspace->filesystem->write('var/smil/playlists/7/layout.json', '{"resolution":"1920x1080","zones":[{"zone_left":33.5}]}');
+
+		static::assertSame(['resolution' => '1920x1080', 'zones' => [['zone_left' => 33.5]]], $this->reader->init(7)->loadLayout());
+		static::assertSame([], $this->reader->init(8)->loadLayout(), 'never exported');
+	}
 }

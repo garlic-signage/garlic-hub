@@ -123,3 +123,19 @@ Deno.test('a moved zone snaps to a grid of 10 pixel', () =>
 	assertEquals(page.canvas.renders, 1);
 	assertEquals(ViewportController.GRID, 10);
 });
+
+Deno.test('a new unit or resolution is a change of the layout, leaving a field without a change is none', () =>
+{
+	using page = createController();
+
+	page.view.screenWidth.dispatchEvent(new Event('blur'));
+	assertEquals(page.canvas.hasChanged, false);
+
+	for (const [fieldName, value, event] of [['screenWidth', '1280', 'blur'], ['screenHeight', '720', 'blur'], ['exportUnit', 'percent', 'change']])
+	{
+		using changed = createController();
+		changed.view[fieldName].value = value;
+		changed.view[fieldName].dispatchEvent(new Event(event));
+		assertEquals(changed.canvas.hasChanged, true, fieldName);
+	}
+});
