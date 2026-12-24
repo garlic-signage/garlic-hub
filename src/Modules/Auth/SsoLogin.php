@@ -73,13 +73,15 @@ readonly class SsoLogin
 
 	/**
 	 * The address the provider sends the browser back to, registered there. Behind a proxy the scheme comes from it.
+	 * The host is the one the browser called: the port of the URI may be the internal one behind the proxy, and Slim
+	 * drops the port from the Host header of the request.
 	 */
 	public static function redirectUri(ServerRequestInterface $request): string
 	{
 		$uri  = $request->getUri();
-		$port = $uri->getPort();
+		$host = $request->getServerParams()['HTTP_HOST'] ?? $uri->getAuthority();
 
-		return (Https::isActive() || $uri->getScheme() === 'https' ? 'https' : 'http') . '://' . $uri->getHost() . ($port !== null ? ':' . $port : '') . '/login/sso/callback';
+		return (Https::isActive() || $uri->getScheme() === 'https' ? 'https' : 'http') . '://' . $host . '/login/sso/callback';
 	}
 
 	/**
