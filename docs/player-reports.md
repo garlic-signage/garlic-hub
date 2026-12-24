@@ -53,8 +53,6 @@ writes a line to a file in `var/reports/connects`, a file per minute. The task `
 minutes to the server of the settings: to its own Parquet files or with `POST /v1/connectlog` to garlic-analytics. While
 garlic-analytics is not reachable the files wait, for a week at most.
 
-With several servers every one has its own files, so the scheduler has to run on each server which answers players.
-
 An outage is a time without a connect which is longer than two refreshes of the player, and longer than five minutes.
 HEAD and GET within ten seconds are one connect.
 

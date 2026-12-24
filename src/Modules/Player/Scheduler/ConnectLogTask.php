@@ -21,7 +21,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Player\Scheduler;
 
-use App\Framework\Config\Config;
 use App\Framework\Exceptions\CoreException;
 use App\Modules\Player\Reports\ConnectLogCollector;
 use App\Shared\Scheduler\ScheduledTask;
@@ -30,15 +29,11 @@ use DateTimeImmutable;
 
 final readonly class ConnectLogTask implements ScheduledTask
 {
-	public function __construct(private ConnectLogCollector $collector, private Config $config) {}
+	public function __construct(private ConnectLogCollector $collector) {}
 
-	/**
-	 * The files are on the server which answered the player. Several servers share the database with the last runs, so
-	 * each one has a task of its own. The Core edition is one server.
-	 */
 	public function name(): string
 	{
-		return 'player.connects' . ($this->config->getEdition() === Config::PLATFORM_EDITION_CORE ? '' : '.' . substr((string) gethostname(), 0, 40));
+		return 'player.connects';
 	}
 
 	public function interval(): TaskInterval

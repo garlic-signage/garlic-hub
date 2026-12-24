@@ -1,5 +1,5 @@
 .report-filter {display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin: 1rem 0;}
-.report-filter label {display: flex; flex-direction: column;}
+.report-filter label {display: flex; flex-direction: column; margin: 0; padding: 0;}
 .report-filter :is(input, select, button) {box-sizing: border-box; height: 2.25rem; margin: 0;}
 .report-empty {padding: 1rem 0;}
 .report-columns {display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start;}

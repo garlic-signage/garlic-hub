@@ -179,7 +179,7 @@ $dependencies[ConnectLogTask::class] = DI\factory(function (ContainerInterface $
 		? new AnalyticsConnectSink($container->get(AnalyticsClient::class), $logger)
 		: new StoreConnectSink($container->get(ReportStore::class), $config->getPaths('varDir') . '/reports/tmp');
 
-	return new ConnectLogTask(new ConnectLogCollector($sink, $config->getPaths('varDir') . '/reports/connects', $logger), $config);
+	return new ConnectLogTask(new ConnectLogCollector($sink, $config->getPaths('varDir') . '/reports/connects', $logger));
 });
 $dependencies[PlayerReportService::class] = DI\factory(function (ContainerInterface $container)
 {
