@@ -69,20 +69,18 @@ export class StockPlatformUploader extends BaseUploader
 			if (!Object.hasOwn(this.#stockPlatform.resultList, checkbox.id))
 				continue;
 
-			const uri = this.#stockPlatform.resultList[checkbox.id].downloadUrl;
-			const url = new URL(uri);
-			const pathname = url.pathname;
-			const filename = pathname.split('/').pop();
-
-			this.domElements.downloadStatus.textContent = "Start downloading: " + filename;
-
+			const uri      = this.#stockPlatform.resultList[checkbox.id].downloadUrl;
 			const mediaUrl = await this.#stockPlatform.determineMediaDownloadUrl(uri);
 			// the mark stays after a failure for a second try
 			if (!mediaUrl)
 			{
-				this.domElements.downloadStatus.textContent = "Download failed: " + filename;
+				this.domElements.downloadStatus.textContent = "Download failed: " + checkbox.id;
 				continue;
 			}
+
+			// only the address of the media has the file name: the one in the results of Unsplash ends with "download"
+			const filename = new URL(mediaUrl).pathname.split('/').pop();
+			this.domElements.downloadStatus.textContent = "Start downloading: " + filename;
 
 			let metadata   = this.#stockPlatform.resultList[checkbox.id].metadata;
 			if (!await this.uploadExternalFile(mediaUrl, metadata))

@@ -534,7 +534,7 @@ Deno.test('a result without a download address is not sent, stays marked and the
 
 	const bodies = page.client.requests.map(request => Object.fromEntries(request.options.body.entries()));
 	assertEquals(bodies.map(body => body.external_link), ['https://stock.example.com/files/1.jpg?w=1920']);
-	assertEquals(page.document.getElementById('downloadStatus').textContent, 'Download failed: 2.jpg');
+	assertEquals(page.document.getElementById('downloadStatus').textContent, 'Download failed: 2');
 	assertEquals([...page.document.querySelectorAll('.result-checkbox')].map(checkbox => checkbox.checked === true), [false, true]);
 });
 
@@ -610,22 +610,25 @@ Deno.test('a remembered platform that is not registered any more leaves the choi
 	assertEquals(chosen, []);
 });
 
-Deno.test('the status names the file while its address is asked for', async () =>
+Deno.test('the status names the media file, not the address in the result, which Unsplash ends with "download"', async () =>
 {
 	using page = createPage();
-	page.platforms.Pexels.searchAnswer = {1: image(1)};
+	page.platforms.Pexels.searchAnswer = {1: {...image(1), downloadUrl: 'https://api.example.com/photos/1/download?ixid=abc'}};
+	page.platforms.Pexels.determineMediaDownloadUrl = async () => 'https://images.example.com/photo-1556-b413?fit=clip&w=1920';
 	await search(page);
 	mark(page, '1');
-	const status = [];
-	const determine = page.platforms.Pexels.determineMediaDownloadUrl.bind(page.platforms.Pexels);
-	page.platforms.Pexels.determineMediaDownloadUrl = (uri) =>
+	const status  = [];
+	const area    = page.document.getElementById('downloadStatus');
+	const request = page.client.fetchData.bind(page.client);
+	page.client.fetchData = (...args) =>
 	{
-		status.push(page.document.getElementById('downloadStatus').textContent);
-		return determine(uri);
+		status.push(area.textContent);
+		return request(...args);
 	};
 
 	click(page, 'startPlatformsUpload');
 	await wait();
+	status.push(area.textContent);
 
-	assertEquals(status, ['Start downloading: 1.jpg']);
+	assertEquals(status, ['Start downloading: photo-1556-b413', 'Finish downloading: photo-1556-b413']);
 });
