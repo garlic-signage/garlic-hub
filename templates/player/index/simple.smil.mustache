@@ -6,6 +6,19 @@
 		<meta http-equiv="Refresh" content="{{REFRESH_TIME}}" />
 		<meta name="internal_name" content="Simple Index" />
 		{{/meta}}
+		<metadata>
+			<x-server xmlns="http://schemas.adfotain.org/adapi-1.0">
+				<subscriptionList>
+					{{#subscriptions}}
+					<subscription random="{{SUBSCRIPTION_RANDOM}}">
+						<type>{{SUBSCRIPTION_TYPE}}</type>
+						<action>{{SUBSCRIPTION_ACTION}}</action>
+						<method>{{SUBSCRIPTION_METHOD}}</method>
+					</subscription>
+					{{/subscriptions}}
+				</subscriptionList>
+			</x-server>
+		</metadata>
 		{{#layout}}
 		<layout>
 			<root-layout id="display:0" width="{{ROOT_LAYOUT_WIDTH}}" height="{{ROOT_LAYOUT_HEIGHT}}" />

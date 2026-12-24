@@ -23,6 +23,7 @@ namespace App\Modules\Mediapool\Utils;
 
 use App\Framework\Config\Config;
 use App\Framework\Exceptions\TranslatableModuleException;
+use App\Framework\Media\InstallationPackage;
 use App\Framework\Media\Ffmpeg;
 use App\Framework\Utils\Widget\ConfigXML;
 use League\Flysystem\Filesystem;
@@ -92,7 +93,7 @@ class MediaHandlerFactory
 			),
 			$mimeType === 'application/zip' || $mimeType === 'application/json', $mimeType === 'text/csv' ||
 				$mimeType === 'application/xml' || $mimeType === 'application/rss+xml' || $mimeType === 'application/atom+xml' ||
-				$mimeType === 'application/vnd.android.package-archive' ||
+				in_array($mimeType, InstallationPackage::MIME_TYPES, true) ||
 				$mimeType === 'application/smil', $mimeType === 'text/xml'
 				=> new Miscellaneous($this->config, $this->fileSystem),
 

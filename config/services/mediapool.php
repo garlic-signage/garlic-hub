@@ -24,6 +24,8 @@ use App\Framework\Database\BaseRepositories\Transactions;
 use App\Shared\Acl\AclHelper;
 use App\Shared\Acl\AclGrantService;
 use App\Shared\Acl\AclUnitProvider;
+use App\Modules\Mediapool\Services\FirmwareService;
+use App\Shared\Firmware\FirmwareProvider;
 use App\Modules\Mediapool\Services\MediapoolUnitProvider;
 use App\Framework\Config\Config;
 use App\Framework\System\ShellExecutor;
@@ -166,6 +168,7 @@ $dependencies[MediaController::class] = DI\factory(function (ContainerInterface 
 		)
 	);
 });
+$dependencies[FirmwareProvider::class] = DI\get(FirmwareService::class);
 $dependencies[MediaTaggingService::class] = DI\factory(function (ContainerInterface $container)
 {
 	return new MediaTaggingService(

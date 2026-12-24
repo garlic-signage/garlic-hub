@@ -92,6 +92,10 @@ class MediaHandlerFactoryTest extends TestCase
 			'rss'                => ['application/rss+xml', Miscellaneous::class],
 			'atom'               => ['application/atom+xml', Miscellaneous::class],
 			'apk'                => ['application/vnd.android.package-archive', Miscellaneous::class],
+			'pkg'                => ['application/x-pkg', Miscellaneous::class],
+			'exe'                => ['application/vnd.microsoft.portable-executable', Miscellaneous::class],
+			'dmg'                => ['application/x-apple-diskimage', Miscellaneous::class],
+			'xz'                => ['application/x-xz', Miscellaneous::class],
 			'smil'               => ['application/smil', Miscellaneous::class],
 		];
 	}

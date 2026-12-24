@@ -212,6 +212,7 @@ class UploadTest extends ContainerTestCase
 			'double ending'      => ['bild.php.png', 'image/png'],
 			'json'               => ['bild.json', 'application/json'],
 			'any binary'         => ['bild.bin', 'application/octet-stream'],
+			'a package'          => ['bild.apk', 'application/vnd.android.package-archive'],
 		];
 	}
 
@@ -231,6 +232,34 @@ class UploadTest extends ContainerTestCase
 		$rows = $this->rows();
 		static::assertSame('image/png', $rows[0]['mimetype']);
 		static::assertSame('png', $rows[0]['extension']);
+	}
+
+	/**
+	 * @return array<string,array{string,string,string,string}> name, content, type of the browser, extension
+	 */
+	public static function packages(): array
+	{
+		return [
+			'iadea, unknown to finfo'  => ['firmware.pkg', "\x00\x01\x02\x03\xff", 'application/octet-stream', 'pkg'],
+			'android, a zip for finfo' => ['garlic-player.APK', "PK\x03\x04" . str_repeat("\0", 40), '', 'apk'],
+			'windows'                  => ['garlic-player.exe', "MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xff\xff\x00\x00", 'application/x-msdownload', 'exe'],
+			'macos'                    => ['garlic-player.dmg', "x\xda\x63\x60\x18\x05\x43", 'application/x-apple-diskimage', 'dmg'],
+			'linux'                    => ['garlic-player.tar.xz', "\xfd7zXZ\x00\x00\x04", 'application/x-xz', 'xz'],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('packages')]
+	public function testAPackageWithSoftwareForPlayersKeepsItsExtension(string $name, string $content, string $clientType, string $extension): void
+	{
+		$this->actingAs(2);
+		$file = $this->content($name, $content, $clientType);
+		$hash = $this->hashOf($file);
+
+		$this->uploadService->uploadMediaFile(8, 2, $file, []);
+
+		static::assertSame([$hash . '.' . $extension], $this->listing('originals'));
+		static::assertSame($extension, $this->rows()[0]['extension']);
+		static::assertSame(strtolower($name), strtolower($this->rows()[0]['filename']));
 	}
 
 	public function testAFileOverTheLimitIsRefusedBeforeItIsStored(): void

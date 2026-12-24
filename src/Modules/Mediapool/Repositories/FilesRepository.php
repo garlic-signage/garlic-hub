@@ -25,6 +25,7 @@ use App\Framework\Database\Where;
 use App\Framework\Database\BaseRepositories\SqlBase;
 use App\Framework\Database\BaseRepositories\Traits\CrudTraits;
 use App\Framework\Database\BaseRepositories\Traits\FindOperationsTrait;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
 
@@ -121,6 +122,22 @@ class FilesRepository extends SqlBase
 			$where[] = $readable;
 
 		return $this->findAllByWithFields([$this->table . '.media_id'], $where, $join, ['first' => 0, 'max' => 1]) !== [];
+	}
+
+	/**
+	 * @param list<string> $extensions
+	 * @param Where|null $readable the directories the user may read, null for all
+	 * @return list<array<string,mixed>> the newest first
+	 * @throws Exception
+	 */
+	public function findReadableByExtensions(array $extensions, ?Where $readable): array
+	{
+		$join  = ['mediapool_nodes' => 'mediapool_nodes.node_id=' . $this->table . '.node_id'];
+		$where = ['deleted' => 0, Where::in('extension', $extensions, ArrayParameterType::STRING)];
+		if ($readable !== null)
+			$where[] = $readable;
+
+		return $this->findAllByWithFields(['media_id', 'filename', 'checksum', 'extension', 'upload_time'], $where, $join, [], '', [['sort' => 'upload_time', 'order' => 'DESC']]);
 	}
 
 	/**

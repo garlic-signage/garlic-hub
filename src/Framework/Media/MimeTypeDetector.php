@@ -53,6 +53,10 @@ class MimeTypeDetector
 		if (!is_string($mimeType))
 			throw new ModuleException('mediapool', "MIME-Type for '$filePath' could not be detected.");
 
+		// a picture named .apk stays a picture
+		if (str_starts_with($mimeType, 'application/'))
+			return InstallationPackage::mimeTypeOf($filePath) ?? $mimeType;
+
 		return $mimeType;
 	}
 

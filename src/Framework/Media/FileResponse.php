@@ -63,6 +63,10 @@ final class FileResponse
 		'rss'  => 'application/rss+xml',
 		'atom' => 'application/atom+xml',
 		'apk'  => 'application/vnd.android.package-archive',
+		'pkg'  => 'application/x-pkg',
+		'exe'  => 'application/vnd.microsoft.portable-executable',
+		'dmg'  => 'application/x-apple-diskimage',
+		'xz'   => 'application/x-xz',
 		'smil' => 'application/smil',
 		'txt'  => 'text/plain',
 		'csv'  => 'text/csv',
@@ -70,7 +74,7 @@ final class FileResponse
 	];
 
 	/** extensions which are delivered as download, never shown in the browser */
-	public const array DOWNLOAD = ['wgt', 'zip', 'json', 'xml', 'rss', 'atom', 'apk', 'smil', 'txt', 'csv', 'bin'];
+	public const array DOWNLOAD = ['wgt', 'zip', 'json', 'xml', 'rss', 'atom', 'apk', 'pkg', 'exe', 'dmg', 'xz', 'smil', 'txt', 'csv', 'bin'];
 
 	/**
 	 * The media type, a download for everything which is no media, no sniffing, no scripts (a SVG is shown as

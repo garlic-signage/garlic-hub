@@ -22,8 +22,10 @@ declare(strict_types=1);
 namespace Tests\Integration\Modules\Player\Index;
 
 use App\Modules\Player\Controller\PlayerTasksController;
+use App\Modules\Player\Enums\PlayerModel;
 use App\Modules\Player\Enums\PlayerStatus;
 use App\Modules\Player\Repositories\PlayerIndexRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Http\Message\ResponseInterface;
 use SimpleXMLElement;
@@ -194,5 +196,60 @@ class PlayerTasksTest extends PlayerIndexTestCase
 		$this->give('update_firmware');
 		static::assertSame(404, $this->fetchTasks()->getStatusCode());
 		static::assertSame('update_firmware', $this->playerRow()['commands']);
+	}
+
+	private const array FIRMWARE = ['media_id' => 'm', 'filename' => 'x.pkg', 'checksum' => 'abc123', 'extension' => 'pkg', 'size' => 4711, 'md5' => '0123456789abcdef0123456789abcdef'];
+
+	public function testTheFirmwareNamesTheFileInTheMediapool(): void
+	{
+		$this->give('update_firmware', ['firmware' => self::FIRMWARE]);
+
+		static::assertSame(200, $this->fetchTasks('HEAD')->getStatusCode());
+		static::assertSame('update_firmware', $this->playerRow()['commands']);
+		[$task] = $this->tasks($this->fetchTasks());
+
+		static::assertSame('firmwareUpdate', $task->getName());
+		static::assertNotSame('', (string) $task['id']);
+		static::assertSame('http://hub.example.com:8080/delivery.php/abc123.pkg', (string) $task->sourceURI);
+		static::assertSame('4711', (string) $task->contentLength);
+		static::assertSame(self::FIRMWARE['md5'], (string) $task->contentChecksum);
+		static::assertSame('MD5', (string) $task->checksumMethod);
+		static::assertSame('', $this->playerRow()['commands']);
+	}
+
+	/**
+	 * A restart would interrupt the download, so the firmware waits for the list after it.
+	 */
+	public function testTheFirmwareComesAfterTheOtherCommands(): void
+	{
+		$this->give('update_firmware,reboot,clear_cache', ['firmware' => self::FIRMWARE]);
+
+		$names = static fn(array $tasks): array => array_map(static fn(SimpleXMLElement $task): string => $task->getName(), $tasks);
+		static::assertSame(['applyCommand', 'shutdownPlayer'], $names($this->tasks($this->fetchTasks())));
+		static::assertSame('update_firmware', $this->playerRow()['commands']);
+		static::assertSame(['firmwareUpdate'], $names($this->tasks($this->fetchTasks())));
+	}
+
+	/**
+	 * @return array<string,array{string,PlayerModel}>
+	 */
+	public static function iadeas(): array
+	{
+		return ['old' => ['XMP-330', PlayerModel::IADEA_XMP3X0], 'with html' => ['XMP-3250', PlayerModel::IADEA_XMP3X50], 'android' => ['XMP-2200', PlayerModel::IADEA_XMP2X00]];
+	}
+
+	#[DataProvider('iadeas')]
+	public function testTheIndexOfAnIadeaNamesTheTaskList(string $name, PlayerModel $model): void
+	{
+		$this->give('update_firmware', ['firmware' => self::FIRMWARE]);
+		$this->connection->executeStatement('UPDATE player SET model = ? WHERE uuid = ?', [$model->value, self::UUID]);
+
+		$path = $this->service()->handleIndexRequest(2, 'ADAPI/1.0 (UUID:' . self::UUID . '; NAME:Eingang) SK8855-ADAPI/2.0.5 (MODEL:' . $name . ')', ['HTTP_HOST' => 'hub.example.com:8080'], false);
+		$index = simplexml_load_string((string) file_get_contents($path));
+
+		static::assertInstanceOf(SimpleXMLElement::class, $index);
+		$subscription = $index->head->metadata->children('http://schemas.adfotain.org/adapi-1.0')->{'x-server'}->subscriptionList->subscription;
+		static::assertSame('TaskSchedule', (string) $subscription->type);
+		static::assertSame('http://hub.example.com:8080/smil-index/' . self::UUID . '/task_scheduler.xml', (string) $subscription->action);
 	}
 }

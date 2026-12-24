@@ -76,15 +76,15 @@ class MimeTypeExtensionMapper
 		'application/xml'			=> 'xml',
 		'application/rss+xml'		=> 'rss',
 		'application/atom+xml'		=> 'atom',
-		'application/vnd.android.package-archive' => 'apk',
 		'application/smil'			=> 'smil',
 		'text/xml'			        => 	'xml',
 		'text/plain'			    => 'txt',
 		'text/csv'			        => 'csv',
+		// the packages with software for players are in InstallationPackage
 	];
 
 	public function determineExtension(string $mimeType): string
 	{
-		return $this->preferredMimeTypes[$mimeType] ?? 'bin';
+		return $this->preferredMimeTypes[$mimeType] ?? (array_search($mimeType, InstallationPackage::MIME_TYPES, true) ?: 'bin');
 	}
 }

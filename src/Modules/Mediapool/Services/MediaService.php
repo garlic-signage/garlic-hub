@@ -166,6 +166,18 @@ class MediaService
 	}
 
 	/**
+	 * @param list<string> $extensions
+	 * @return list<array<string,mixed>> the newest first
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws UserException
+	 */
+	public function listReadableByExtensions(array $extensions): array
+	{
+		return $this->mediaRepository->findReadableByExtensions($extensions, $this->readableDirectories($this->userSession->getUID()));
+	}
+
+	/**
 	 * Whether the user may read a file of the mediapool, given as <checksum>.<extension> like in a template.
 	 *
 	 * @throws CoreException

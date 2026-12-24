@@ -244,6 +244,10 @@ items. The script checks that the request carries a UUID-shaped value in the
 expected pattern for its source, that the extension is on a fixed list, and that
 the resolved path stays inside the source directory.
 
+A firmware for a player is a mediapool file, too, and is fetched the same way.
+Only an admin of the player can assign one. The hub neither checks nor signs its
+content; the task names its size and MD5 checksum against damaged downloads.
+
 **Known limitation.** The header check is a sanity filter, not access control.
 It tests the shape of the value and does not verify the UUID against any
 player. In addition, the checksum is the content hash of the file. It is used for

@@ -72,10 +72,11 @@ class ShowRemoteController
 	{
 		$input  = RequestInput::of($request->getParsedBody());
 		$player = $this->orchestrator->loadPlayer($input->id('player_id'));
-		if ($player === [] || !$player['has_tasks'])
+		if ($player === [] || !$player['has_firmware'])
 			return $this->redirectWithError($response);
 
-		$this->orchestrator->storeCommands($player, $input->all());
+		if (!$this->orchestrator->storeCommands($player, $input->all()))
+			return $this->showErrors($player, [$this->translator->translate('invalid_selection', 'player')]);
 
 		return $this->redirectWithSuccess($response, (int) $player['player_id'], 'commands');
 	}

@@ -30,6 +30,7 @@ use App\Framework\Helper\Serialization;
 use App\Modules\Player\Enums\PlayerCommands;
 use App\Modules\Player\Enums\PlayerModel;
 use App\Modules\Player\Repositories\PlayerRepository;
+use App\Shared\Firmware\FirmwareProvider;
 use Doctrine\DBAL\Exception;
 
 /**
@@ -39,7 +40,8 @@ use Doctrine\DBAL\Exception;
 class PlayerRemoteService
 {
 	public function __construct(private readonly PlayerService $playerService,
-								private readonly PlayerRepository $playerRepository)
+								private readonly PlayerRepository $playerRepository,
+								private readonly FirmwareProvider $firmwareProvider)
 	{}
 
 	/**
@@ -59,16 +61,21 @@ class PlayerRemoteService
 
 		$player['commands']      = array_values(array_filter(explode(',', (string) $player['commands'])));
 		$player['configuration'] = Serialization::unserializeSecure($player['properties'] ?? null);
-		// the only model whose task list the hub writes so far
+		// the only model whose commands and configuration the hub knows so far
 		$player['has_tasks']     = (int) $player['model'] === PlayerModel::GARLIC->value;
+		// the same task for every player: what is in the file is a matter of the player and its supervisor
+		$player['has_firmware']  = (int) $player['model'] !== PlayerModel::UNKNOWN->value;
+		$player['firmware']      = in_array(PlayerCommands::UPDATE_FIRMWARE->value, $player['commands'], true) ? $player['configuration']['firmware'] ?? null : null;
 
 		return $player;
 	}
 
 	/**
-	 * The chosen commands are pending, the others are not or no longer.
+	 * The chosen commands and the chosen firmware are pending, the others are not or no longer.
 	 *
 	 * @param list<string> $commands
+	 * @param string $firmwareId the medium with the firmware, empty for none
+	 * @return bool false when the user has no such firmware: nothing is stored then
 	 * @throws AccessDeniedException
 	 * @throws CoreException
 	 * @throws Exception
@@ -76,13 +83,27 @@ class PlayerRemoteService
 	 * @throws NotFoundException
 	 * @throws UserException
 	 */
-	public function updateCommands(int $playerId, array $commands): void
+	public function updateCommands(int $playerId, array $commands, string $firmwareId): bool
 	{
 		$player  = $this->fetchPlayer($playerId);
-		$others  = array_diff($player['commands'], PlayerCommands::selectable());
-		$pending = array_intersect(PlayerCommands::selectable(), $commands);
+		$others  = array_diff($player['commands'], PlayerCommands::selectable(), [PlayerCommands::UPDATE_FIRMWARE->value]);
+		$pending = $player['has_tasks'] ? array_intersect(PlayerCommands::selectable(), $commands) : [];
+		$fields  = [];
 
-		$this->playerRepository->update($playerId, ['commands' => implode(',', [...$others, ...$pending])]);
+		if ($firmwareId !== '')
+		{
+			// a pending one stays, also when another admin has chosen it from his directory
+			$firmware = ($player['firmware']['media_id'] ?? '') === $firmwareId ? $player['firmware'] : $this->firmwareProvider->findFirmware($firmwareId);
+			if ($firmware === null)
+				return false;
+
+			$pending[]            = PlayerCommands::UPDATE_FIRMWARE->value;
+			$fields['properties'] = serialize(['firmware' => $firmware] + $player['configuration']);
+		}
+
+		$this->playerRepository->update($playerId, $fields + ['commands' => implode(',', [...$others, ...$pending])]);
+
+		return true;
 	}
 
 	/**

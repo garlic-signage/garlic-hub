@@ -28,16 +28,19 @@ use App\Framework\Security\CsrfToken;
 use App\Framework\Utils\Forms\FormTemplatePreparer;
 use App\Modules\Player\Enums\PlayerCommands;
 use App\Modules\Player\Helper\NetworkSettings\SettingsFormBuilder;
+use App\Shared\Firmware\FirmwareProvider;
 
 /**
- * The page of the remote maintenance: a tab per form. A player which knows no task list has only the connectivity.
+ * The page of the remote maintenance: a tab per form. Only garlic-player has all of them, the others get a
+ * firmware. A player of an unknown model has only the connectivity.
  */
 class TemplatePreparer
 {
 	public function __construct(private readonly Translator $translator,
 								private readonly CsrfToken $csrfToken,
 								private readonly SettingsFormBuilder $networkFormBuilder,
-								private readonly FormTemplatePreparer $formTemplatePreparer)
+								private readonly FormTemplatePreparer $formTemplatePreparer,
+								private readonly FirmwareProvider $firmwareProvider)
 	{}
 
 	/**
@@ -56,15 +59,15 @@ class TemplatePreparer
 		$dataSections['form_action']       = '/player/remote/connectivity#connectivity';
 		$dataSections['save_button_label'] = $this->translator->translate('save', 'main');
 
-		$tabs     = $player['has_tasks'] ? ['commands', 'configuration', 'connectivity'] : ['connectivity'];
+		$tabs     = [...($player['has_firmware'] ? ['commands'] : []), ...($player['has_tasks'] ? ['configuration'] : []), 'connectivity'];
 		$template = $this->formTemplatePreparer->prepareUITemplate($dataSections);
 		$template['this_layout']['data'] += [
 			'CSRF_TOKEN'    => $this->csrfToken->getToken(),
 			'PLAYER_ID'     => (int) $player['player_id'],
 			'LANG_SAVE'     => $dataSections['save_button_label'],
 			'tabs'          => array_map(fn(string $tab): array => ['MODULE' => $tab, 'LANG_MODULE' => $this->translate('remote_' . $tab)], $tabs),
-			'no_playlist'   => $player['has_tasks'] && (int) $player['playlist_id'] === 0 ? [['LANG_NO_PLAYLIST' => $this->translate('remote_no_playlist')]] : [],
-			'commands'      => $player['has_tasks'] ? [$this->prepareCommands($player['commands'])] : [],
+			'no_playlist'   => $player['has_firmware'] && (int) $player['playlist_id'] === 0 ? [['LANG_NO_PLAYLIST' => $this->translate('remote_no_playlist')]] : [],
+			'commands'      => $player['has_firmware'] ? [$this->prepareCommands($player)] : [],
 			'configuration' => $player['has_tasks'] ? [$this->prepareConfiguration($player)] : []
 		];
 
@@ -72,18 +75,29 @@ class TemplatePreparer
 	}
 
 	/**
-	 * @param list<string> $pending
+	 * @param array<string,mixed> $player
 	 * @return array<string,mixed>
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
-	private function prepareCommands(array $pending): array
+	private function prepareCommands(array $player): array
 	{
 		$commands = [];
 		foreach (PlayerCommands::selectable() as $command)
-			$commands[] = ['COMMAND' => $command, 'LANG_COMMAND' => $this->translate('command_' . $command), 'CHECKED' => in_array($command, $pending, true) ? 'checked' : ''];
+			$commands[] = ['COMMAND' => $command, 'LANG_COMMAND' => $this->translate('command_' . $command), 'CHECKED' => in_array($command, $player['commands'], true) ? 'checked' : ''];
 
-		return ['LANG_EXPLANATION' => $this->translate('commands_explanation'), 'command' => $commands];
+		$firmware = [];
+		foreach ($this->firmwareProvider->listFirmware() as $file)
+			$firmware[$file['media_id']] = $file['filename'] . ' (' . substr($file['upload_time'], 0, 10) . ')';
+		if ($player['firmware'] !== null)
+			$firmware += [$player['firmware']['media_id'] => $player['firmware']['filename']];
+
+		return [
+			'player_commands'           => $player['has_tasks'] ? [['LANG_EXPLANATION' => $this->translate('commands_explanation'), 'command' => $commands]] : [],
+			'LANG_FIRMWARE'             => $this->translate('command_update_firmware'),
+			'LANG_FIRMWARE_EXPLANATION' => $this->translate('firmware_explanation'),
+			'firmware'                  => $this->prepareOptions($firmware, $player['firmware']['media_id'] ?? '')
+		];
 	}
 
 	/**

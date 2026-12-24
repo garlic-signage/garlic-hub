@@ -162,6 +162,7 @@ Technical building blocks without business knowledge.
 Business code every module needs.
 - `Acl/` — uniform access levels (module admin, sub admin, editor, viewer) used by all modules. `AclGrantService` is the only place which writes rights: the role bits in `user_acl` and the units shared with a role in `user_vip`. `AbstractUnitDatatableService` lists the own and the shared units, see [User Administration](docs/user-administration.md).
 - `Audit/` — the audit log: `AuditLog::record()` for rights, shares, settings, users, password changes and resets, deleted units, restored versions and failed logins, into `audit_log`. The container gives the `NullAuditLog` unless `Audit.enabled` and `Scheduler.enabled` are on; the task `audit.cleanup` of the module System deletes the entries older than `Audit.retention_days`.
+- `Firmware/` — `FirmwareProvider`: the files with software for players. The mediapool offers them, the player module hands them to the players; neither depends on the other.
 - `Layout/` — data of the main layout: main menu, user menu, language switch, flash messages.
 - `Llm/` — which AI a user gets for a task (`LlmResolver`: the AI of the company for all or for the admins, the own one of the user, or none), the settings of the providers and tasks of users and companies, and the helpers `TextCorrection`, `MediaTagging`, `PlaylistComposition` and `ImageGeneration`, see [AI Helpers](docs/ai.md).
 - `Versioning/` — `UnitVersions`: the earlier states of units in `unit_versions` (templates: the content of the composer; playlists: the exported state, restored with the item ids, items whose media or nested playlist is gone are left out), off by default (`Versioning.enabled`), the newest `max_versions` per unit stay. The module records the state it replaces and restores it itself; the dialog is `public/js/core/UnitVersionsDialog.js`.
@@ -193,7 +194,7 @@ The modules:
 - **`Player/`** — media players.
   - `IndexCreation/` — detects the player by user agent and builds its SMIL index.
   - `Helper/Index` — delivers the index to the player.
-  - `Helper/Remote` — the remote maintenance of a player, for admins only: commands, configuration and connectivity. Commands and configuration wait in the database, `PlayerTaskService` hands them to the player as a task list below `/smil-index/<uuid>/`.
+  - `Helper/Remote` — the remote maintenance of a player, for admins only: commands, configuration and connectivity. Commands and configuration wait in the database, `PlayerTaskService` hands them to the player as a task list below `/smil-index/<uuid>/`. Commands and configuration are for garlic-player, a firmware from the mediapool for every model; it is alone in its list, because a restart would interrupt the download.
   - `Helper/NetworkSettings` — the form for the connectivity of a player.
   - `Helper/PlayerPlaylist` — assigns playlists to players.
   - `Dashboard/` — player tile on the start page.

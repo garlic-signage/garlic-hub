@@ -26,6 +26,7 @@ use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Exceptions\ModuleException;
 use App\Framework\Exceptions\TranslatableModuleException;
+use App\Framework\Media\InstallationPackage;
 use App\Framework\Media\MimeTypeService;
 use App\Framework\Security\Crypt;
 use App\Modules\Mediapool\Repositories\FilesRepository;
@@ -109,7 +110,8 @@ readonly class UploadService
 		if ($uploadedFile->getError() !== UPLOAD_ERR_OK)
 			throw $this->createUploadError($uploadedFile->getError());
 
-		$preMimeType = $uploadedFile->getClientMediaType();
+		// the browsers name different types for a package or none at all
+		$preMimeType = InstallationPackage::mimeTypeOf((string) $uploadedFile->getClientFilename()) ?? $uploadedFile->getClientMediaType();
 		if ($preMimeType === null)
 			throw new ModuleException('mediapool', 'Not able to detect mime type.');
 

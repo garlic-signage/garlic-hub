@@ -128,6 +128,7 @@ class TemplatePreparer
 	private function prepareForSimple(): void
 	{
 		$this->prepareStandards();
+		$this->subscriptions = $this->preparerFactory->create(IndexSections::SUBSCRIPTIONS, $this->playerEntity)->prepare();
 
 		$playlist =	$this->preparerFactory->create(IndexSections::PLAYLIST, $this->playerEntity);
 		if ($playlist instanceof PlaylistPreparer)
@@ -150,6 +151,7 @@ class TemplatePreparer
 	{
 		$this->templateData = [
 			'meta' => $this->meta,
+			'subscriptions' => $this->subscriptions,
 			'layout' => $this->layout,
 			'playlist' => $this->playlist,
 		];

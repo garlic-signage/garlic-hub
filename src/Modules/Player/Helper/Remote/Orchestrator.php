@@ -74,16 +74,19 @@ class Orchestrator
 	/**
 	 * @param array<string,mixed> $player
 	 * @param array<string,mixed> $post
+	 * @return bool false when the chosen firmware does not exist
 	 * @throws CoreException
 	 * @throws Exception
 	 * @throws FrameworkException
 	 * @throws UserException
 	 */
-	public function storeCommands(array $player, array $post): void
+	public function storeCommands(array $player, array $post): bool
 	{
 		$commands = is_array($post['commands'] ?? null) ? $post['commands'] : [];
 
-		$this->playerRemoteService->updateCommands((int) $player['player_id'], array_values(array_filter($commands, is_string(...))));
+		$firmware = is_string($post['firmware'] ?? null) ? $post['firmware'] : '';
+
+		return $this->playerRemoteService->updateCommands((int) $player['player_id'], array_values(array_filter($commands, is_string(...))), $firmware);
 	}
 
 	/**

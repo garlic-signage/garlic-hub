@@ -56,7 +56,7 @@ class TemplatePreparerTest extends TestCase
 		return [
 			'garlic'  => [TemplateIndexFiles::GARLIC, ['meta', 'subscriptions', 'layout', 'standby_times', 'playlist']],
 			'iadea'   => [TemplateIndexFiles::XMP2XXX, ['meta', 'subscriptions', 'layout', 'standby_times', 'playlist']],
-			'simple'  => [TemplateIndexFiles::SIMPLE, ['meta', 'layout', 'playlist']],
+			'simple'  => [TemplateIndexFiles::SIMPLE, ['meta', 'subscriptions', 'layout', 'playlist']],
 		];
 	}
 

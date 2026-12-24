@@ -53,7 +53,7 @@ export class PreviewFactory
 		else if (name.endsWith(".csv") || name.endsWith(".json") || name.endsWith(".xml") ||
 			name.endsWith(".dmg") || name.endsWith(".rss") || name.endsWith(".atom") ||
 			name.endsWith(".pkg") || name.endsWith(".apk") || name.endsWith(".zip") ||
-			name.endsWith(".smil")
+			name.endsWith(".smil") || name.endsWith(".exe") || name.endsWith(".xz")
 		)
         {
             return new MiscellaneousPreview(file);

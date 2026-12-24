@@ -11,10 +11,23 @@
 		<form action="/player/remote/commands#commands" method="post" class="remote-form">
 			<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
 			<input type="hidden" name="player_id" value="{{PLAYER_ID}}">
+			{{#player_commands}}
 			<p>{{LANG_EXPLANATION}}</p>
 			{{#command}}
 			<label class="remote-check"><input type="checkbox" name="commands[]" value="{{COMMAND}}" {{CHECKED}}> {{LANG_COMMAND}}</label>
 			{{/command}}
+			{{/player_commands}}
+			<div class="remote-fields">
+				<label class="wide">{{LANG_FIRMWARE}}
+					<select name="firmware">
+						<option value="">-</option>
+						{{#firmware}}
+						<option value="{{OPTION}}" {{SELECTED}}>{{LANG_OPTION}}</option>
+						{{/firmware}}
+					</select>
+				</label>
+			</div>
+			<p>{{LANG_FIRMWARE_EXPLANATION}}</p>
 			<div class="form-submits">
 				<button type="submit">{{LANG_SAVE}}</button>
 			</div>

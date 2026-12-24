@@ -48,7 +48,7 @@ Deno.test('widgets and data files are known by their extension, whatever the bro
 {
 	assertInstanceOf(create('clock.wgt', 'application/octet-stream'), WidgetPreview);
 
-	for (const extension of ['csv', 'json', 'xml', 'dmg', 'rss', 'atom', 'pkg', 'apk', 'zip', 'smil'])
+	for (const extension of ['csv', 'json', 'xml', 'dmg', 'rss', 'atom', 'pkg', 'apk', 'zip', 'smil', 'exe', 'xz'])
 		assertInstanceOf(create(`data.${extension}`), MiscellaneousPreview, extension);
 });
 
@@ -70,5 +70,5 @@ Deno.test('the preview gets the file', () =>
 Deno.test('other files are not supported', () =>
 {
 	assertThrows(() => create('notes.txt', 'text/plain'), Error, 'File type: text/plain is not supported');
-	assertThrows(() => create('setup.exe', 'application/x-msdownload'), Error, 'is not supported');
+	assertThrows(() => create('setup.sh', 'application/x-sh'), Error, 'is not supported');
 });

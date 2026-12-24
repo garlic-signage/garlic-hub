@@ -23,6 +23,7 @@ namespace App\Modules\Player\Services;
 
 use App\Framework\Config\Config;
 use App\Framework\Exceptions\CoreException;
+use App\Framework\Media\DeliveryUrlBuilder;
 use App\Framework\TemplateEngine\AdapterInterface;
 use App\Modules\Player\Enums\PlayerCommands;
 use App\Modules\Player\Helper\Index\IndexUrl;
@@ -66,10 +67,18 @@ class PlayerTaskService
 		if (in_array(PlayerCommands::UPDATE_CONFIGURATION->value, $commands, true))
 			$builder->replaceConfigurationBlock($this->describeConfiguration($player, $server));
 
+		// alone in the list: a restart or a new configuration would interrupt its download
+		$finished = PlayerCommands::selectable();
+		if (!$builder->isReplacedSomething() && in_array(PlayerCommands::UPDATE_FIRMWARE->value, $commands, true) && isset($player['properties']['firmware']))
+		{
+			$builder->replaceFirmwareBlock($this->describeFirmware($player['properties']['firmware'], $server));
+			$finished = [PlayerCommands::UPDATE_FIRMWARE->value];
+		}
+
 		if (!$builder->isReplacedSomething())
 			return '';
 
-		if ($isFetched && !$this->finishCommands($player, PlayerCommands::selectable()))
+		if ($isFetched && !$this->finishCommands($player, $finished))
 			return '';
 
 		return $this->templateService->render('player/configs/task_schedule.xml', $builder->getTemplate());
@@ -122,13 +131,41 @@ class PlayerTaskService
 	{
 		$configuration = $this->renderConfiguration($player);
 		$checksum      = md5($configuration);
-		$indexUrl      = $this->config->getConfigValue('index_server_url', 'player') ?: IndexUrl::fromServer($server);
 
 		return [
-			'file_url'  => $indexUrl . '/' . $player['uuid'] . '/configuration-' . $checksum . '.xml',
+			'file_url'  => $this->indexUrl($server) . '/' . $player['uuid'] . '/configuration-' . $checksum . '.xml',
 			'file_size' => strlen($configuration),
 			'md5_file'  => $checksum
 		];
+	}
+
+	/**
+	 * The player takes the file from where it takes its media, but needs the whole address.
+	 *
+	 * @param array{checksum: string, extension: string, size: int, md5: string} $firmware
+	 * @param array<string,mixed> $server
+	 * @return array{file_url: string, file_size: int, md5_file: string}
+	 * @throws CoreException
+	 */
+	private function describeFirmware(array $firmware, array $server): array
+	{
+		$serverUrl = $this->config->getConfigValue('url', 'mediapool', 'content_server')
+			?: (string) preg_replace('#^(https?://[^/]+).*$#i', '$1', $this->indexUrl($server));
+
+		return [
+			'file_url'  => new DeliveryUrlBuilder($serverUrl)->mediapoolUrl($firmware['checksum'], $firmware['extension']),
+			'file_size' => $firmware['size'],
+			'md5_file'  => $firmware['md5']
+		];
+	}
+
+	/**
+	 * @param array<string,mixed> $server
+	 * @throws CoreException
+	 */
+	private function indexUrl(array $server): string
+	{
+		return $this->config->getConfigValue('index_server_url', 'player') ?: IndexUrl::fromServer($server);
 	}
 
 	/**
