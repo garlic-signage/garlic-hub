@@ -26,12 +26,19 @@ use App\Framework\Exceptions\CoreException;
 /**
  * What an admin changed in the design: branding.json, beside the other changed settings in var/settings.
  *
- * @phpstan-type Branding array{revision:int, accent_color:string, secondary_color:string, link_color:string, logo:string, favicon:string}
+ * @phpstan-type Branding array{revision:int, product_name:string, accent_color:string, secondary_color:string, link_color:string, logo:string, favicon:string, unreleased:string, no_playlist:string, show_player_id:bool, text_position:string, text_color:string}
  */
 readonly class BrandingStore
 {
-	/** colors as #rrggbb, logo and favicon as file names, '' for the one of garlic-hub */
-	public const array DEFAULTS = ['revision' => 0, 'accent_color' => '', 'secondary_color' => '', 'link_color' => '', 'logo' => '', 'favicon' => ''];
+	/** without control characters */
+	public const string NAME_PATTERN = '/^\P{C}{1,50}$/uD';
+
+	/**
+	 * product_name '' for the one of the installation, colors as #rrggbb, the pictures as file names, '' for the one of
+	 * garlic-hub. unreleased and no_playlist are the pictures of the players, the text on them is the id of the player
+	 */
+	public const array DEFAULTS = ['revision' => 0, 'product_name' => '', 'accent_color' => '', 'secondary_color' => '', 'link_color' => '', 'logo' => '', 'favicon' => '',
+		'unreleased' => '', 'no_playlist' => '', 'show_player_id' => false, 'text_position' => 'bottom', 'text_color' => '#03393a'];
 
 	private string $file;
 
@@ -55,11 +62,17 @@ readonly class BrandingStore
 
 		return [
 			'revision'        => is_int($values['revision'] ?? null) ? $values['revision'] : 0,
+			'product_name'    => $text('product_name', self::NAME_PATTERN),
 			'accent_color'    => $text('accent_color', '/^#[0-9a-f]{6}$/D'),
 			'secondary_color' => $text('secondary_color', '/^#[0-9a-f]{6}$/D'),
 			'link_color'      => $text('link_color', '/^#[0-9a-f]{6}$/D'),
 			'logo'            => $text('logo', '/^logo-\d+\.[a-z]+$/D'),
-			'favicon'         => $text('favicon', '/^favicon-\d+\.[a-z]+$/D')
+			'favicon'         => $text('favicon', '/^favicon-\d+\.[a-z]+$/D'),
+			'unreleased'      => $text('unreleased', '/^unreleased-\d+\.jpg$/D'),
+			'no_playlist'     => $text('no_playlist', '/^no_playlist-\d+\.jpg$/D'),
+			'show_player_id'  => ($values['show_player_id'] ?? false) === true,
+			'text_position'   => in_array($values['text_position'] ?? null, PlaceholderImage::POSITIONS, true) ? $values['text_position'] : self::DEFAULTS['text_position'],
+			'text_color'      => $text('text_color', '/^#[0-9a-f]{6}$/D') ?: self::DEFAULTS['text_color']
 		];
 	}
 

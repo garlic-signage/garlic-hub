@@ -238,7 +238,7 @@ class LayoutDataProviderTest extends ContainerTestCase
 	public function testInDevEveryoneGetsTheNumbersOfTheRequest(): void
 	{
 		$config = $this->createStub(Config::class);
-		$config->method('getEnv')->willReturnMap([['APP_ENV', 'dev'], ['APP_NAME', 'garlic-hub']]);
+		$config->method('getEnv')->willReturnMap([['APP_ENV', 'dev']]);
 		$provider = new LayoutDataProvider(
 			$this->container->get(MainMenuBuilder::class),
 			$this->container->get(UserMenuBuilder::class),
@@ -255,7 +255,6 @@ class LayoutDataProviderTest extends ContainerTestCase
 
 		$data = $provider->collect((new ServerRequestFactory())->createServerRequest('GET', '/'));
 
-		static::assertSame('garlic-hub', $data['APP_NAME']);
 		static::assertArrayHasKey('EXECUTION_TIME', $data);
 	}
 }

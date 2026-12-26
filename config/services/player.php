@@ -59,11 +59,15 @@ use App\Modules\Player\IndexCreation\IndexCreator;
 use App\Modules\Player\IndexCreation\IndexFile;
 use App\Modules\Player\IndexCreation\IndexProvider;
 use App\Modules\Player\IndexCreation\IndexTemplateSelector;
+use App\Modules\Player\IndexCreation\PlaceholderIndex;
 use App\Modules\Player\IndexCreation\PlayerDataAssembler;
 use App\Modules\Player\IndexCreation\PlayerDetector;
 use App\Modules\Player\IndexCreation\UserAgentHandler;
 use App\Modules\Player\Repositories\PlayerIndexRepository;
 use App\Modules\Player\Helper\Datatable\PlayerFilterDefinition;
+use App\Shared\Branding\BrandingFiles;
+use App\Shared\Branding\BrandingStore;
+use App\Shared\Branding\PlaceholderImage;
 use App\Modules\Player\Reports\ReportIngestService;
 use App\Modules\Player\Reports\ReportParser;
 use App\Modules\Player\Reports\ReportStore;
@@ -307,7 +311,19 @@ $dependencies[IndexCreator::class] = DI\factory(function (ContainerInterface $co
 
 $dependencies[IndexProvider::class] = DI\factory(function (ContainerInterface $container)
 {
-	return new IndexProvider($container->get(Config::class), $container->get(IndexCreator::class));
+	$config = $container->get(Config::class);
+
+	return new IndexProvider(
+		$config,
+		$container->get(IndexCreator::class),
+		new PlaceholderIndex(
+			$config,
+			new BrandingStore($config->getPaths('settingsOverrideDir')),
+			new BrandingFiles($config->getPaths('brandingDir')),
+			new PlaceholderImage(),
+			$container->get('ModuleLogger')
+		)
+	);
 });
 $dependencies[PlayerDataAssembler::class] = DI\factory(function (ContainerInterface $container)
 {

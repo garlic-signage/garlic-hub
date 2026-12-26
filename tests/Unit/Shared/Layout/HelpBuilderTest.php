@@ -69,7 +69,7 @@ class HelpBuilderTest extends TestCase
 	{
 		static::assertSame(
 			[['CONTENT' => 'english', 'LANGUAGE' => 'en', 'TOPIC' => 'remote', 'LANG_HELP' => 'menu.help', 'LANG_CLOSE' => 'main.close']],
-			$this->createBuilder('de')->build('/player/remote/5')
+			$this->createBuilder('de')->build('/player/remote/5', 'Garlic-Hub')
 		);
 	}
 
@@ -78,7 +78,7 @@ class HelpBuilderTest extends TestCase
 	{
 		file_put_contents($this->directory . '/de/help/player.html', 'deutsch');
 
-		$help = $this->createBuilder('de')->build('/player');
+		$help = $this->createBuilder('de')->build('/player', 'Garlic-Hub');
 
 		static::assertSame(['deutsch', 'de', ''], [$help[0]['CONTENT'], $help[0]['LANGUAGE'], $help[0]['TOPIC']]);
 	}
@@ -88,9 +88,17 @@ class HelpBuilderTest extends TestCase
 	{
 		file_put_contents($this->directory . '/en/help/templates.html', 'templates');
 
-		$help = $this->createBuilder('en')->build('/playlist-item/composer/5');
+		$help = $this->createBuilder('en')->build('/playlist-item/composer/5', 'Garlic-Hub');
 
 		static::assertSame(['templates', 'composer'], [$help[0]['CONTENT'], $help[0]['TOPIC']]);
+	}
+
+	#[Group('units')]
+	public function testTheProductNameIsInTheTextAndCanNotAddMarkup(): void
+	{
+		file_put_contents($this->directory . '/en/help/player.html', '<p>{PRODUCT_NAME} and {PRODUCT_NAME}</p>');
+
+		static::assertSame('<p>A&lt;b&gt; &amp; Co and A&lt;b&gt; &amp; Co</p>', $this->createBuilder('en')->build('/player', 'A<b> & Co')[0]['CONTENT']);
 	}
 
 	/**
@@ -110,7 +118,7 @@ class HelpBuilderTest extends TestCase
 	#[DataProvider('topics')]
 	public function testTheSecondPartOfThePathIsTheTopic(string $path, string $topic): void
 	{
-		static::assertSame($topic, $this->createBuilder('en')->build($path)[0]['TOPIC']);
+		static::assertSame($topic, $this->createBuilder('en')->build($path, 'Garlic-Hub')[0]['TOPIC']);
 	}
 
 	/**
@@ -125,6 +133,6 @@ class HelpBuilderTest extends TestCase
 	#[DataProvider('pagesWithoutHelp')]
 	public function testAPageWithoutAFileHasNoHelp(string $path): void
 	{
-		static::assertSame([], $this->createBuilder('en')->build($path));
+		static::assertSame([], $this->createBuilder('en')->build($path, 'Garlic-Hub'));
 	}
 }

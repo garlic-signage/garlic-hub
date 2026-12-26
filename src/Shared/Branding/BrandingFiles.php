@@ -60,19 +60,20 @@ readonly class BrandingFiles
 	}
 
 	/**
+	 * One of these files or an image of the mediapool.
+	 *
+	 * @param string $source the whole path
 	 * @throws CoreException
 	 */
-	public function copy(string $source, string $name): void
+	public function read(string $source): string
 	{
 		$content = @file_get_contents($source);
-		if ($content === false)
-			throw new CoreException('Branding image is not readable: ' . $source);
 
-		$this->write($name, $content);
+		return $content !== false ? $content : throw new CoreException('Branding file is not readable: ' . $source);
 	}
 
 	/**
-	 * Removes the files of the revisions before.
+	 * Removes the files of the revisions before and the ones created for the players.
 	 *
 	 * @param list<string> $names the files which stay
 	 */
@@ -95,7 +96,7 @@ readonly class BrandingFiles
 			throw new CoreException('Branding directory can not be created: ' . $this->directory);
 	}
 
-	private function path(string $name): string
+	public function path(string $name): string
 	{
 		return $this->directory . '/' . $name;
 	}

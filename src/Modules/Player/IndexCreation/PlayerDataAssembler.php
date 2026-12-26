@@ -136,7 +136,7 @@ class PlayerDataAssembler
 		if ($id === 0)
 			throw new ModuleException('player_index', 'Failed to insert player');
 
-		return $this->playerEntityFactory->create($saveData, $this->userAgentHandler);
+		return $this->playerEntityFactory->create(['player_id' => (int) $id] + $saveData, $this->userAgentHandler);
 	}
 
 	/**

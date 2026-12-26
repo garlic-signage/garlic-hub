@@ -33,6 +33,7 @@ use App\Modules\Player\IndexCreation\IndexCreator;
 use App\Modules\Player\IndexCreation\IndexFile;
 use App\Modules\Player\IndexCreation\IndexProvider;
 use App\Modules\Player\IndexCreation\IndexTemplateSelector;
+use App\Modules\Player\IndexCreation\PlaceholderIndex;
 use App\Modules\Player\IndexCreation\PlayerDataAssembler;
 use App\Modules\Player\IndexCreation\PlayerDetector;
 use App\Modules\Player\IndexCreation\UserAgentHandler;
@@ -41,6 +42,9 @@ use App\Modules\Player\Reports\ConnectLog;
 use App\Modules\Player\Services\PlayerIndexService;
 use App\Modules\Playlists\Collector\Builder\PlaylistBuilderFactory;
 use App\Modules\Playlists\Collector\ContentReader;
+use App\Shared\Branding\BrandingFiles;
+use App\Shared\Branding\BrandingStore;
+use App\Shared\Branding\PlaceholderImage;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Monolog\Handler\TestHandler;
@@ -102,7 +106,7 @@ abstract class PlayerIndexTestCase extends ContainerTestCase
 
 		return new PlayerIndexService(
 			new PlayerDataAssembler(new UserAgentHandler(new PlayerDetector($config)), new PlayerIndexRepository($this->connection), $config, new PlayerEntityFactory($config), new ContentReader($config, new Filesystem(new LocalFilesystemAdapter($this->directory)))),
-			new IndexProvider($config, $creator),
+			new IndexProvider($config, $creator, new PlaceholderIndex($config, new BrandingStore($this->directory . '/settings'), new BrandingFiles($this->directory . '/public/var/branding'), new PlaceholderImage(), $logger)),
 			$logger,
 			new ConnectLog($config, $this->directory . '/connects', $logger)
 		);

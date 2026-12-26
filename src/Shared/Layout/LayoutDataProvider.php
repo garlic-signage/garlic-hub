@@ -63,23 +63,23 @@ readonly class LayoutDataProvider implements LayoutDataProviderInterface
 	 */
 	public function collect(ServerRequestInterface $request): array
 	{
-		$locale = $this->locales->getLanguageCode();
-		$data   = [
+		$locale   = $this->locales->getLanguageCode();
+		$branding = $this->brandingService->findForLayout();
+		$data     = [
 			'messages'             => $this->flashMessagesBuilder->build(),
 			'main_menu'            => $this->mainMenuBuilder->build($request->getUri()->getPath()),
 			'user_menu'            => $this->userMenuBuilder->build(),
 			'language_select'      => $this->languageSelectBuilder->build(),
-			'help'                 => $this->helpBuilder->build($request->getUri()->getPath()),
+			'help'                 => $this->helpBuilder->build($request->getUri()->getPath(), $branding['APP_NAME']),
 			'CSRF_TOKEN'           => $this->csrfToken->getToken(),
 			'CURRENT_LOCALE_LOWER' => strtolower($locale),
 			'CURRENT_LOCALE_UPPER' => strtoupper($locale),
             'CURRENT_TEXT_DIRECTION' =>  $this->locales->getTextDirection(),
-			'APP_NAME'             => $this->config->getEnv('APP_NAME'),
 			'LANG_LEGAL_NOTICE'    => $this->translator->translate('legal_notice', 'menu'),
 			'LANG_PRIVACY'         => $this->translator->translate('privacy', 'menu'),
 			'LANG_TERMS'           => $this->translator->translate('terms', 'menu')
 		];
-		$data += $this->brandingService->findForLayout();
+		$data += $branding;
 
 		// the numbers of the request are for the developer and the system admin, they tell others nothing
 		// useful but something about the load of the server

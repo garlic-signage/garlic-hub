@@ -102,6 +102,7 @@ use App\Shared\Branding\BrandingFiles;
 use App\Shared\Branding\BrandingService;
 use App\Shared\Branding\BrandingStore;
 use App\Shared\Branding\BrandingStylesheet;
+use App\Shared\Branding\PlaceholderImage;
 use App\Shared\Layout\FlashMessagesBuilder;
 use App\Shared\Layout\HelpBuilder;
 use App\Shared\Layout\LanguageSelectBuilder;
@@ -199,8 +200,10 @@ $dependencies[BrandingService::class] = DI\factory(function (ContainerInterface 
 		new BrandingStylesheet(),
 		// every page needs the service, only the design page needs the mediapool
 		new ReflectionClass(BrandingImageService::class)->newLazyProxy(static fn(): BrandingImageService => $container->get(BrandingImageService::class)),
+		new PlaceholderImage(),
 		$container->get(AuditLog::class),
-		$container->get('AppLogger')
+		$container->get('AppLogger'),
+		$container->get(Config::class)->getEnv('APP_NAME') ?: 'Garlic-Hub'
 	);
 });
 $dependencies[App::class] = Di\factory([AppFactory::class, 'createFromContainer']); // Slim App

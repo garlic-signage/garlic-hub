@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace App\Modules\Player\IndexCreation;
 
 use App\Framework\Config\Config;
+use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\ModuleException;
 use App\Modules\Player\Entities\PlayerEntity;
 use League\Flysystem\FilesystemException;
@@ -36,7 +37,7 @@ class IndexProvider
 	private readonly IndexCreator $indexCreator;
 	private string $filePath;
 
-	public function __construct(Config $config, IndexCreator $indexCreator)
+	public function __construct(Config $config, IndexCreator $indexCreator, private readonly PlaceholderIndex $placeholderIndex)
 	{
 		$this->config = $config;
 		$this->indexCreator = $indexCreator;
@@ -51,19 +52,21 @@ class IndexProvider
 
 
 	/**
+	 * @throws CoreException
 	 */
-	public function handleNew(): void
+	public function handleNew(PlayerEntity $playerEntity): void
 	{
 		// ToDo TransferHandler create transfer code and send SMIL with code or unreleased
-		$this->filePath = $this->config->getConfigValue('defaults', 'player', 'SmilDirectories').'/unreleased.smil';
+		$this->filePath = $this->placeholder('unreleased', $playerEntity, 'unreleased.smil');
 	}
 
 	/**
+	 * @throws CoreException
 	 */
-	public function handleUnreleased(): void
+	public function handleUnreleased(PlayerEntity $playerEntity): void
 	{
 		// Todo check  for Transfer code and send smil with it or unreleased
-		$this->filePath = $this->config->getConfigValue('defaults', 'player', 'SmilDirectories').'/unreleased.smil';
+		$this->filePath = $this->placeholder('unreleased', $playerEntity, 'unreleased.smil');
 
 	}
 
@@ -80,7 +83,7 @@ class IndexProvider
 		}
 		else
 		{
-			$this->filePath = $this->config->getConfigValue('defaults', 'player', 'SmilDirectories').'/released.smil';
+			$this->filePath = $this->placeholder('no_playlist', $playerEntity, 'released.smil');
 		}
 
 	}
@@ -122,6 +125,18 @@ class IndexProvider
 
 	public function getFilePath(): string
 	{
-		return $this->config->getPaths('systemDir').'/'.$this->filePath;
+		// the index with the pictures of the branding page has its whole path
+		return str_starts_with($this->filePath, '/') ? $this->filePath : $this->config->getPaths('systemDir').'/'.$this->filePath;
+	}
+
+	/**
+	 * @param 'unreleased'|'no_playlist' $name
+	 * @throws CoreException
+	 */
+	private function placeholder(string $name, PlayerEntity $playerEntity, string $defaultFile): string
+	{
+		$defaults = $this->config->getPaths('systemDir') . '/' . $this->config->getConfigValue('defaults', 'player', 'SmilDirectories');
+
+		return $this->placeholderIndex->provide($name, $playerEntity, $defaults . '/' . $defaultFile);
 	}
 }

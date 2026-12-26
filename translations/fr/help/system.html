@@ -16,9 +16,9 @@
 <h3 id="help-settings-player">Lecteur</h3>
 <ul>
 	<li><strong>Activer les rapports :</strong> alors seulement les lecteurs ont des rapports. Ceux qu'un lecteur envoie se règlent dans sa télémaintenance.</li>
-	<li><strong>Interne :</strong> garlic-hub conserve lui-même les rapports. Le planificateur doit pour cela être activé dans l'onglet <em>Système</em>.</li>
-	<li><strong>Externe :</strong> les lectures, événements et rapports système vont à un serveur garlic-analytics. L'inventaire et les résultats des commandes arrivent toujours à garlic-hub et ont aussi besoin du planificateur.</li>
-	<li><strong>Adresse et clé de l'API :</strong> avec elles, garlic-hub affiche les rapports du serveur externe. La clé a besoin des scopes (autorisations) <code>read</code> et <code>ingest</code>.</li>
+	<li><strong>Interne :</strong> {PRODUCT_NAME} conserve lui-même les rapports. Le planificateur doit pour cela être activé dans l'onglet <em>Système</em>.</li>
+	<li><strong>Externe :</strong> les lectures, événements et rapports système vont à un serveur garlic-analytics. L'inventaire et les résultats des commandes arrivent toujours à {PRODUCT_NAME} et ont aussi besoin du planificateur.</li>
+	<li><strong>Adresse et clé de l'API :</strong> avec elles, {PRODUCT_NAME} affiche les rapports du serveur externe. La clé a besoin des scopes (autorisations) <code>read</code> et <code>ingest</code>.</li>
 </ul>
 
 <h3 id="help-settings-playlists">Listes de lecture</h3>
@@ -36,7 +36,9 @@
 </ul>
 
 <h2 id="help-design">Branding</h2>
-<p>Les couleurs s’appliquent immédiatement à tous les utilisateurs et à la page de connexion. garlic-hub en déduit les couleurs du texte des boutons et celles du mode sombre. Le logo et le favicon sont copiés depuis la bibliothèque multimédia : ils restent, même si l’image y est supprimée.</p>
+<p>Le nom du produit figure dans le titre du navigateur, dans cette aide et dans l’application d’authentification lorsqu’un utilisateur configure la connexion à deux facteurs. Si le champ est vide, le nom de l’installation s’applique.</p>
+<p>Les couleurs s’appliquent immédiatement à tous les utilisateurs et à la page de connexion. {PRODUCT_NAME} en déduit les couleurs du texte des boutons et celles du mode sombre. Le logo et le favicon sont copiés depuis la bibliothèque multimédia : ils restent, même si l’image y est supprimée.</p>
+<p>Les images des players s’affichent tant qu’un player n’est pas autorisé ou n’a pas de playlist. L’image remplit tout l’écran et est enregistrée en JPG. L’ID permet de distinguer plusieurs écrans. Les players reprennent une modification lors de leur prochaine requête.</p>
 
 <h2 id="help-audit">Journal d'audit</h2>
 <p><em>Qui</em> a fait la modification, <em>Concerné</em> est l'utilisateur dont le compte ou les droits ont été modifiés. Le journal ne peut pas être modifié.</p>

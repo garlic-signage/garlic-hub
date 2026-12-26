@@ -1,0 +1,4 @@
+<svg width="{WIDTH}" height="{HEIGHT}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<image xlink:href="{BACKGROUND_IMAGE_PATH}" width="{WIDTH}" height="{HEIGHT}" x="0" y="0"/>
+	<text x="{TEXT_X}" y="{TEXT_Y}" font-size="{TEXT_SIZE}" fill="{TEXT_COLOR}" stroke="none" text-anchor="middle">{TEXT}</text>
+</svg>

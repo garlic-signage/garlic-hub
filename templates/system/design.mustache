@@ -2,6 +2,10 @@
 <section id="systemDesign" class="main-element-group">
 	<form action="/system/design" method="post">
 		<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
+		<div class="design-row">
+			<label for="design_product_name">{{LANG_PRODUCT_NAME}}</label>
+			<input type="text" id="design_product_name" name="product_name" value="{{PRODUCT_NAME}}" placeholder="{{DEFAULT_NAME}}" maxlength="50">
+		</div>
 		<h2>{{LANG_COLORS}}</h2>
 		{{#colors}}
 		<div class="design-row">
@@ -21,6 +25,32 @@
 			<button type="button" class="remove-image">{{LANG_REMOVE}}</button>
 		</div>
 		{{/images}}
+		<h2>{{LANG_PLAYER_IMAGES}}</h2>
+		{{#player_images}}
+		<div class="design-row design-image">
+			<span class="design-label">{{LANG_LABEL}}</span>
+			<input type="hidden" name="{{NAME}}" value="{{VALUE}}">
+			<img src="{{URL}}" data-default="{{DEFAULT_URL}}" alt="{{LANG_LABEL}}">
+			<button type="button" class="choose-image">{{LANG_CHOOSE}}</button>
+			<button type="button" class="remove-image">{{LANG_REMOVE}}</button>
+		</div>
+		{{/player_images}}
+		<div class="design-row">
+			<label for="design_show_player_id">{{LANG_SHOW_PLAYER_ID}}</label>
+			<input type="checkbox" id="design_show_player_id" name="show_player_id" value="1" {{ID_CHECKED}}>
+		</div>
+		<div class="design-row">
+			<label for="design_text_position">{{LANG_TEXT_POSITION}}</label>
+			<select id="design_text_position" name="text_position">
+				{{#positions}}
+				<option value="{{OPTION}}" {{SELECTED}}>{{LANG_OPTION}}</option>
+				{{/positions}}
+			</select>
+		</div>
+		<div class="design-row">
+			<label for="design_text_color">{{LANG_TEXT_COLOR}}</label>
+			<input type="color" id="design_text_color" name="text_color" value="{{TEXT_COLOR}}">
+		</div>
 		<div class="form-submits">
 			<button type="submit" class="primary">{{LANG_SAVE}}</button>
 		</div>

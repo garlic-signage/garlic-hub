@@ -81,7 +81,7 @@ class LayoutDataProviderTest extends TestCase
 		$translatorStub->method('translate')->willReturnCallback(static fn(string $key, string $module): string => $module . '.' . $key);
 
 		$brandingStub = $this->createStub(BrandingService::class);
-		$brandingStub->method('findForLayout')->willReturn(['branding_css' => ['/design.css'], 'LOGO_URL' => '/logo.png', 'FAVICON_URL' => '/icon.png']);
+		$brandingStub->method('findForLayout')->willReturn(['APP_NAME' => 'Garlic Hub', 'branding_css' => ['/design.css'], 'LOGO_URL' => '/logo.png', 'FAVICON_URL' => '/icon.png']);
 
 		return new LayoutDataProvider($mainMenuStub, $userMenuStub, $languageSelectStub, $flashStub, $helpStub,
 			$csrfTokenStub, $localesStub, $translatorStub, $this->configStub, $brandingStub, static fn(): bool => $isSystemAdmin);
@@ -95,7 +95,7 @@ class LayoutDataProviderTest extends TestCase
 	#[Group('units')]
 	public function testCollectReturnsLayoutData(): void
 	{
-		$this->configStub->method('getEnv')->willReturnMap([['APP_NAME', 'Garlic Hub'], ['APP_ENV', 'prod']]);
+		$this->configStub->method('getEnv')->willReturnMap([['APP_ENV', 'prod']]);
 
 		static::assertSame([
 			'messages'             => [['MESSAGE_TEXT' => 'Saved']],
@@ -107,10 +107,10 @@ class LayoutDataProviderTest extends TestCase
 			'CURRENT_LOCALE_LOWER' => 'de',
 			'CURRENT_LOCALE_UPPER' => 'DE',
 			'CURRENT_TEXT_DIRECTION' => 'ltr',
-			'APP_NAME'             => 'Garlic Hub',
 			'LANG_LEGAL_NOTICE'    => 'menu.legal_notice',
 			'LANG_PRIVACY'         => 'menu.privacy',
 			'LANG_TERMS'           => 'menu.terms',
+			'APP_NAME'             => 'Garlic Hub',
 			'branding_css'         => ['/design.css'],
 			'LOGO_URL'             => '/logo.png',
 			'FAVICON_URL'          => '/icon.png'
@@ -125,7 +125,7 @@ class LayoutDataProviderTest extends TestCase
 	#[Group('units')]
 	public function testCollectPassesTheTextDirectionOfTheLocale(): void
 	{
-		$this->configStub->method('getEnv')->willReturnMap([['APP_NAME', 'Garlic Hub'], ['APP_ENV', 'prod']]);
+		$this->configStub->method('getEnv')->willReturnMap([['APP_ENV', 'prod']]);
 
 		$data = $this->createProvider('rtl')->collect($this->requestStub);
 
@@ -140,7 +140,7 @@ class LayoutDataProviderTest extends TestCase
 	#[Group('units')]
 	public function testCollectAddsTheStatsInDevForEveryone(): void
 	{
-		$this->configStub->method('getEnv')->willReturnMap([['APP_NAME', 'Garlic Hub'], ['APP_ENV', 'dev']]);
+		$this->configStub->method('getEnv')->willReturnMap([['APP_ENV', 'dev']]);
 		$startTime = microtime(true) - 0.5;
 		$this->requestStub->method('getAttribute')->willReturnCallback(
 			static fn(string $name): float|int => $name === 'start_time' ? $startTime : 0
@@ -161,7 +161,7 @@ class LayoutDataProviderTest extends TestCase
 	#[Group('units')]
 	public function testCollectAddsTheStatsOutsideDevOnlyForTheSystemAdmin(): void
 	{
-		$this->configStub->method('getEnv')->willReturnMap([['APP_NAME', 'Garlic Hub'], ['APP_ENV', 'prod']]);
+		$this->configStub->method('getEnv')->willReturnMap([['APP_ENV', 'prod']]);
 
 		static::assertArrayNotHasKey('EXECUTION_TIME', $this->provider->collect($this->requestStub));
 		static::assertArrayHasKey('EXECUTION_TIME', $this->createProvider('ltr', true)->collect($this->requestStub));

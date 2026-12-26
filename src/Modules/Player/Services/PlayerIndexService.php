@@ -129,10 +129,10 @@ class PlayerIndexService extends AbstractBaseService
 		{
 			case PlayerStatus::UNREGISTERED->value:
 				$this->playerEntity = $this->playerDataAssembler->insertNewPlayer($ownerId);
-				$this->indexProvider->handleNew();
+				$this->indexProvider->handleNew($this->playerEntity);
 				break;
 			case PlayerStatus::UNRELEASED->value:
-				$this->indexProvider->handleUnreleased();
+				$this->indexProvider->handleUnreleased($this->playerEntity);
 				break;
 			case PlayerStatus::RELEASED->value:
 				$this->indexProvider->handleReleased($this->playerEntity);

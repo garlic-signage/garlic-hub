@@ -32,6 +32,8 @@ use App\Framework\Localization\Translate\Translator;
  */
 readonly class HelpBuilder
 {
+	/** in the texts of the help */
+	private const string PRODUCT_NAME = '{PRODUCT_NAME}';
 	private const string FALLBACK_LANGUAGE = 'en';
 	/** the editor of a template in a playlist is the one of the templates */
 	private const array SHARED_FILES = ['playlist-item' => 'templates'];
@@ -43,7 +45,7 @@ readonly class HelpBuilder
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
-	public function build(string $path): array
+	public function build(string $path, string $productName): array
 	{
 		if (preg_match('#^/([a-z-]+)(?:/([a-z-]+))?(?:/|$)#', $path, $matches) !== 1)
 			return [];
@@ -56,7 +58,7 @@ readonly class HelpBuilder
 				continue;
 
 			return [[
-				'CONTENT'    => (string) file_get_contents($file),
+				'CONTENT'    => str_replace(self::PRODUCT_NAME, htmlspecialchars($productName), (string) file_get_contents($file)),
 				'LANGUAGE'   => $language,
 				'TOPIC'      => $matches[2] ?? '',
 				'LANG_HELP'  => $this->translator->translate('help', 'menu'),

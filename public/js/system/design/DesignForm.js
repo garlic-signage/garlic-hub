@@ -83,7 +83,7 @@ export class DesignForm
 
 	#resetColors()
 	{
-		for (const input of this.#form.querySelectorAll("input[type=color]"))
+		for (const input of this.#form.querySelectorAll("input[type=color][data-default]"))
 			input.value = input.dataset.default;
 	}
 }

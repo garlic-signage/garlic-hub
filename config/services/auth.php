@@ -35,6 +35,7 @@ use App\Modules\Auth\LoginController;
 use App\Modules\Auth\LoginThrottle;
 use App\Modules\Auth\Repositories\LoginAttemptsRepository;
 use App\Modules\Auth\SsoLogin;
+use App\Shared\Branding\BrandingService;
 use App\Shared\User\Sso\SsoUserProvisioning;
 use App\Shared\User\Repositories\Core\SsoProvidersRepository;
 use GuzzleHttp\Client;
@@ -69,9 +70,6 @@ $dependencies[AutoLoginService::class] = DI\factory(function (ContainerInterface
 });
 $dependencies[TwoFactorService::class] = DI\factory(function (ContainerInterface $container)
 {
-	// the name in the app of the user
-	$issuer = $container->get(Config::class)->getEnv('APP_NAME');
-
 	return new TwoFactorService(
 		new UserTwoFactorRepository($container->get('SqlConnection')),
 		new UserRecoveryCodesRepository($container->get('SqlConnection')),
@@ -79,7 +77,8 @@ $dependencies[TwoFactorService::class] = DI\factory(function (ContainerInterface
 		new SystemClock(),
 		$container->get(Transactions::class),
 		$container->get(AuditLog::class),
-		$issuer !== '' ? $issuer : 'Garlic-Hub'
+		// the name in the app of the user
+		$container->get(BrandingService::class)->findProductName()
 	);
 });
 $dependencies[LoginThrottle::class] = DI\factory(function (ContainerInterface $container)

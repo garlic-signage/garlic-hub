@@ -29,7 +29,9 @@ use App\Modules\Mediapool\Services\MediaService;
 use App\Modules\System\Controller\ShowDesignController;
 use App\Shared\Branding\BrandingService;
 use App\Shared\Layout\LayoutDataProvider;
+use App\Shared\User\TwoFactor\TwoFactorService;
 use DI\Container;
+use Imagick;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Http\Message\ResponseInterface;
@@ -147,10 +149,10 @@ class DesignTest extends ContainerTestCase
 
 		static::assertSame([302, '/system/design'], [$response->getStatusCode(), $response->getHeaderLine('Location')]);
 		$_SESSION = [];
-		static::assertSame(['branding_css' => ['/var/branding/design-1-1.css'], 'LOGO_URL' => '/var/branding/logo-1.png', 'FAVICON_URL' => '/var/branding/favicon-1.svg'], $this->layout());
-		static::assertSame(['design-1-1.css', 'favicon-1.svg', 'logo-1.png'], $this->files());
+		static::assertSame(['branding_css' => ['/var/branding/design.css'], 'LOGO_URL' => '/var/branding/logo-1.png', 'FAVICON_URL' => '/var/branding/favicon-1.svg'], $this->layout());
+		static::assertSame(['design.css', 'favicon-1.svg', 'logo-1.png'], $this->files());
 		static::assertSame('the logo', file_get_contents($this->brandingDir . '/logo-1.png'));
-		$css = (string) file_get_contents($this->brandingDir . '/design-1-1.css');
+		$css = (string) file_get_contents($this->brandingDir . '/design.css');
 		static::assertStringContainsString('--gh-accent-color: #c00000;', $css);
 		static::assertStringNotContainsString('--gh-link-text-color', $css, 'A color like the default is no change.');
 	}
@@ -162,10 +164,10 @@ class DesignTest extends ContainerTestCase
 		$this->store(['logo' => 'm1']);
 
 		$this->store(['logo' => 'keep']);
-		static::assertSame(['design-2-1.css', 'logo-1.png'], $this->files());
+		static::assertSame(['design.css', 'logo-1.png'], $this->files());
 
 		$this->store(['logo' => '']);
-		static::assertSame(['design-3-1.css'], $this->files());
+		static::assertSame(['design.css'], $this->files());
 		static::assertSame('/images/logo.svg', $this->layout()['LOGO_URL']);
 	}
 
@@ -173,11 +175,51 @@ class DesignTest extends ContainerTestCase
 	{
 		$this->actingAs(1);
 		$this->store(['link_color' => '#c00000']);
-		unlink($this->brandingDir . '/design-1-1.css');
+		unlink($this->brandingDir . '/design.css');
 
 		$this->layout();
 
-		static::assertStringContainsString('--gh-link-text-color: #c00000;', (string) file_get_contents($this->brandingDir . '/design-1-1.css'));
+		static::assertStringContainsString('--gh-link-text-color: #c00000;', (string) file_get_contents($this->brandingDir . '/design.css'));
+	}
+
+	public function testAStylesheetOfOtherValuesOrAnOlderVersionIsWrittenAgain(): void
+	{
+		$this->actingAs(1);
+		$this->store(['link_color' => '#c00000']);
+		$file = $this->brandingDir . '/design.css';
+		$css  = (string) file_get_contents($file);
+		static::assertStringStartsWith("/* revision 1, version 1 */\n", $css);
+
+		foreach (["/* revision 0, version 1 */\nold", "/* revision 1, version 0 */\nold"] as $old)
+		{
+			file_put_contents($file, $old);
+			$this->layout();
+			static::assertSame($css, file_get_contents($file));
+		}
+
+		file_put_contents($file, "/* revision 1, version 1 */\ncurrent");
+		$this->layout();
+		static::assertStringEndsWith('current', (string) file_get_contents($file), 'The current one is not written with every page.');
+	}
+
+	public function testTheProductNameIsOnThePagesInTheHelpAndInTheAuthenticatorApp(): void
+	{
+		$default = $this->container->get(BrandingService::class)->findProductName();
+		$this->actingAs(1);
+
+		$this->store(['product_name' => ' Müller & Söhne ']);
+
+		$data = $this->container->get(LayoutDataProvider::class)->collect(new ServerRequestFactory()->createServerRequest('GET', '/player'));
+		static::assertSame('Müller & Söhne', $data['APP_NAME']);
+		static::assertStringContainsString('Müller &amp; Söhne', $data['help'][0]['CONTENT']);
+		static::assertStringContainsString('issuer=M%C3%BCller%20%26%20S%C3%B6hne', $this->container->get(TwoFactorService::class)->provisioningUri('JBSWY3DPEHPK3PXP', 1, 'admin'));
+		$page = $this->show();
+		static::assertInstanceOf(PageResponse::class, $page);
+		static::assertSame(['Müller & Söhne', $default], [$page->getTemplateData()['PRODUCT_NAME'], $page->getTemplateData()['DEFAULT_NAME']]);
+
+		$this->store(['product_name' => $default]);
+		static::assertSame('', json_decode((string) file_get_contents($this->settingsFile()), true)['product_name'], 'The name of the installation is no change.');
+		static::assertSame($default, $this->container->get(BrandingService::class)->findProductName());
 	}
 
 	/**
@@ -188,8 +230,8 @@ class DesignTest extends ContainerTestCase
 		@mkdir(dirname($this->settingsFile()), 0775, true);
 		file_put_contents($this->settingsFile(), (string) json_encode(['revision' => 3, 'accent_color' => 'red;}', 'link_color' => '#c00000', 'logo' => '../../secret.png', 'favicon' => ['x']]));
 
-		static::assertSame(['branding_css' => ['/var/branding/design-3-1.css'], 'LOGO_URL' => '/images/logo.svg', 'FAVICON_URL' => '/images/logo.svg'], $this->layout());
-		static::assertStringNotContainsString('red', (string) file_get_contents($this->brandingDir . '/design-3-1.css'));
+		static::assertSame(['branding_css' => ['/var/branding/design.css'], 'LOGO_URL' => '/images/logo.svg', 'FAVICON_URL' => '/images/logo.svg'], $this->layout());
+		static::assertStringNotContainsString('red', (string) file_get_contents($this->brandingDir . '/design.css'));
 
 		file_put_contents($this->settingsFile(), '{broken');
 		static::assertSame([], $this->layout()['branding_css']);
@@ -202,9 +244,14 @@ class DesignTest extends ContainerTestCase
 	{
 		return [
 			'no color'        => [['accent_color' => 'red;}'], 'One of the colors is invalid.'],
+			'long name'       => [['product_name' => str_repeat('ü', 51)], 'The product name can have 50 characters at most.'],
 			'a list'          => [['accent_color' => ['#c00000']], 'One of the colors is invalid.'],
 			'unknown medium'  => [['logo' => 'nothing'], 'The image can not be used. Allowed are SVG, PNG, JPG, WebP and GIF.'],
 			'no picture'      => [['logo' => 'video'], 'The image can not be used. Allowed are SVG, PNG, JPG, WebP and GIF.'],
+			'svg for players' => [['unreleased' => 'vector'], 'The image can not be used. Allowed for the players are JPG, PNG, WebP and GIF.'],
+			'broken picture'  => [['no_playlist' => 'large'], 'The image can not be used. Allowed for the players are JPG, PNG, WebP and GIF.'],
+			'no position'     => [['text_position' => 'left'], 'The value of text_position is not valid.'],
+			'no text color'   => [['text_color' => 'red'], 'One of the colors is invalid.'],
 			'too large'       => [['favicon' => 'large'], 'The image is too large, the maximum is 1 MB.']
 		];
 	}
@@ -216,6 +263,7 @@ class DesignTest extends ContainerTestCase
 	public function testInvalidValuesChangeNothing(array $values, string $message): void
 	{
 		$this->giveMedium('video', 'mp4', 'video/mp4', 'a video');
+		$this->giveMedium('vector', 'svg', 'image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
 		$this->giveMedium('large', 'png', 'image/png', str_repeat('x', BrandingService::MAX_IMAGE_SIZE + 1));
 		$this->actingAs(1);
 
@@ -239,6 +287,34 @@ class DesignTest extends ContainerTestCase
 		static::assertSame(['accent_color' => '#c00000', 'secondary_color' => '#007a50', 'link_color' => '#066b6c'], array_column($data['colors'], 'VALUE', 'NAME'));
 		static::assertSame(['logo' => 'keep', 'favicon' => ''], array_column($data['images'], 'VALUE', 'NAME'));
 		static::assertSame(['/var/branding/logo-1.png', '/images/logo.svg'], array_column($data['images'], 'URL'));
+	}
+
+	public function testThePicturesOfThePlayersAreStoredAsJpgAndTheCreatedOnesAreRemoved(): void
+	{
+		$image = new Imagick();
+		$image->newImage(5000, 2500, 'transparent', 'png');
+		$this->giveMedium('m1', 'png', 'image/png', $image->getImageBlob());
+		$this->actingAs(1);
+
+		$this->store(['no_playlist' => 'm1', 'show_player_id' => '1', 'text_position' => 'top', 'text_color' => '#C00000']);
+
+		static::assertSame(['design.css', 'no_playlist-1.jpg'], $this->files());
+		static::assertSame([3840, 1920, IMAGETYPE_JPEG], array_slice((array) getimagesize($this->brandingDir . '/no_playlist-1.jpg'), 0, 3));
+		$pixel = new Imagick($this->brandingDir . '/no_playlist-1.jpg')->getImagePixelColor(10, 10)->getColor();
+		static::assertSame([255, 255, 255], [$pixel['r'], $pixel['g'], $pixel['b']], 'What is transparent becomes white.');
+
+		$page = $this->show();
+		static::assertInstanceOf(PageResponse::class, $page);
+		$data = $page->getTemplateData();
+		static::assertSame(['/smil/defaults/media/unreleased.jpg', '/var/branding/no_playlist-1.jpg'], array_column($data['player_images'], 'URL'));
+		static::assertSame(['checked', '#c00000'], [$data['ID_CHECKED'], $data['TEXT_COLOR']]);
+		static::assertSame(['top' => 'selected', 'middle' => '', 'bottom' => ''], array_column($data['positions'], 'SELECTED', 'OPTION'));
+
+		// created for a player: gone with the next save, the picture itself stays
+		file_put_contents($this->brandingDir . '/no_playlist-1-abc.jpg', 'x');
+		$this->store(['no_playlist' => 'keep']);
+		static::assertSame(['design.css', 'no_playlist-1.jpg'], $this->files());
+		static::assertFalse(json_decode((string) file_get_contents($this->settingsFile()), true)['show_player_id'], 'A checkbox which is not sent is off.');
 	}
 
 	public function testOnlyTheModuleAdminOfSystemChangesTheDesign(): void

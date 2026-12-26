@@ -16,9 +16,9 @@
 <h3 id="help-settings-player">Player</h3>
 <ul>
 	<li><strong>Reporte aktivieren:</strong> Erst dann gibt es bei den Playern die Reporte. Welche ein Player sendet, stellen Sie in seiner Fernwartung ein.</li>
-	<li><strong>Intern:</strong> garlic-hub speichert die Reporte selbst. Dafür muss im Tab <em>System</em> der Scheduler eingeschaltet sein.</li>
-	<li><strong>Extern:</strong> Abspielungen, Ereignisse und Systemberichte gehen an einen garlic-analytics-Server. Das Inventar und die Ergebnisse der Kommandos kommen weiter zu garlic-hub und brauchen ebenfalls den Scheduler.</li>
-	<li><strong>API-Adresse und API-Schlüssel:</strong> Damit zeigt garlic-hub die Reporte des externen Servers an. Der Schlüssel braucht die Scopes (Berechtigungen) <code>read</code> und <code>ingest</code>.</li>
+	<li><strong>Intern:</strong> {PRODUCT_NAME} speichert die Reporte selbst. Dafür muss im Tab <em>System</em> der Scheduler eingeschaltet sein.</li>
+	<li><strong>Extern:</strong> Abspielungen, Ereignisse und Systemberichte gehen an einen garlic-analytics-Server. Das Inventar und die Ergebnisse der Kommandos kommen weiter zu {PRODUCT_NAME} und brauchen ebenfalls den Scheduler.</li>
+	<li><strong>API-Adresse und API-Schlüssel:</strong> Damit zeigt {PRODUCT_NAME} die Reporte des externen Servers an. Der Schlüssel braucht die Scopes (Berechtigungen) <code>read</code> und <code>ingest</code>.</li>
 </ul>
 
 <h3 id="help-settings-playlists">Playlisten</h3>
@@ -36,7 +36,9 @@
 </ul>
 
 <h2 id="help-design">Branding</h2>
-<p>Die Farben gelten sofort für alle Benutzer und die Anmeldeseite. Schriftfarben auf Buttons und die Farben des Dark Mode leitet garlic-hub daraus ab. Logo und Favicon werden aus dem Medienpool kopiert: Sie bleiben erhalten, auch wenn das Bild dort gelöscht wird.</p>
+<p>Der Produktname steht im Titel des Browsers, in dieser Hilfe und in der Authenticator-App, wenn ein Benutzer die Zwei-Faktor-Anmeldung einrichtet. Bei einem leeren Feld gilt der Name der Installation.</p>
+<p>Die Farben gelten sofort für alle Benutzer und die Anmeldeseite. Schriftfarben auf Buttons und die Farben des Dark Mode leitet {PRODUCT_NAME} daraus ab. Logo und Favicon werden aus dem Medienpool kopiert: Sie bleiben erhalten, auch wenn das Bild dort gelöscht wird.</p>
+<p>Die Bilder der Player erscheinen, solange ein Player nicht freigegeben ist oder keine Playliste hat. Das Bild füllt den ganzen Bildschirm und wird als JPG gespeichert. Mit der Player-ID lassen sich mehrere Bildschirme unterscheiden. Die Player übernehmen eine Änderung mit ihrer nächsten Abfrage.</p>
 
 <h2 id="help-audit">Audit-Log</h2>
 <p><em>Wer</em> hat die Änderung gemacht, <em>Betroffen</em> ist der Benutzer, dessen Konto oder Rechte geändert wurden. Das Log lässt sich nicht bearbeiten.</p>

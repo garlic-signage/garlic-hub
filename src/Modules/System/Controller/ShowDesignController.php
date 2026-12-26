@@ -31,13 +31,14 @@ use App\Framework\TemplateEngine\PageResponse;
 use App\Modules\Auth\UserSession;
 use App\Modules\System\Services\AclValidator;
 use App\Shared\Branding\BrandingService;
+use App\Shared\Branding\PlaceholderImage;
 use Doctrine\DBAL\Exception;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Flash\Messages;
 
 /**
- * Colors, logo and favicon, for the module admin of system.
+ * Product name, colors, logo, favicon and the pictures of the players, for the module admin of system.
  */
 readonly class ShowDesignController
 {
@@ -67,9 +68,9 @@ readonly class ShowDesignController
 		foreach ($settings['colors'] as $name => $color)
 			$colors[] = ['NAME' => $name, 'VALUE' => $color['value'], 'DEFAULT' => $color['default'], 'LANG_LABEL' => $this->translate('design_' . $name), 'LANG_USAGE' => $this->translate('design_' . $name . '_usage')];
 
-		$images = [];
+		$images = ['pages' => [], 'players' => []];
 		foreach ($settings['images'] as $name => $image)
-			$images[] = [
+			$images[in_array($name, ['logo', 'favicon'], true) ? 'pages' : 'players'][] = [
 				'NAME'        => $name,
 				'VALUE'       => $image['changed'] ? BrandingService::KEEP_IMAGE : '',
 				'URL'         => $image['url'],
@@ -78,6 +79,10 @@ readonly class ShowDesignController
 				'LANG_CHOOSE' => $this->translator->translate('choose_from_mediapool', 'player'),
 				'LANG_REMOVE' => $this->translator->translate('remove', 'main')
 			];
+
+		$positions = [];
+		foreach (PlaceholderImage::POSITIONS as $position)
+			$positions[] = ['OPTION' => $position, 'LANG_OPTION' => $this->translate('design_position_' . $position), 'SELECTED' => $position === $settings['text_position'] ? 'selected' : ''];
 
 		$title = $this->translate('design');
 
@@ -92,8 +97,19 @@ readonly class ShowDesignController
 				'data'     => [
 					'LANG_PAGE_HEADER'  => $title,
 					'CSRF_TOKEN'        => $this->csrfToken->getToken(),
+					'PRODUCT_NAME'      => $settings['product_name'],
+					'DEFAULT_NAME'      => $settings['default_name'],
+					'LANG_PRODUCT_NAME' => $this->translate('design_product_name'),
 					'colors'            => $colors,
-					'images'            => $images,
+					'images'            => $images['pages'],
+					'player_images'     => $images['players'],
+					'positions'         => $positions,
+					'ID_CHECKED'        => $settings['show_player_id'] ? 'checked' : '',
+					'TEXT_COLOR'        => $settings['text_color'],
+					'LANG_PLAYER_IMAGES' => $this->translate('design_player_images'),
+					'LANG_SHOW_PLAYER_ID' => $this->translate('design_show_player_id'),
+					'LANG_TEXT_POSITION' => $this->translate('design_text_position'),
+					'LANG_TEXT_COLOR'   => $this->translate('design_text_color'),
 					'LANG_COLORS'       => $this->translate('design_colors'),
 					'LANG_IMAGES'       => $this->translate('design_images'),
 					'LANG_RESET_COLORS' => $this->translate('design_reset_colors'),
@@ -117,7 +133,7 @@ readonly class ShowDesignController
 		if (!$this->aclValidator->isModuleAdmin($UID))
 			return $this->leave($response);
 
-		$values = RequestInput::of($request->getParsedBody())->texts(['accent_color', 'secondary_color', 'link_color', 'logo', 'favicon']);
+		$values = RequestInput::of($request->getParsedBody())->texts(['product_name', 'accent_color', 'secondary_color', 'link_color', 'logo', 'favicon', 'unreleased', 'no_playlist', 'show_player_id', 'text_position', 'text_color']);
 		try
 		{
 			$this->brandingService->save($UID, $values);

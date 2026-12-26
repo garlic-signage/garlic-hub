@@ -1,4 +1,4 @@
-/* the design page: colors, logo and favicon */
+/* the design page: colors, logo, favicon and the pictures of the players */
 #systemDesign .design-row {display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.4rem 0;}
 #systemDesign .design-row label, #systemDesign .design-label {flex: 0 0 12rem; margin: 0;}
 #systemDesign .design-row input[type="color"] {width: 4rem; height: 2.2rem; padding: 0.15rem;}

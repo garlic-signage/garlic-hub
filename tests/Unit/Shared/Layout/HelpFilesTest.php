@@ -51,6 +51,13 @@ class HelpFilesTest extends TestCase
 		static::assertSame(self::sections($english), self::sections($file));
 	}
 
+	#[Group('units')]
+	public function testTheHelpHasThePlaceholderOfTheProductName(): void
+	{
+		foreach (self::translations() as [$file])
+			static::assertDoesNotMatchRegularExpression('#(?<!/)garlic-hub#i', (string) file_get_contents($file), 'Only the address of the documentation has the real name: ' . $file);
+	}
+
 	/**
 	 * @return list<string>
 	 */

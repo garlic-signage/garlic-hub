@@ -47,7 +47,7 @@ class FakeMediaSelector extends EventEmitter
 function createForm()
 {
 	const dom = createDom(`<form>
-		<input type="color" name="accent_color" value="#c00000" data-default="#007a50"><button class="reset-colors"></button>
+		<input type="color" name="accent_color" value="#c00000" data-default="#007a50"><button class="reset-colors"></button><input type="color" name="text_color" value="#112233">
 		${row("logo", "keep")}${row("favicon", "")}
 	</form>
 	<dialog><button class="close-button"></button><section id="mediaSelectorInstance"></section><button class="apply-image"></button><button class="cancel-image"></button></dialog>`);
@@ -110,4 +110,5 @@ Deno.test("the colors go back to the defaults", async () =>
 	await form.click(".reset-colors");
 
 	assertEquals(form.document.querySelector("input[type=color]").value, "#007a50");
+	assertEquals(form.document.querySelector("[name=text_color]").value, "#112233", "the text on the pictures of the players is no color of the pages");
 });
