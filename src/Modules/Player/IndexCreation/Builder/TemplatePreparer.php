@@ -133,9 +133,9 @@ class TemplatePreparer
 	private function prepareTransitions(): void
 	{
 		$default     = $this->transitionList->findDefault();
-		$definitions = $default === null ? [] : [$default->toSmil(TransitionChoice::DEFAULT_ID)];
+		$definitions = $default?->toSmil(TransitionChoice::DEFAULT_ID) ?? [];
 		foreach ($this->transitionList->transitions as $transition)
-			$definitions[] = $transition->toSmil(TransitionChoice::xmlId($transition->id));
+			$definitions = [...$definitions, ...$transition->toSmil(TransitionChoice::xmlId($transition->id))];
 
 		$this->templateData['transitions']  = array_map(static fn(string $definition): array => ['TRANSITION' => $definition], $definitions);
 		$this->templateData['FILL_DEFAULT'] = ($default === null ? FillDefault::REMOVE : FillDefault::TRANSITION)->value;

@@ -60,6 +60,7 @@
 						<th>{{LANG_TRANSITION_NAME}}</th>
 						<th>{{LANG_TRANSITION_TYPE}}</th>
 						<th>{{LANG_TRANSITION_DIRECTION}}</th>
+						<th>{{LANG_TRANSITION_COLOR}}</th>
 						<th>{{LANG_TRANSITION_DURATION}}</th>
 						<th></th>
 					</tr>
@@ -67,7 +68,7 @@
 				<tbody id="transitionRows">
 					<tr>
 						<td><input type="radio" id="transitionNone" name="default" value="" {{NONE_CHECKED}}></td>
-						<td colspan="5"><label for="transitionNone">{{LANG_TRANSITION_NONE}}</label></td>
+						<td colspan="6"><label for="transitionNone">{{LANG_TRANSITION_NONE}}</label></td>
 					</tr>
 					{{#rows}}
 					{{> transition_row}}

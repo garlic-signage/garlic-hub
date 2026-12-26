@@ -19,7 +19,8 @@
 'use strict';
 
 /**
- * The table with the transitions: rows are added and removed, all are sent together. Only a wipe has a direction.
+ * The table with the transitions: rows are added and removed, all are sent together. A direction belongs to a wipe,
+ * a color to a fade through it.
  */
 export class TransitionRows
 {
@@ -59,7 +60,8 @@ export class TransitionRows
 		const type   = row.querySelector(".transition-type");
 		const update = () =>
 		{
-			row.querySelector(".transition-direction").disabled = type.value !== "barWipe";
+			for (const field of row.querySelectorAll("[data-type]"))
+				field.disabled = field.dataset.type !== type.value;
 		};
 		type.addEventListener("change", update);
 		update();

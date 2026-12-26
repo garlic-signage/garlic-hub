@@ -30,8 +30,8 @@ class TransitionChoiceTest extends TestCase
 	#[Group('units')]
 	public function testTheMediumNamesTheTransition(): void
 	{
-		static::assertSame('transIn="default" ', TransitionChoice::fromProperties([])->toAttributes());
-		static::assertSame('transIn="transition-12" ', TransitionChoice::fromProperties(['transition' => '12'])->toAttributes());
+		static::assertSame('transIn="default" transOut="default-out" ', TransitionChoice::fromProperties([])->toAttributes());
+		static::assertSame('transIn="transition-12" transOut="transition-12-out" ', TransitionChoice::fromProperties(['transition' => '12'])->toAttributes());
 		static::assertSame('', TransitionChoice::fromProperties(['transition' => 'none'])->toAttributes());
 		static::assertSame([], TransitionChoice::fromProperties(['transition' => 'broken'])->toProperties());
 	}

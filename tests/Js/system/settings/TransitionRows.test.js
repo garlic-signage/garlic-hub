@@ -26,9 +26,10 @@ const row = (key, type, checked = '') => `<tr class="transition-row">
 	<td><input type="radio" name="default" value="${key}" ${checked}></td>
 	<td><input type="hidden" name="transitions[${key}][id]" value=""><input type="text" name="transitions[${key}][name]" value=""></td>
 	<td><select class="transition-type" name="transitions[${key}][type]">
-		${['fade', 'barWipe'].map(option => `<option value="${option}" ${option === type ? 'selected' : ''}></option>`).join('')}
+		${['fade', 'fadeColor', 'barWipe'].map(option => `<option value="${option}" ${option === type ? 'selected' : ''}></option>`).join('')}
 	</select></td>
-	<td><select name="transitions[${key}][direction]" class="transition-direction"><option value="leftToRight"></option></select></td>
+	<td><select name="transitions[${key}][direction]" data-type="barWipe"><option value="leftToRight"></option></select></td>
+	<td><input type="color" name="transitions[${key}][color]" data-type="fadeColor"></td>
 	<td><button type="button" class="remove-transition"></button></td></tr>`;
 
 function createPage(rows = '')
@@ -43,20 +44,20 @@ function createPage(rows = '')
 	return {
 		form,
 		rows:     () => [...form.querySelectorAll('#transitionRows .transition-row')],
-		disabled: (element) => element.querySelector('.transition-direction').disabled,
+		disabled: (element) => [...element.querySelectorAll('[data-type]')].map(field => field.disabled),
 		[Symbol.dispose]: () => dom[Symbol.dispose]()
 	};
 }
 
-Deno.test('only a wipe has a direction', () =>
+Deno.test('only a wipe has a direction and only a fade through a color has a color', () =>
 {
-	using page = createPage(row('1', 'fade') + row('2', 'barWipe'));
-	assertEquals(page.rows().map(page.disabled), [true, false]);
+	using page = createPage(row('1', 'fade') + row('2', 'fadeColor') + row('3', 'barWipe'));
+	assertEquals(page.rows().map(page.disabled), [[true, true], [true, false], [false, true]]);
 
 	const type = page.rows()[0].querySelector('.transition-type');
 	type.value = 'barWipe';
 	type.dispatchEvent(new Event('change'));
-	assertEquals(page.disabled(page.rows()[0]), false);
+	assertEquals(page.disabled(page.rows()[0]), [false, true]);
 });
 
 Deno.test('every new transition has names of its own', () =>
@@ -67,7 +68,7 @@ Deno.test('every new transition has names of its own', () =>
 
 	assertEquals(page.rows().map(element => element.querySelector('[type="text"]').getAttribute('name')), ['transitions[1][name]', 'transitions[new1][name]', 'transitions[new2][name]']);
 	assertEquals(page.rows().map(element => element.querySelector('[name="default"]').getAttribute('value')), ['1', 'new1', 'new2']);
-	assertEquals(page.disabled(page.rows()[1]), true);
+	assertEquals(page.disabled(page.rows()[1]), [true, true]);
 });
 
 Deno.test('a removed default leaves none as default', () =>

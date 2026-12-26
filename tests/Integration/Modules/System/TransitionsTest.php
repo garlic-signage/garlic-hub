@@ -42,7 +42,7 @@ class TransitionsTest extends ContainerTestCase
 {
 	private const array SOFT = ['id' => '', 'name' => 'Soft', 'type' => 'fade', 'duration' => '1.5'];
 	private const array WIPE = ['id' => '', 'name' => 'Wipe <b>', 'type' => 'barWipe', 'direction' => 'topToBottom', 'duration' => '0.8'];
-	private const array SLOW = ['id' => '', 'name' => 'Slow', 'type' => 'fade', 'duration' => '2'];
+	private const array BLACK = ['id' => '', 'name' => 'Black', 'type' => 'fadeColor', 'color' => '#000000', 'duration' => '2'];
 
 	protected function setUp(): void
 	{
@@ -78,15 +78,15 @@ class TransitionsTest extends ContainerTestCase
 
 	public function testTheAdminDefinesChangesAndDeletesTransitions(): void
 	{
-		$response = $this->store(['new1' => self::SOFT, 'new2' => self::WIPE, 'new3' => self::SLOW], 'new2');
+		$response = $this->store(['new1' => self::SOFT, 'new2' => self::WIPE, 'new3' => self::BLACK], 'new2');
 		static::assertSame('/system/settings#transitions', $response->getHeaderLine('Location'));
-		static::assertSame([[1 => 'Soft', 2 => 'Wipe <b>', 3 => 'Slow'], 2], $this->stored());
+		static::assertSame([[1 => 'Soft', 2 => 'Wipe <b>', 3 => 'Black'], 2], $this->stored());
 
 		// 3 is deleted, its id is not used again
 		$this->store(['1' => ['id' => '1', 'name' => 'Softer'] + self::SOFT, '2' => ['id' => '2'] + self::WIPE], '1');
 		static::assertSame([[1 => 'Softer', 2 => 'Wipe <b>'], 1], $this->stored());
-		$this->store(['1' => ['id' => '1'] + self::SOFT, 'new1' => self::SLOW, 'x' => ['id' => '99'] + self::WIPE, 'y' => ['id' => '1'] + self::WIPE]);
-		static::assertSame([[1 => 'Soft', 4 => 'Slow', 5 => 'Wipe <b>', 6 => 'Wipe <b>'], 0], $this->stored());
+		$this->store(['1' => ['id' => '1'] + self::SOFT, 'new1' => self::BLACK, 'x' => ['id' => '99'] + self::WIPE, 'y' => ['id' => '1'] + self::WIPE]);
+		static::assertSame([[1 => 'Soft', 4 => 'Black', 5 => 'Wipe <b>', 6 => 'Wipe <b>'], 0], $this->stored());
 	}
 
 	public function testNothingIsStoredWhenOneIsInvalid(): void

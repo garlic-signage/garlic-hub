@@ -205,7 +205,7 @@ class ExportServiceTest extends ContainerTestCase
 	{
 		$this->actingAs(2);
 		$this->exportService->exportToSmil(1);
-		static::assertSame(4, substr_count($this->exportedFile('items.smil'), ' transIn="default" '));
+		static::assertSame(4, substr_count($this->exportedFile('items.smil'), ' transIn="default" transOut="default-out" '));
 		static::assertSame('', $this->exportedFile('fill_default.txt'), 'the index decides');
 
 		$this->connection->update('playlists', ['properties' => serialize(['transition' => '3'])], ['playlist_id' => 1]);

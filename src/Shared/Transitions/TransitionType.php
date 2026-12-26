@@ -24,7 +24,9 @@ namespace App\Shared\Transitions;
 enum TransitionType: string
 {
 	/** the new medium over the picture of the one before */
-	case FADE     = 'fade';
+	case FADE       = 'fade';
+	/** the medium before into a color, the new one out of it */
+	case FADE_COLOR = 'fadeColor';
 	/** an edge goes over the picture of the one before */
-	case BAR_WIPE = 'barWipe';
+	case BAR_WIPE   = 'barWipe';
 }

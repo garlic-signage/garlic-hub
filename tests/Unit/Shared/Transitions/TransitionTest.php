@@ -29,25 +29,30 @@ use PHPUnit\Framework\TestCase;
 class TransitionTest extends TestCase
 {
 	/**
-	 * @return array<string,array{array<string,mixed>,string}>
+	 * @return array<string,array{array<string,mixed>,list<string>}>
 	 */
 	public static function definitions(): array
 	{
 		return [
-			'fade'          => [['type' => 'fade', 'duration' => '1.5'], '<transition xml:id="x" type="fade" dur="1.5s" />'],
-			'left to right' => [['type' => 'barWipe', 'direction' => 'leftToRight', 'duration' => 1], '<transition xml:id="x" type="barWipe" subtype="leftToRight" dur="1s" />'],
-			'right to left' => [['type' => 'barWipe', 'direction' => 'rightToLeft', 'duration' => 1], '<transition xml:id="x" type="barWipe" subtype="leftToRight" direction="reverse" dur="1s" />'],
-			'top to bottom' => [['type' => 'barWipe', 'direction' => 'topToBottom', 'duration' => 1], '<transition xml:id="x" type="barWipe" subtype="topToBottom" dur="1s" />'],
-			'bottom to top' => [['type' => 'barWipe', 'direction' => 'bottomToTop', 'duration' => 1], '<transition xml:id="x" type="barWipe" subtype="topToBottom" direction="reverse" dur="1s" />'],
+			'fade'          => [['type' => 'fade', 'duration' => '1.5'], ['<transition xml:id="x" type="fade" dur="1.5s" />']],
+			'left to right' => [['type' => 'barWipe', 'direction' => 'leftToRight', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="leftToRight" dur="1s" />']],
+			'right to left' => [['type' => 'barWipe', 'direction' => 'rightToLeft', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="leftToRight" direction="reverse" dur="1s" />']],
+			'top to bottom' => [['type' => 'barWipe', 'direction' => 'topToBottom', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="topToBottom" dur="1s" />']],
+			'bottom to top' => [['type' => 'barWipe', 'direction' => 'bottomToTop', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="topToBottom" direction="reverse" dur="1s" />']],
+			'color'         => [['type' => 'fadeColor', 'color' => '#FF0000', 'duration' => 0.1], [
+				'<transition xml:id="x" type="fade" subtype="fadeFromColor" fadeColor="#ff0000" dur="0.1s" />',
+				'<transition xml:id="x-out" type="fade" subtype="fadeToColor" fadeColor="#ff0000" dur="0.1s" />'
+			]],
 		];
 	}
 
 	/**
 	 * @param array<string,mixed> $values
+	 * @param list<string> $expected
 	 */
 	#[Group('units')]
 	#[DataProvider('definitions')]
-	public function testTheDefinitionInTheIndex(array $values, string $expected): void
+	public function testTheDefinitionInTheIndex(array $values, array $expected): void
 	{
 		static::assertSame($expected, Transition::create(1, $values + ['name' => 'x'])?->toSmil('x'));
 	}
@@ -64,6 +69,8 @@ class TransitionTest extends TestCase
 			'an unknown type'   => [['type' => 'dissolve']],
 			'no direction'      => [['type' => 'barWipe']],
 			'an unknown direction' => [['type' => 'barWipe', 'direction' => 'diagonal']],
+			'no color'          => [['type' => 'fadeColor']],
+			'a color as name'   => [['type' => 'fadeColor', 'color' => 'red']],
 			'too short'         => [['duration' => 0]],
 			'too long'          => [['duration' => 10.1]],
 			'no duration'       => [['duration' => null]],

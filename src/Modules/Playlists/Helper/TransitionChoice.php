@@ -74,6 +74,9 @@ final readonly class TransitionChoice
 	}
 
 	/**
+	 * The definition for transOut exists only when the transition needs it, see Transition::toSmil. The players ignore
+	 * the name of a transition without a definition.
+	 *
 	 * @return string with a space at the end, empty for a cut
 	 */
 	public function toAttributes(): string
@@ -81,6 +84,8 @@ final readonly class TransitionChoice
 		if ($this->value === self::NONE)
 			return '';
 
-		return 'transIn="' . ($this->value === self::INHERIT ? self::DEFAULT_ID : self::xmlId((int) $this->value)) . '" ';
+		$xmlId = $this->value === self::INHERIT ? self::DEFAULT_ID : self::xmlId((int) $this->value);
+
+		return 'transIn="' . $xmlId . '" transOut="' . $xmlId . '-out" ';
 	}
 }

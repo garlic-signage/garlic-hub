@@ -160,7 +160,7 @@ class PlayerIndexServiceTest extends PlayerIndexTestCase
 	public function testTheIndexDefinesTheTransitionsOfTheSettings(): void
 	{
 		$this->givePlayer(PlayerStatus::RELEASED->value, 1);
-		$this->writePlaylistItems('<img src="a.jpg" transIn="default" />');
+		$this->writePlaylistItems('<img src="a.jpg" transIn="default" transOut="default-out" />');
 		$index = (string) file_get_contents($this->service()->handleIndexRequest(2, self::AGENT, [], false));
 		static::assertSame([], $this->transitions($index));
 		static::assertStringContainsString('<body fillDefault="remove">', $index);

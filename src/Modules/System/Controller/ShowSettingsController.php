@@ -163,7 +163,7 @@ readonly class ShowSettingsController
 	{
 		$list  = $this->transitionService->load();
 		$texts = [];
-		foreach (['name', 'type', 'direction', 'duration', 'default', 'none', 'add', 'hint'] as $key)
+		foreach (['name', 'type', 'direction', 'color', 'duration', 'default', 'none', 'add', 'hint'] as $key)
 			$texts['LANG_TRANSITION_' . strtoupper($key)] = $this->translator->translate('transition_' . $key, self::MODULE_NAME);
 		$texts['LANG_REMOVE'] = $this->translator->translate('remove', 'main');
 
@@ -198,6 +198,7 @@ readonly class ShowSettingsController
 			'ROW'        => $key,
 			'ID'         => $transition->id ?? '',
 			'NAME'       => $transition->name ?? '',
+			'COLOR'      => $transition->color ?? Transition::DEFAULT_COLOR,
 			'DURATION'   => $transition->duration ?? 1,
 			'CHECKED'    => $isDefault ? 'checked' : '',
 			'types'      => $options('type', TransitionType::cases(), $transition?->type->value),
