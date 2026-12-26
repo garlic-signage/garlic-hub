@@ -80,7 +80,7 @@ readonly class ShowPlaylistReportsController
 		{
 			$played  = $this->reportService->findPlayers($playlistId, $players, $period);
 			$content = $tab === 'players'
-				? $this->templatePreparer->preparePlayers($playlistId, $played, $period)
+				? $this->templatePreparer->preparePlayers('/playlists/reports/' . $playlistId . '?tab=statistics&player_id={player_id}', $played, $period)
 				: $this->templatePreparer->prepareStatistics($this->reportService->findStatistics($playlistId, $this->uuids($players, $playerId), $period));
 		}
 		catch (CoreException $e)

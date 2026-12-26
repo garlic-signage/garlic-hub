@@ -139,6 +139,10 @@ export class MediaList
             contextMenu.show(event);
 
 			contextMenu.addInfoEvent(document.getElementById("infoMedia"));
+			// only there while the reports can be read
+			const reports = document.getElementById("mediaReports");
+			if (reports !== null)
+				contextMenu.setReportsLink(reports);
 			const remove = document.getElementById("removeMedia");
 			const edit   = document.getElementById("editMedia");
 			const clone  = document.getElementById("cloneMedia");

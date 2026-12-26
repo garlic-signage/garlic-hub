@@ -24,6 +24,7 @@ use App\Framework\Database\BaseRepositories\Transactions;
 use App\Shared\Acl\AclHelper;
 use App\Shared\Acl\AclGrantService;
 use App\Shared\Acl\AclUnitProvider;
+use App\Modules\Mediapool\Contracts\MediaReportsInterface;
 use App\Modules\Mediapool\Services\FirmwareService;
 use App\Shared\Firmware\FirmwareProvider;
 use App\Modules\Mediapool\Services\MediapoolUnitProvider;
@@ -102,7 +103,8 @@ $dependencies[ShowController::class] = DI\factory(function (ContainerInterface $
 		$container->get(Translator::class),
 		$container->get(Config::class),
 		$container->get(MediaTaggingService::class),
-		$container->get(ImageGeneration::class)
+		$container->get(ImageGeneration::class),
+		$container->get(MediaReportsInterface::class)
 	);
 });
 $dependencies[MediaHandlerFactory::class] = DI\factory(function (ContainerInterface $container)

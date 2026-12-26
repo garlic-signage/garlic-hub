@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace App\Modules\Player\Reports\Sources;
 
 use App\Framework\Exceptions\CoreException;
+use App\Modules\Player\Reports\ContentFilter;
 use App\Modules\Player\Reports\ReportPeriod;
 
 /**
@@ -36,7 +37,7 @@ interface ReportSource
 	/** a player which is away for a shorter time (in seconds) or for one refresh is not missed */
 	public const int MIN_GAP = 300;
 
-	/** the most players of a query for playlists */
+	/** the most players of a query for a group */
 	public const int MAX_PLAYERS = 1000;
 
 	/** the most contents of findPlays() */
@@ -76,34 +77,31 @@ interface ReportSource
 	public function findPlaysPerPeriod(string $uuid, ReportPeriod $period): array;
 
 	/**
-	 * How often and how long the players together played the contents of the playlists, see ContentId.
+	 * How often and how long the players together played the contents of the filter, see ContentId.
 	 *
 	 * @param non-empty-list<string> $uuids at most MAX_PLAYERS
-	 * @param non-empty-list<int> $playlistIds
 	 * @return list<array{content_id: string, plays: int, duration_s: int}>
 	 * @throws CoreException
 	 */
-	public function findPlaylistPlays(array $uuids, array $playlistIds, ReportPeriod $period): array;
+	public function findGroupPlays(array $uuids, ContentFilter $filter, ReportPeriod $period): array;
 
 	/**
 	 * The same per player, the ones without a play are missing.
 	 *
 	 * @param non-empty-list<string> $uuids at most MAX_PLAYERS
-	 * @param non-empty-list<int> $playlistIds
 	 * @return list<array{player_id: string, plays: int, duration_s: int}>
 	 * @throws CoreException
 	 */
-	public function findPlaylistPlaysPerPlayer(array $uuids, array $playlistIds, ReportPeriod $period): array;
+	public function findGroupPlaysPerPlayer(array $uuids, ContentFilter $filter, ReportPeriod $period): array;
 
 	/**
 	 * The same per hour, day or month like findPlaysPerPeriod().
 	 *
 	 * @param non-empty-list<string> $uuids at most MAX_PLAYERS
-	 * @param non-empty-list<int> $playlistIds
 	 * @return array<string,int> period => plays
 	 * @throws CoreException
 	 */
-	public function findPlaylistPlaysPerPeriod(array $uuids, array $playlistIds, ReportPeriod $period): array;
+	public function findGroupPlaysPerPeriod(array $uuids, ContentFilter $filter, ReportPeriod $period): array;
 
 	/**
 	 * The newest first.

@@ -29,12 +29,14 @@ use App\Framework\TemplateEngine\MustacheAdapter;
 use App\Framework\TemplateEngine\MustacheEngineFactory;
 use App\Framework\TemplateEngine\PageResponse;
 use App\Modules\Auth\UserSession;
+use App\Modules\Mediapool\Contracts\MediaReportsInterface;
 use App\Modules\Mediapool\Controller\ShowController;
 use App\Modules\Mediapool\Services\MediaTaggingService;
 use App\Modules\Mediapool\Services\NodesService;
 use App\Shared\Llm\ImageGeneration;
 use App\Shared\Llm\LlmTask;
 use App\Shared\Llm\UserLlmService;
+use App\Shared\Settings\SettingsService;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -55,7 +57,8 @@ class ShowControllerTest extends ControllerTestCase
 				$this->container->get(Translator::class),
 				new Config(new IniConfigLoader($root . '/config/settings'), ['systemDir' => $root], ['APP_PLATFORM_EDITION' => $edition]),
 				$this->container->get(MediaTaggingService::class),
-				$this->container->get(ImageGeneration::class)
+				$this->container->get(ImageGeneration::class),
+				$this->container->get(MediaReportsInterface::class)
 			);
 		}
 		$response = $controller->show($this->request('GET'), $this->newResponse());
@@ -382,5 +385,18 @@ class ShowControllerTest extends ControllerTestCase
 			'LANG_FOLDER_VISIBILITY' => $translator->translate('visibility', 'main'),
 			'visibility_options'     => $translator->translateArrayForOptions('visibility_selects', 'main')
 		], $dialog);
+	}
+
+	public function testWhileTheReportsAreOffTheyAreNotInTheMenu(): void
+	{
+		$this->actingAs(1);
+		static::assertArrayNotHasKey('media_reports', $this->show()->getTemplateData());
+	}
+
+	public function testTheReportsAreInTheMenuOfAMedium(): void
+	{
+		$this->actingAs(1);
+		$this->container->get(SettingsService::class)->save(1, 'player', ['Reports.enabled' => '1', 'Reports.server' => 'internal']);
+		static::assertStringContainsString('id="mediaReports"', $this->html($this->show()));
 	}
 }

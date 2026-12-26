@@ -68,6 +68,16 @@ readonly class PlayerReportService
 	}
 
 	/**
+	 * Whether the plays can be read, for the reports of the playlists and the media.
+	 *
+	 * @throws CoreException
+	 */
+	public function hasStatistics(): bool
+	{
+		return in_array('statistics', $this->tabs(), true);
+	}
+
+	/**
 	 * @return array{total: int, items: list<array{name: string, checksum: string, thumb_extension: string, start_time: string, end_time: string, duration_s: int}>}
 	 * @throws CoreException
 	 * @throws Exception

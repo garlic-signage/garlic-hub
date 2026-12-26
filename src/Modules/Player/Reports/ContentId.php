@@ -29,16 +29,17 @@ final readonly class ContentId
 {
 	/**
 	 * @param string $medium the same for a file in every playlist and item
+	 * @param int $playlistId 0 in an older entry
 	 */
-	private function __construct(public string $medium, public string $checksum, public int $itemId) {}
+	private function __construct(public string $medium, public string $checksum, public int $itemId, public int $playlistId) {}
 
 	public static function of(string $contentId): self
 	{
-		if (preg_match('/^\d{1,18}-(\d{1,18})(?:-(.+))?$/D', $contentId, $matches) === 1)
-			return isset($matches[2]) ? new self($matches[2], $matches[2], (int) $matches[1]) : new self('item' . $matches[1], '', (int) $matches[1]);
+		if (preg_match('/^(\d{1,18})-(\d{1,18})(?:-(.+))?$/D', $contentId, $matches) === 1)
+			return isset($matches[3]) ? new self($matches[3], $matches[3], (int) $matches[2], (int) $matches[1]) : new self('item' . $matches[2], '', (int) $matches[2], (int) $matches[1]);
 		if (preg_match('/^item(\d{1,18})$/D', $contentId, $matches) === 1)
-			return new self($contentId, '', (int) $matches[1]);
+			return new self($contentId, '', (int) $matches[1], 0);
 
-		return new self($contentId, $contentId, 0);
+		return new self($contentId, $contentId, 0, 0);
 	}
 }

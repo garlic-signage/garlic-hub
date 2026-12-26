@@ -83,8 +83,13 @@ use App\Modules\Player\Helper\Reports\CsvPreparer;
 use App\Modules\Player\Helper\Reports\TemplatePreparer as ReportsTemplatePreparer;
 use App\Modules\Player\Services\PlayerReportService;
 use App\Modules\Player\Services\PlaylistReportService;
+use App\Modules\Player\Services\GroupPlays;
+use App\Modules\Player\Services\MediaReportService;
 use App\Modules\Player\Services\PlayStatistics;
 use App\Modules\Player\Controller\ShowReportsController;
+use App\Modules\Player\Controller\ShowMediaReportsController;
+use App\Modules\Mediapool\Contracts\MediaReportsInterface;
+use App\Modules\Mediapool\Services\MediaService;
 use App\Modules\Player\Controller\ShowPlaylistReportsController;
 use App\Framework\Media\MediaUrlSigner;
 use Slim\Flash\Messages;
@@ -205,13 +210,36 @@ $dependencies[PlayerReportService::class] = DI\factory(function (ContainerInterf
 		$container->get(PlayerInventoryRepository::class)
 	);
 });
+$dependencies[GroupPlays::class] = DI\factory(fn(ContainerInterface $container) => new GroupPlays($container->get(ReportSource::class)));
 $dependencies[PlaylistReportService::class] = DI\factory(function (ContainerInterface $container)
 {
 	return new PlaylistReportService(
 		$container->get(PlayerReportService::class),
-		$container->get(ReportSource::class),
+		$container->get(GroupPlays::class),
 		$container->get(PlayStatistics::class),
 		new NestedPlaylists($container->get(ItemsRepository::class), $container->get(PlaylistsRepository::class))
+	);
+});
+$dependencies[MediaReportService::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new MediaReportService(
+		$container->get(PlayerReportService::class),
+		$container->get(GroupPlays::class),
+		$container->get(PlayStatistics::class)
+	);
+});
+$dependencies[MediaReportsInterface::class] = DI\factory(fn(ContainerInterface $container) => $container->get(MediaReportService::class));
+$dependencies[ShowMediaReportsController::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new ShowMediaReportsController(
+		$container->get(MediaService::class),
+		$container->get(PlayerService::class),
+		$container->get(MediaReportService::class),
+		new ReportsTemplatePreparer($container->get(Translator::class), $container->get(MediaUrlSigner::class)),
+		new CsvPreparer($container->get(Translator::class)),
+		$container->get(Translator::class),
+		$container->get(Messages::class),
+		$container->get('ModuleLogger')
 	);
 });
 $dependencies[PlaylistReportsInterface::class] = DI\factory(fn(ContainerInterface $container) => $container->get(PlaylistReportService::class));

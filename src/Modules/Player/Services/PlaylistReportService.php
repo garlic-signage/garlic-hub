@@ -22,8 +22,8 @@ declare(strict_types=1);
 namespace App\Modules\Player\Services;
 
 use App\Framework\Exceptions\CoreException;
+use App\Modules\Player\Reports\ContentFilter;
 use App\Modules\Player\Reports\ReportPeriod;
-use App\Modules\Player\Reports\Sources\ReportSource;
 use App\Modules\Playlists\Contracts\PlaylistReportsInterface;
 use App\Modules\Playlists\Services\NestedPlaylists;
 use Doctrine\DBAL\Exception;
@@ -37,14 +37,14 @@ readonly class PlaylistReportService implements PlaylistReportsInterface
 
 	public function __construct(
 		private PlayerReportService $reportService,
-		private ReportSource $source,
+		private GroupPlays $groupPlays,
 		private PlayStatistics $statistics,
 		private NestedPlaylists $nestedPlaylists
 	) {}
 
 	public function isAvailable(): bool
 	{
-		return in_array('statistics', $this->reportService->tabs(), true);
+		return $this->reportService->hasStatistics();
 	}
 
 	/**
@@ -55,21 +55,10 @@ readonly class PlaylistReportService implements PlaylistReportsInterface
 	 */
 	public function findStatistics(int $playlistId, array $uuids, ReportPeriod $period): array
 	{
-		$playlistIds = $this->nestedPlaylists->findIds($playlistId);
-		$plays       = [];
-		$counts      = [];
-		foreach (array_chunk($uuids, ReportSource::MAX_PLAYERS) as $chunk)
-		{
-			$found = $this->source->findPlaylistPlays($chunk, $playlistIds, $period);
-			if ($found === [])
-				continue;
+		$filter = $this->filter($playlistId);
+		$plays  = $this->groupPlays->find($uuids, $filter, $period);
 
-			array_push($plays, ...$found);
-			foreach ($this->source->findPlaylistPlaysPerPeriod($chunk, $playlistIds, $period) as $name => $count)
-				$counts[$name] = ($counts[$name] ?? 0) + $count;
-		}
-
-		return $this->statistics->prepare($plays, $counts, $period);
+		return $this->statistics->prepare($plays, $plays === [] ? [] : $this->groupPlays->countPerPeriod($uuids, $filter, $period), $period);
 	}
 
 	/**
@@ -80,20 +69,14 @@ readonly class PlaylistReportService implements PlaylistReportsInterface
 	 */
 	public function findPlayers(int $playlistId, array $players, ReportPeriod $period): array
 	{
-		$playlistIds = $this->nestedPlaylists->findIds($playlistId);
-		$plays       = [];
-		foreach (array_chunk(array_map(strval(...), array_keys($players)), ReportSource::MAX_PLAYERS) as $chunk)
-			array_push($plays, ...$this->source->findPlaylistPlaysPerPlayer($chunk, $playlistIds, $period));
+		return $this->groupPlays->findPlayers($players, $this->filter($playlistId), $period);
+	}
 
-		$total = max(1, array_sum(array_column($plays, 'plays')));
-		$rows  = [];
-		foreach ($plays as $play)
-		{
-			if (isset($players[$play['player_id']]))
-				$rows[] = $players[$play['player_id']] + ['plays' => $play['plays'], 'duration_s' => $play['duration_s'], 'percent' => 100 * $play['plays'] / $total];
-		}
-		usort($rows, static fn(array $a, array $b): int => [$b['plays'], $a['name']] <=> [$a['plays'], $b['name']]);
-
-		return $rows;
+	/**
+	 * @throws Exception
+	 */
+	private function filter(int $playlistId): ContentFilter
+	{
+		return ContentFilter::ofPlaylists($this->nestedPlaylists->findIds($playlistId));
 	}
 }

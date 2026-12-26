@@ -23,6 +23,7 @@ namespace App\Modules\Player\Reports\Sources;
 
 use App\Framework\Database\DuckDb;
 use App\Framework\Exceptions\CoreException;
+use App\Modules\Player\Reports\ContentFilter;
 use App\Modules\Player\Reports\ReportPeriod;
 use App\Modules\Player\Reports\ReportStore;
 use App\Modules\Player\Reports\ReportType;
@@ -90,39 +91,39 @@ final readonly class DuckDbReportSource implements ReportSource
 		return $this->toPlaysPerPeriod($this->select(ReportType::PLAYLOG_HOURLY, $uuid, $period, $this->periodColumns($period), ' GROUP BY period'));
 	}
 
-	public function findPlaylistPlays(array $uuids, array $playlistIds, ReportPeriod $period): array
+	public function findGroupPlays(array $uuids, ContentFilter $filter, ReportPeriod $period): array
 	{
 		$rows = $this->selectBetween(
 			ReportType::PLAYLOG_HOURLY, $uuids, $period->from, $period->to,
 			'content_id, ' . self::SUM_COLUMNS,
-			$this->playlistCondition($playlistIds) . ' GROUP BY content_id ORDER BY plays DESC, content_id'
+			$this->contentCondition($filter) . ' GROUP BY content_id ORDER BY plays DESC, content_id'
 		);
 
 		return array_map($this->toPlays(...), $rows);
 	}
 
-	public function findPlaylistPlaysPerPlayer(array $uuids, array $playlistIds, ReportPeriod $period): array
+	public function findGroupPlaysPerPlayer(array $uuids, ContentFilter $filter, ReportPeriod $period): array
 	{
 		$rows = $this->selectBetween(
 			ReportType::PLAYLOG_HOURLY, $uuids, $period->from, $period->to,
 			'player_id, ' . self::SUM_COLUMNS,
-			$this->playlistCondition($playlistIds) . ' GROUP BY player_id ORDER BY player_id'
+			$this->contentCondition($filter) . ' GROUP BY player_id ORDER BY player_id'
 		);
 
 		return array_map($this->toPlayerPlays(...), $rows);
 	}
 
-	public function findPlaylistPlaysPerPeriod(array $uuids, array $playlistIds, ReportPeriod $period): array
+	public function findGroupPlaysPerPeriod(array $uuids, ContentFilter $filter, ReportPeriod $period): array
 	{
-		return $this->toPlaysPerPeriod($this->selectBetween(ReportType::PLAYLOG_HOURLY, $uuids, $period->from, $period->to, $this->periodColumns($period), $this->playlistCondition($playlistIds) . ' GROUP BY period'));
+		return $this->toPlaysPerPeriod($this->selectBetween(ReportType::PLAYLOG_HOURLY, $uuids, $period->from, $period->to, $this->periodColumns($period), $this->contentCondition($filter) . ' GROUP BY period'));
 	}
 
-	/**
-	 * @param non-empty-list<int> $playlistIds
-	 */
-	private function playlistCondition(array $playlistIds): string
+	private function contentCondition(ContentFilter $filter): string
 	{
-		return " AND regexp_extract(content_id, '^([0-9]+)-', 1) IN (" . implode(', ', array_map(static fn(int $playlistId): string => DuckDb::quote((string) $playlistId), $playlistIds)) . ')';
+		if ($filter->checksum !== '')
+			return ' AND ends_with(content_id, ' . DuckDb::quote($filter->checksum) . ')';
+
+		return " AND regexp_extract(content_id, '^([0-9]+)-', 1) IN (" . implode(', ', array_map(static fn(int $playlistId): string => DuckDb::quote((string) $playlistId), $filter->playlistIds)) . ')';
 	}
 
 	private function periodColumns(ReportPeriod $period): string

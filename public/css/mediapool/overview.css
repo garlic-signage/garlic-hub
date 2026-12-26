@@ -66,3 +66,6 @@ main
 /* tagging of a folder: the progress */
 #folderTaggingDialog {min-width: 20em;}
     #folderTaggingDialog progress {width: 100%;}
+
+/* the only link between entries with a click */
+#mediaReports a {display: flex; align-items: center; gap: 8px; color: inherit;}

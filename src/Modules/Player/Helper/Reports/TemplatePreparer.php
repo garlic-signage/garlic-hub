@@ -32,7 +32,7 @@ use DateTimeZone;
 use Exception;
 
 /**
- * The pages with the reports of a player and of a playlist. Only the open tab has data, the tabs are links.
+ * The pages with the reports of a player, a playlist and a medium. Only the open tab has data, the tabs are links.
  */
 readonly class TemplatePreparer
 {
@@ -87,6 +87,19 @@ readonly class TemplatePreparer
 		}
 
 		return $this->preparePage('/playlists/reports/' . (int) $playlist['playlist_id'], (string) $playlist['playlist_name'], $tabs, $openTab, $period, $select, $content);
+	}
+
+	/**
+	 * @param array<string,mixed> $medium
+	 * @param list<string> $tabs
+	 * @param array<string,mixed> $content the sections of the open tab
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function prepareMedium(array $medium, array $tabs, string $openTab, ReportPeriod $period, array $content): array
+	{
+		return $this->preparePage('/mediapool/reports/' . $medium['media_id'], (string) $medium['filename'], $tabs, $openTab, $period, [], $content);
 	}
 
 	/**
@@ -192,17 +205,29 @@ readonly class TemplatePreparer
 			'LANG_DURATION' => $this->translate('reports_duration'),
 			'row'           => $rows,
 			'PIE'           => $this->encode(['type' => 'pie', 'labels' => $labels, 'values' => $values, 'has_others' => $others !== []]),
-			'BARS'          => $this->encode(['type' => 'bar', 'labels' => array_map(strval(...), array_keys($statistics['periods'])), 'series' => [['label' => $this->translate('reports_plays'), 'values' => array_values($statistics['periods'])]]])
+			'BARS'          => $this->prepareBars($statistics['periods'])
 		]]];
 	}
 
 	/**
+	 * @param array<string,int> $periods label => plays
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function prepareBars(array $periods): string
+	{
+		return $this->encode(['type' => 'bar', 'labels' => array_map(strval(...), array_keys($periods)), 'series' => [['label' => $this->translate('reports_plays'), 'values' => array_values($periods)]]]);
+	}
+
+	/**
+	 * @param string $page the link of a name, with {player_id}
 	 * @param list<array{player_id: int, name: string, location: string, plays: int, duration_s: int, percent: float}> $players
+	 * @param array<string,int> $periods label => plays for a chart above the table
 	 * @return array<string,mixed>
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
-	public function preparePlayers(int $playlistId, array $players, ReportPeriod $period): array
+	public function preparePlayers(string $page, array $players, ReportPeriod $period, array $periods = []): array
 	{
 		if ($players === [])
 			return $this->prepareEmpty();
@@ -210,7 +235,7 @@ readonly class TemplatePreparer
 		$rows = [];
 		foreach ($players as $player)
 			$rows[] = [
-				'LINK'     => '/playlists/reports/' . $playlistId . '?' . http_build_query(['tab' => 'statistics', 'from' => $period->firstDay(), 'until' => $period->lastDay(), 'player_id' => $player['player_id']]),
+				'LINK'     => str_replace('{player_id}', (string) $player['player_id'], $page) . '&' . http_build_query(['from' => $period->firstDay(), 'until' => $period->lastDay()]),
 				'NAME'     => $player['name'],
 				'LOCATION' => $player['location'],
 				'PLAYS'    => $player['plays'],
@@ -221,6 +246,35 @@ readonly class TemplatePreparer
 		return ['players' => [[
 			'LANG_PLAYER'   => $this->translate('reports_players'),
 			'LANG_LOCATION' => $this->translate('location'),
+			'LANG_PLAYS'    => $this->translate('reports_plays'),
+			'LANG_DURATION' => $this->translate('reports_duration'),
+			'row'           => $rows,
+			'chart'         => $periods === [] ? [] : [['BARS' => $this->prepareBars($periods)]]
+		]]];
+	}
+
+	/**
+	 * @param list<array{playlist_id: int, name: string, plays: int, duration_s: int, percent: float}> $playlists
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function preparePlaylists(array $playlists): array
+	{
+		if ($playlists === [])
+			return $this->prepareEmpty();
+
+		$rows = [];
+		foreach ($playlists as $playlist)
+			$rows[] = [
+				'NAME'     => $playlist['playlist_id'] === 0 ? $this->translate('reports_no_playlist') : $playlist['name'],
+				'PLAYS'    => $playlist['plays'],
+				'DURATION' => $this->formatDuration($playlist['duration_s']),
+				'PERCENT'  => number_format($playlist['percent'], 1)
+			];
+
+		return ['playlists' => [[
+			'LANG_PLAYLIST' => $this->translate('reports_playlists'),
 			'LANG_PLAYS'    => $this->translate('reports_plays'),
 			'LANG_DURATION' => $this->translate('reports_duration'),
 			'row'           => $rows

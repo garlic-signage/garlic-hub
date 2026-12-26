@@ -29,6 +29,7 @@ const PAGE = `
 			<li id="editMedia"></li>
 			<li id="suggestTags"></li>
 			<li id="removeMedia"></li>
+			<li id="mediaReports"><a href=""></a></li>
 			<li id="cloneMedia"></li>
 		</ul>
 	</template>
@@ -130,7 +131,7 @@ Deno.test('every menu is a new copy of the template', () =>
 	const second = menus(page)[0];
 
 	assertNotStrictEquals(first, second);
-	assertEquals(second.querySelectorAll('li').length, 5);
+	assertEquals(second.querySelectorAll('li').length, 6);
 });
 
 Deno.test('the menu is shown where the mouse is and replaces the one before', () =>
@@ -250,4 +251,14 @@ Deno.test('a medium that could not be removed stays and the error is shown', asy
 
 	assertEquals(page.errors, ['Still in a playlist']);
 	assertSameElement(page.document.querySelector('.media-item'), page.medium);
+});
+
+Deno.test('the reports are the ones of the medium', () =>
+{
+	using page = createPage();
+	const menu = showMenu(page);
+	const entry = menus(page)[0].querySelector('#mediaReports');
+	menu.setReportsLink(entry);
+
+	assertEquals(entry.querySelector('a').getAttribute('href'), '/mediapool/reports/abc');
 });

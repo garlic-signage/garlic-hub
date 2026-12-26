@@ -77,6 +77,7 @@ class FakeContextMenu
 	addInfoEvent(element)             { this.calls.push(['info', element.id]); }
 	addRemoveEvent(element)           { this.calls.push(['remove', element.id]); }
 	addEditEvent(element)             { this.calls.push(['edit', element.id]); }
+	setReportsLink(element)           { this.calls.push(['reports', element.id]); }
 	addSuggestTagsEvent(element)      { this.calls.push(['suggestTags', element.id]); }
 
 	addCloneEvent(element, addToList)
@@ -313,6 +314,21 @@ Deno.test('the context menu of an editable picture has all actions', async () =>
 		['clone', 'cloneMedia'], ['suggestTags', 'suggestTags']
 	]);
 	assertEquals(menuEntries(page), ['infoMedia', 'editMedia', 'removeMedia', 'cloneMedia', 'suggestTags']);
+});
+
+Deno.test('the reports are in the menu of everybody while they are on', async () =>
+{
+	for (const create of [true, false])
+	{
+		using page = createPage();
+		page.document.getElementById('infoMedia').insertAdjacentHTML('afterend', '<li id="mediaReports"></li>');
+		page.mediaService.media = [{media_id: 'a'}];
+		await page.mediaList.loadMediaListByNode(5, {create});
+
+		const {menu} = openContextMenu(page, 'a');
+
+		assertEquals(menu.calls.filter(call => call[0] === 'reports'), [['reports', 'mediaReports']]);
+	}
 });
 
 Deno.test('the tags are only suggested for pictures, videos and PDFs', async () =>

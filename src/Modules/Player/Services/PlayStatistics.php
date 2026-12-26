@@ -27,7 +27,7 @@ use App\Modules\Player\Repositories\ReportContentRepository;
 use Doctrine\DBAL\Exception;
 
 /**
- * The plays of a player or a playlist with the names of the media.
+ * The plays of a player, a playlist or a file with the names of the media and playlists.
  */
 readonly class PlayStatistics
 {
@@ -49,11 +49,48 @@ readonly class PlayStatistics
 		foreach ($sums as $medium => $sum)
 			$contents[] = ['content_id' => (string) $medium] + $names[$sum['content_id']] + ['plays' => $sum['plays'], 'duration_s' => $sum['duration_s'], 'percent' => 100 * $sum['plays'] / $total];
 
+		return ['contents' => $contents, 'periods' => $this->preparePeriods($counts, $period)];
+	}
+
+	/**
+	 * @param array<string,int> $counts period => plays
+	 * @return array<string,int> label => plays, the ones without a play, too
+	 */
+	public function preparePeriods(array $counts, ReportPeriod $period): array
+	{
 		$periods = [];
 		foreach ($period->steps() as $name => $label)
 			$periods[$label] = ($periods[$label] ?? 0) + ($counts[$name] ?? 0);
 
-		return ['contents' => $contents, 'periods' => $periods];
+		return $periods;
+	}
+
+	/**
+	 * The plays of a file per playlist, the most plays first.
+	 *
+	 * @param list<array{content_id: string, plays: int, duration_s: int}> $plays
+	 * @return list<array{playlist_id: int, name: string, plays: int, duration_s: int, percent: float}> 0 for the older ids without a playlist
+	 * @throws Exception
+	 */
+	public function sumPerPlaylist(array $plays): array
+	{
+		$sums = [];
+		foreach ($plays as $play)
+		{
+			$playlistId = ContentId::of($play['content_id'])->playlistId;
+			$sums[$playlistId] ??= ['plays' => 0, 'duration_s' => 0];
+			$sums[$playlistId]['plays']      += $play['plays'];
+			$sums[$playlistId]['duration_s'] += $play['duration_s'];
+		}
+
+		$total = max(1, array_sum(array_column($sums, 'plays')));
+		$names = $this->contentRepository->findPlaylistNames(array_keys($sums));
+		$rows  = [];
+		foreach ($sums as $playlistId => $sum)
+			$rows[] = ['playlist_id' => $playlistId, 'name' => $names[$playlistId] ?? ($playlistId === 0 ? '' : '#' . $playlistId)] + $sum + ['percent' => 100 * $sum['plays'] / $total];
+		usort($rows, static fn(array $a, array $b): int => [$b['plays'], $a['name']] <=> [$a['plays'], $b['name']]);
+
+		return $rows;
 	}
 
 	/**

@@ -23,6 +23,7 @@ namespace Tests\Unit\Modules\Player\Reports;
 
 use App\Framework\Exceptions\CoreException;
 use App\Modules\Player\Reports\AnalyticsClient;
+use App\Modules\Player\Reports\ContentFilter;
 use App\Modules\Player\Reports\ReportPeriod;
 use App\Modules\Player\Reports\Sources\AnalyticsReportSource;
 use ArrayAccess;
@@ -117,9 +118,9 @@ class AnalyticsReportSourceTest extends TestCase
 			$this->page([['period' => '2026-12-01', 'plays' => 6, 'duration_s' => 60]])
 		);
 
-		static::assertSame([['content_id' => '2-1-abc', 'plays' => 5, 'duration_s' => 50], ['content_id' => '2-9-abc', 'plays' => 1, 'duration_s' => 10]], $source->findPlaylistPlays([self::UUID, 'b'], [2, 5], $this->period));
-		static::assertSame([['player_id' => self::UUID, 'plays' => 6, 'duration_s' => 60]], $source->findPlaylistPlaysPerPlayer([self::UUID], [2], $this->period));
-		static::assertSame(['2026-12-01' => 6], $source->findPlaylistPlaysPerPeriod([self::UUID], [2], $this->period));
+		static::assertSame([['content_id' => '2-1-abc', 'plays' => 5, 'duration_s' => 50], ['content_id' => '2-9-abc', 'plays' => 1, 'duration_s' => 10]], $source->findGroupPlays([self::UUID, 'b'], ContentFilter::ofPlaylists([2, 5]), $this->period));
+		static::assertSame([['player_id' => self::UUID, 'plays' => 6, 'duration_s' => 60]], $source->findGroupPlaysPerPlayer([self::UUID], ContentFilter::ofPlaylists([2]), $this->period));
+		static::assertSame(['2026-12-01' => 6], $source->findGroupPlaysPerPeriod([self::UUID], ContentFilter::ofPlaylists([2]), $this->period));
 
 		static::assertSame(['POST', '/v1/playlog/stats/group'], [$this->sent()->getMethod(), $this->sent()->getUri()->getPath()]);
 		static::assertEquals(
@@ -129,6 +130,16 @@ class AnalyticsReportSourceTest extends TestCase
 		static::assertStringContainsString('"offset":1000', (string) $this->sent(1)->getBody());
 		static::assertSame(['/v1/playlog/stats/group/player', '/v1/playlog/stats/group/period'], [$this->sent(3)->getUri()->getPath(), $this->sent(4)->getUri()->getPath()]);
 		static::assertStringContainsString('"resolution":"day","time_zone":"Europe\/Berlin"', (string) $this->sent(4)->getBody());
+	}
+
+	public function testThePlaysOfAFileAreAskedByTheEndOfTheId(): void
+	{
+		static::assertSame([], $this->source($this->page([]))->findGroupPlays([self::UUID], ContentFilter::ofFile('abc'), $this->period));
+
+		$sent = json_decode((string) $this->sent()->getBody(), true);
+		static::assertIsArray($sent);
+		static::assertSame('abc', $sent['content_suffix']);
+		static::assertArrayNotHasKey('content_prefixes', $sent);
 	}
 
 	public function testTheSinglePlaysAreAskedPageByPage(): void

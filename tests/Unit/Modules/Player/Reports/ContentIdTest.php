@@ -29,27 +29,27 @@ use PHPUnit\Framework\TestCase;
 class ContentIdTest extends TestCase
 {
 	/**
-	 * @return array<string,array{string,string,string,int}>
+	 * @return array<string,array{string,string,string,int,int}>
 	 */
 	public static function contentIds(): array
 	{
 		return [
-			'a file'                  => ['2-17-e572fb', 'e572fb', 'e572fb', 17],
-			'a file with digits only' => ['2-17-123', '123', '123', 17],
-			'a template'              => ['2-17', 'item17', '', 17],
-			'an old file'             => ['e572fb', 'e572fb', 'e572fb', 0],
-			'an old template'         => ['item17', 'item17', '', 17],
-			'from another system'     => ['spot-17', 'spot-17', 'spot-17', 0],
-			'a line break'            => ["2-17\n", "2-17\n", "2-17\n", 0],
+			'a file'                  => ['2-17-e572fb', 'e572fb', 'e572fb', 17, 2],
+			'a file with digits only' => ['2-17-123', '123', '123', 17, 2],
+			'a template'              => ['2-17', 'item17', '', 17, 2],
+			'an old file'             => ['e572fb', 'e572fb', 'e572fb', 0, 0],
+			'an old template'         => ['item17', 'item17', '', 17, 0],
+			'from another system'     => ['spot-17', 'spot-17', 'spot-17', 0, 0],
+			'a line break'            => ["2-17\n", "2-17\n", "2-17\n", 0, 0],
 		];
 	}
 
 	#[Group('units')]
 	#[DataProvider('contentIds')]
-	public function testTheNewAndTheOldIdsAreRead(string $contentId, string $medium, string $checksum, int $itemId): void
+	public function testTheNewAndTheOldIdsAreRead(string $contentId, string $medium, string $checksum, int $itemId, int $playlistId): void
 	{
 		$id = ContentId::of($contentId);
 
-		static::assertSame([$medium, $checksum, $itemId], [$id->medium, $id->checksum, $id->itemId]);
+		static::assertSame([$medium, $checksum, $itemId, $playlistId], [$id->medium, $id->checksum, $id->itemId, $id->playlistId]);
 	}
 }

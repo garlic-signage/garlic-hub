@@ -30,6 +30,7 @@ use App\Framework\Media\StreamProtocol;
 use App\Modules\Auth\UserSession;
 use App\Framework\TemplateEngine\PageResponse;
 use App\Framework\Config\Config;
+use App\Modules\Mediapool\Contracts\MediaReportsInterface;
 use App\Modules\Mediapool\Services\MediaTaggingService;
 use App\Modules\Mediapool\Services\NodesService;
 use App\Shared\Llm\ImageGeneration;
@@ -51,7 +52,7 @@ class ShowController
 	private MediaTaggingService $mediaTaggingService;
 	private ImageGeneration $imageGeneration;
 
-	public function __construct(NodesService $nodesService, UserSession $userSession, Translator $translator, Config $config, MediaTaggingService $mediaTaggingService, ImageGeneration $imageGeneration)
+	public function __construct(NodesService $nodesService, UserSession $userSession, Translator $translator, Config $config, MediaTaggingService $mediaTaggingService, ImageGeneration $imageGeneration, private readonly MediaReportsInterface $mediaReports)
 	{
 		$this->imageGeneration = $imageGeneration;
 		$this->nodesService = $nodesService;
@@ -212,6 +213,9 @@ class ShowController
 				'LANG_TAG_FOLDER'   => $this->translator->translate('tag_folder', 'mediapool'),
 				'LANG_TAG_AFTER_UPLOAD' => $this->translator->translate('tag_after_upload', 'mediapool')
 			];
+
+		if ($this->mediaReports->isAvailable())
+			$data['this_layout']['data']['media_reports'] = ['LANG_REPORTS' => $this->translator->translate('remote_reports', 'player')];
 
 		if ($this->imageGeneration->isAvailable($this->userSession->getUID()))
 			$data['this_layout']['data']['image_generation'] = $this->buildImageGeneration();

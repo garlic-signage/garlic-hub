@@ -32,11 +32,21 @@ playlists and of the zones included: the statistics for all players or one of th
 for everybody who may edit the playlist, and only the players this user may edit count. A play belongs to the playlist
 in its `logContentId`, so a playlist which is nested in two others counts for both, and plays with an older id for none.
 
-garlic-analytics needs a version with `POST /v1/playlog/stats/group/player` and the parameter `content_prefixes`.
+### Media
+
+*Reports* in the context menu of a medium in the mediapool (`/mediapool/reports/<media_id>`) has the players which played it and the
+playlists it was played in. It is there for everybody who may see the medium, and only the players this user may edit count.
+The checksum in the `logContentId` finds the plays. So the older ids count, too (*without playlist*), all copies of a file have
+the same numbers, and a new version of a file starts at zero. Templates and external media have no checksum: only the
+reports of a playlist show them.
+
+For the reports of playlists and media garlic-analytics needs a version with `POST /v1/playlog/stats/group/player` and the
+parameters `content_prefixes` and `content_suffix`.
 
 ### CSV files
 
-The button *CSV* of a tab (`GET /player/reports/<id>/csv`, `GET /playlists/reports/<id>/csv`) gives all rows of the chosen period and not only the page. Plays,
+The button *CSV* of a tab (`GET /player/reports/<id>/csv`, `GET /playlists/reports/<id>/csv`,
+`GET /mediapool/reports/<media_id>/csv`) gives all rows of the chosen period and not only the page. Plays,
 events and system reports are the raw records, the other tabs their table. The separator is a semicolon, the times are in
 the time zone of garlic-hub, durations are seconds and sizes bytes. A text which a spreadsheet would run as a formula or show
 as a date gets an apostrophe.

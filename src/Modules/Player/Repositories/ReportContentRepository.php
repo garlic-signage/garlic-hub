@@ -65,4 +65,18 @@ readonly class ReportContentRepository
 
 		return $names;
 	}
+
+	/**
+	 * @param list<int> $playlistIds
+	 * @return array<int,string> playlist_id => name
+	 * @throws Exception
+	 */
+	public function findPlaylistNames(array $playlistIds): array
+	{
+		$names = [];
+		foreach (array_chunk($playlistIds, 500) as $chunk)
+			$names += array_map(strval(...), $this->connection->fetchAllKeyValue('SELECT playlist_id, playlist_name FROM playlists WHERE playlist_id IN (?)', [$chunk], [ArrayParameterType::INTEGER]));
+
+		return $names;
+	}
 }

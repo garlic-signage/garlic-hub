@@ -36,6 +36,7 @@ use App\Modules\Player\Controller\PlayerPlaylistController;
 use App\Modules\Player\Controller\PlayerIndexController;
 use App\Modules\Player\Controller\PlayerTasksController;
 use App\Modules\Player\Controller\ShowRemoteController;
+use App\Modules\Player\Controller\ShowMediaReportsController;
 use App\Modules\Player\Controller\ShowPlaylistReportsController;
 use App\Modules\Player\Controller\ShowReportsController;
 use App\Modules\Player\Controller\ShowMasterDataController;
@@ -154,6 +155,8 @@ $app->group('', function (RouteCollectorProxy $group) use ($container)
 	$group->post('/force-password', resolve([ShowPasswordController::class, 'storeForcedPassword'], $container));
 
 	$group->get('/mediapool', resolve([ShowController::class, 'show'], $container));
+	$group->get('/mediapool/reports/{media_id}', resolve([ShowMediaReportsController::class, 'show'], $container));
+	$group->get('/mediapool/reports/{media_id}/csv', resolve([ShowMediaReportsController::class, 'download'], $container));
 
 	$group->get('/playlists', resolve([ShowDatatableController::class, 'show'], $container));
 	$group->get('/playlists/settings/{playlist_mode:master|internal|external|multizone|channel}', resolve([ShowSettingsController::class, 'newPlaylistForm'], $container));

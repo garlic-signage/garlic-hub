@@ -162,7 +162,7 @@ class ShowPlaylistReportsControllerTest extends PlayerControllerTestCase
 		static::assertSame(['Zentrale, Berlin', '0:00:30', '60.0'], array_slice(array_values($data['players'][0]['row'][0]), 2, 1) + [1 => $data['players'][0]['row'][0]['DURATION'], 2 => $data['players'][0]['row'][0]['PERCENT']]);
 		static::assertSame([], $data['filter'][0]['select']);
 
-		$link = '/playlists/reports/50?tab=statistics&from=2026-12-23&until=2026-12-24&player_id=1';
+		$link = '/playlists/reports/50?tab=statistics&player_id=1&from=2026-12-23&until=2026-12-24';
 		static::assertSame($link, $data['players'][0]['row'][0]['LINK']);
 		static::assertStringContainsString('<a href="' . htmlspecialchars($link) . '">Annas Player 1</a>', $this->container->get(AdapterInterface::class)->render('player/reports', $data));
 

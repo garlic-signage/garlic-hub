@@ -44,7 +44,7 @@ class LayersTest extends TestCase
 		'Mediapool' => ['Auth'],
 		'Templates' => ['Auth', 'Mediapool'],
 		'Playlists' => ['Auth', 'Mediapool', 'Templates'],
-		'Player'    => ['Auth', 'Playlists'],
+		'Player'    => ['Auth', 'Mediapool', 'Playlists'],
 		'Users'     => ['Auth', 'Mediapool'],
 		'Account'   => ['Auth', 'Users'],
 		'System'    => ['Auth'],

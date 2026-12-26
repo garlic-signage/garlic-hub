@@ -23,6 +23,7 @@ namespace App\Modules\Player\Reports\Sources;
 
 use App\Framework\Exceptions\CoreException;
 use App\Modules\Player\Reports\AnalyticsClient;
+use App\Modules\Player\Reports\ContentFilter;
 use App\Modules\Player\Reports\ReportPeriod;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -75,37 +76,40 @@ final readonly class AnalyticsReportSource implements ReportSource
 		return $this->toPlaysPerPeriod($page['items']);
 	}
 
-	public function findPlaylistPlays(array $uuids, array $playlistIds, ReportPeriod $period): array
+	public function findGroupPlays(array $uuids, ContentFilter $filter, ReportPeriod $period): array
 	{
-		return array_map($this->toPlays(...), $this->queryPlaylists('/v1/playlog/stats/group', $uuids, $playlistIds, $period, ['sort' => 'plays', 'order' => 'desc']));
+		return array_map($this->toPlays(...), $this->queryGroup('/v1/playlog/stats/group', $uuids, $filter, $period, ['sort' => 'plays', 'order' => 'desc']));
 	}
 
-	public function findPlaylistPlaysPerPlayer(array $uuids, array $playlistIds, ReportPeriod $period): array
+	public function findGroupPlaysPerPlayer(array $uuids, ContentFilter $filter, ReportPeriod $period): array
 	{
-		return array_map($this->toPlayerPlays(...), $this->queryPlaylists('/v1/playlog/stats/group/player', $uuids, $playlistIds, $period, []));
+		return array_map($this->toPlayerPlays(...), $this->queryGroup('/v1/playlog/stats/group/player', $uuids, $filter, $period, []));
 	}
 
-	public function findPlaylistPlaysPerPeriod(array $uuids, array $playlistIds, ReportPeriod $period): array
+	public function findGroupPlaysPerPeriod(array $uuids, ContentFilter $filter, ReportPeriod $period): array
 	{
-		return $this->toPlaysPerPeriod($this->queryPlaylists('/v1/playlog/stats/group/period', $uuids, $playlistIds, $period, ['resolution' => $period->resolution(), 'time_zone' => $period->timeZone(), 'order' => 'asc']));
+		return $this->toPlaysPerPeriod($this->queryGroup('/v1/playlog/stats/group/period', $uuids, $filter, $period, ['resolution' => $period->resolution(), 'time_zone' => $period->timeZone(), 'order' => 'asc']));
 	}
 
 	/**
 	 * @param list<string> $uuids
-	 * @param list<int> $playlistIds
 	 * @param array<string,string> $parameters
 	 * @return list<array<string,mixed>>
 	 * @throws CoreException
 	 */
-	private function queryPlaylists(string $path, array $uuids, array $playlistIds, ReportPeriod $period, array $parameters): array
+	private function queryGroup(string $path, array $uuids, ContentFilter $filter, ReportPeriod $period, array $parameters): array
 	{
 		$parameters += [
-			'player_ids'       => $uuids,
-			'content_prefixes' => array_map(static fn(int $playlistId): string => $playlistId . '-', $playlistIds),
-			'from'             => $period->from->format(DateTimeInterface::ATOM),
-			'to'               => $period->to->format(DateTimeInterface::ATOM),
-			'limit'            => self::PAGE_SIZE
+			'player_ids' => $uuids,
+			'from'       => $period->from->format(DateTimeInterface::ATOM),
+			'to'         => $period->to->format(DateTimeInterface::ATOM),
+			'limit'      => self::PAGE_SIZE
 		];
+
+		if ($filter->checksum !== '')
+			$parameters['content_suffix'] = $filter->checksum;
+		else
+			$parameters['content_prefixes'] = array_map(static fn(int $playlistId): string => $playlistId . '-', $filter->playlistIds);
 
 		$rows = [];
 		for ($number = 0; $number < self::MAX_PAGES; $number++)

@@ -57,6 +57,11 @@ export class ContextMenuMedia
 	}
 
 
+	setReportsLink(reportsMenuElement)
+	{
+		reportsMenuElement.querySelector("a").href = "/mediapool/reports/" + this.#currentMedia.getAttribute("data-media-id");
+	}
+
 	addEditEvent(editMediaMenuElement)
     {
         editMediaMenuElement.addEventListener("click", () => {

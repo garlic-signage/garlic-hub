@@ -75,6 +75,9 @@
 	{{/statistics}}
 
 	{{#players}}
+	{{#chart}}
+	<div class="report-chart"><canvas data-chart="{{BARS}}"></canvas></div>
+	{{/chart}}
 	<table class="report-table">
 		<thead>
 			<tr><th>{{LANG_PLAYER}}</th><th>{{LANG_LOCATION}}</th><th class="number">{{LANG_PLAYS}}</th><th class="number">{{LANG_DURATION}}</th><th class="number">%</th></tr>
@@ -86,6 +89,19 @@
 		</tbody>
 	</table>
 	{{/players}}
+
+	{{#playlists}}
+	<table class="report-table">
+		<thead>
+			<tr><th>{{LANG_PLAYLIST}}</th><th class="number">{{LANG_PLAYS}}</th><th class="number">{{LANG_DURATION}}</th><th class="number">%</th></tr>
+		</thead>
+		<tbody>
+			{{#row}}
+			<tr><td>{{NAME}}</td><td class="number">{{PLAYS}}</td><td class="number">{{DURATION}}</td><td class="number">{{PERCENT}}</td></tr>
+			{{/row}}
+		</tbody>
+	</table>
+	{{/playlists}}
 
 	{{#events}}
 	<table class="report-table">
