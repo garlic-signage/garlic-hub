@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Modules\Playlists\Collector;
 
 use App\Modules\Playlists\Collector\ContentReader;
+use App\Modules\Playlists\Helper\FillDefault;
 use League\Flysystem\FilesystemException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -85,6 +86,16 @@ class ContentReaderTest extends TestCase
 	{
 		$this->expectException(FilesystemException::class);
 		$this->reader->init(5)->loadPlaylistItems();
+	}
+
+	public function testTheFillDefaultIsTheOneOfTheExport(): void
+	{
+		$this->workspace->filesystem->write('var/smil/playlists/7/fill_default.txt', 'freeze');
+		$this->workspace->filesystem->write('var/smil/playlists/8/fill_default.txt', '"><broken');
+
+		static::assertSame(FillDefault::FREEZE, $this->reader->init(7)->loadFillDefault());
+		static::assertSame(FillDefault::INHERIT, $this->reader->init(8)->loadFillDefault());
+		static::assertSame(FillDefault::INHERIT, $this->reader->init(9)->loadFillDefault(), 'exported before the setting');
 	}
 
 	public function testTheLayoutIsTheOneOfTheExport(): void

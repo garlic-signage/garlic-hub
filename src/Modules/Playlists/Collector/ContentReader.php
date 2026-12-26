@@ -26,6 +26,7 @@ namespace App\Modules\Playlists\Collector;
 use App\Framework\Config\Config;
 use App\Framework\Exceptions\CoreException;
 use App\Modules\Playlists\Collector\Contracts\ContentReaderInterface;
+use App\Modules\Playlists\Helper\FillDefault;
 use JsonException;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
@@ -80,6 +81,19 @@ class ContentReader implements ContentReaderInterface
 	public function loadPlaylistExclusive(): string
 	{
 		return $this->load('exclusive.smil');
+	}
+
+	/**
+	 * As it was exported last. An export from before the setting has no file.
+	 *
+	 * @throws FilesystemException
+	 */
+	public function loadFillDefault(): FillDefault
+	{
+		if (!$this->fileSystem->fileExists($this->playlistsPath . '/' . $this->playlistId . '/fill_default.txt'))
+			return FillDefault::INHERIT;
+
+		return FillDefault::tryFrom($this->load('fill_default.txt')) ?? FillDefault::INHERIT;
 	}
 
 	/**

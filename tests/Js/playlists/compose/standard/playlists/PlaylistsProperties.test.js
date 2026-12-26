@@ -30,8 +30,17 @@ function page(release = '0')
 	<strong id="playlistDuration">00:00:00</strong>
 	<strong id="totalItems">0</strong>
 	<strong id="totalFilesize">0 MB</strong>
-	<div><input type="checkbox" value="1" id="toggleShuffle"></div>
-	<div><select id="shufflePicking"></select></div>
+	<button id="playlistSettings"></button>
+	<dialog id="playlistSettingsDialog">
+		<button type="button" id="closePlaylistSettings"></button>
+		<form id="playlistSettingsForm">
+			<p id="playlistSettingsError" hidden></p>
+			<input type="checkbox" value="1" id="toggleShuffle">
+			<select id="shufflePicking"></select>
+			<select id="fillDefault"><option value=""></option><option value="freeze"></option><option value="transition"></option></select>
+			<button type="button" id="cancelPlaylistSettings"></button>
+		</form>
+	</dialog>
 	<strong id="releaseWaiting" hidden></strong>
 	<button id="playerExport" data-release="${release}"><span class="label">Export</span></button>`;
 }
@@ -56,8 +65,7 @@ class FakePlaylistsService
 		return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
 	}
 
-	toggleShuffle(playlistId)                  { return this.#answer('toggleShuffle', playlistId); }
-	shufflePicking(playlistId, shufflePicking) { return this.#answer('shufflePicking', playlistId, shufflePicking); }
+	storeSettings(playlistId, settings)        { return this.#answer('storeSettings', playlistId, settings); }
 	export(playlistId)                         { return this.#answer('export', playlistId); }
 	requestRelease(playlistId)                 { return this.#answer('requestRelease', playlistId); }
 }
@@ -148,47 +156,110 @@ Deno.test('the metrics show duration, number of items and size', () =>
 	assertEquals([text(page, 'playlistDuration'), text(page, 'totalItems'), text(page, 'totalFilesize')], ['00:02:05', '3', '1.50 KB']);
 });
 
-Deno.test('without shuffle the picking is disabled and has no choice', () =>
+/**
+ * The page with a loaded playlist and the open dialog.
+ */
+async function openSettings(page, changes = {}, metrics = METRICS)
+{
+	// linkedom has no modal dialogs
+	page.dialog = page.document.getElementById('playlistSettingsDialog');
+	page.dialog.showModal = () => page.dialog.setAttribute('open', '');
+	page.dialog.close     = () => page.dialog.removeAttribute('open');
+	page.fill  = page.document.getElementById('fillDefault');
+	page.gear  = page.document.getElementById('playlistSettings');
+	page.error = page.document.getElementById('playlistSettingsError');
+	page.properties.setOptions(playlist(changes));
+	page.properties.display(metrics);
+	page.properties.init(7);
+	await click(page.gear);
+}
+
+const isOpen = (page) => page.dialog.hasAttribute('open');
+const save   = (page) => click(page.document.getElementById('playlistSettingsForm'), 'submit');
+
+Deno.test('the dialog shows the stored settings', async () =>
 {
 	using page = createPage();
+	await openSettings(page, {shuffle: 1, shuffle_picking: 2, fill_default: 'freeze'});
 
-	page.properties.display(METRICS);
-
-	assertEquals(page.picking.disabled, true);
-	assertEquals(options(page), []);
+	assertEquals([isOpen(page), page.shuffle.checked, page.picking.disabled, page.picking.value, page.fill.value], [true, true, false, '2', 'freeze']);
+	assertEquals(options(page).map(([value, text]) => [value, text]), [['1', '1'], ['2', '2'], ['0', 'All']]);
+	assertEquals(page.gear.classList.contains('icon-values-setted'), true);
 });
 
-Deno.test('with shuffle the picking offers every number of items, the last one is all', () =>
+Deno.test('without shuffle the picking is disabled until the shuffle is checked', async () =>
 {
 	using page = createPage();
-	page.properties.setOptions(playlist({shuffle: 1, shuffle_picking: 2}));
+	await openSettings(page);
+	assertEquals([page.picking.disabled, page.picking.value, page.gear.classList.contains('icon-values-setted')], [true, '0', false]);
 
-	page.properties.display(METRICS);
-
-	assertEquals(page.picking.disabled, false);
-	assertEquals(options(page), [['1', '1', false], ['2', '2', true], ['3', 'All', false]]);
-	assertEquals(page.picking.childNodes.length, 3);
+	page.shuffle.checked = true;
+	await click(page.shuffle, 'change');
+	assertEquals([page.picking.disabled, page.service.calls], [false, []]);
 });
 
-Deno.test('a picking larger than the items after a delete becomes all', () =>
+Deno.test('a picking of all items or more is all', async () =>
 {
+	for (const picking of [3, 5])
+	{
+		using page = createPage();
+		await openSettings(page, {shuffle: 1, shuffle_picking: picking});
+		assertEquals(page.picking.value, '0');
+	}
 	using page = createPage();
-	page.properties.setOptions(playlist({shuffle: 1, shuffle_picking: 5}));
-
-	page.properties.display(METRICS);
-
-	assertEquals(options(page).at(-1), ['3', 'All', true]);
+	await openSettings(page, {shuffle: 1, shuffle_picking: 1}, {...METRICS, count_items: 0});
+	assertEquals(options(page).map(([value]) => value), ['0']);
 });
 
-Deno.test('the options set the shuffle', () =>
+Deno.test('the settings are saved together, close the dialog and ask for the export', async () =>
 {
 	using page = createPage();
+	page.service.answers.storeSettings = {success: true, playlist_metrics: {...METRICS, duration: 60}};
+	await openSettings(page);
+	page.shuffle.checked = true;
+	page.picking.value   = '2';
+	page.fill.value      = 'transition';
+	assertEquals(isNotified(page), false);
 
-	page.properties.setOptions(playlist({shuffle: 1}));
-	assertEquals(page.shuffle.checked, true);
+	await save(page);
 
-	page.properties.setOptions(playlist({shuffle: 0}));
-	assertEquals(page.shuffle.checked, false);
+	assertEquals(page.service.calls, [['storeSettings', 7, {shuffle: 1, shuffle_picking: 2, fill_default: 'transition'}]]);
+	assertEquals([isOpen(page), isNotified(page), text(page, 'playlistDuration'), page.gear.classList.contains('icon-values-setted')], [false, true, '00:01:00', true]);
+	await click(page.gear);
+	assertEquals([page.shuffle.checked, page.picking.value, page.fill.value], [true, '2', 'transition']);
+});
+
+Deno.test('cancel and close save nothing, the next time the stored settings are there', async () =>
+{
+	for (const id of ['cancelPlaylistSettings', 'closePlaylistSettings'])
+	{
+		using page = createPage();
+		await openSettings(page);
+		page.shuffle.checked = true;
+		page.fill.value      = 'freeze';
+
+		await click(page.document.getElementById(id));
+		assertEquals([isOpen(page), page.service.calls, isNotified(page)], [false, [], false]);
+
+		await click(page.gear);
+		assertEquals([page.shuffle.checked, page.fill.value], [false, '']);
+	}
+});
+
+Deno.test('an error stays in the open dialog', async () =>
+{
+	for (const answer of [{success: false, error_message: 'Not allowed'}, new Error('Not allowed')])
+	{
+		using page = createPage();
+		page.service.answers.storeSettings = answer;
+		await openSettings(page);
+
+		await save(page);
+		assertEquals([isOpen(page), page.error.textContent, page.error.hidden, page.errors, isNotified(page)], [true, 'Not allowed', false, [], false]);
+
+		await click(page.gear);
+		assertEquals([page.error.textContent, page.error.hidden], ['', true]);
+	}
 });
 
 Deno.test('a playlist changed after the last export asks for the export', () =>
@@ -248,79 +319,6 @@ Deno.test('a change without release only asks for the export', () =>
 
 	PlaylistsProperties.removeSave();
 	assertEquals(isNotified(page), false);
-});
-
-Deno.test('the shuffle is switched on, shows the picking and asks for the export', async () =>
-{
-	using page = createPage();
-	page.properties.init(7);
-	page.picking.parentElement.style.display = 'none';
-
-	page.shuffle.checked = true;
-	await click(page.shuffle);
-
-	assertEquals(page.service.calls, [['toggleShuffle', 7]]);
-	assertEquals(page.picking.parentElement.style.display, 'block');
-	assertEquals(text(page, 'totalItems'), '3');
-	assertEquals(isNotified(page), true);
-});
-
-Deno.test('the shuffle switched off hides the picking', async () =>
-{
-	using page = createPage();
-	page.properties.init(7);
-
-	page.shuffle.checked = false;
-	await click(page.shuffle);
-
-	assertEquals(page.picking.parentElement.style.display, 'none');
-	assertEquals(page.picking.disabled, true);
-});
-
-Deno.test('a shuffle which could not be saved is undone and the error shown', async () =>
-{
-	for (const answer of [{success: false, error_message: 'Not allowed'}, new Error('Not allowed')])
-	{
-		using page = createPage();
-		page.service.answers.toggleShuffle = answer;
-		page.properties.init(7);
-
-		page.shuffle.checked = true;
-		await click(page.shuffle);
-
-		assertEquals(page.shuffle.checked, false);
-		assertEquals(page.errors, ['Not allowed']);
-		assertEquals(isNotified(page), false);
-	}
-});
-
-Deno.test('a new picking is saved and asks for the export', async () =>
-{
-	using page = createPage();
-	page.properties.setOptions(playlist({shuffle: 1, shuffle_picking: 1}));
-	page.properties.display(METRICS);
-	page.properties.init(7);
-
-	page.picking.value = '2';
-	await click(page.picking, 'change');
-
-	assertEquals(page.service.calls, [['shufflePicking', 7, '2']]);
-	assertEquals(isNotified(page), true);
-});
-
-Deno.test('a picking which could not be saved goes back to the one before', async () =>
-{
-	using page = createPage();
-	page.service.answers.shufflePicking = {success: false, error_message: 'Not allowed'};
-	page.properties.setOptions(playlist({shuffle: 1, shuffle_picking: 1}));
-	page.properties.display(METRICS);
-	page.properties.init(7);
-
-	page.picking.value = '2';
-	await click(page.picking, 'change');
-
-	assertEquals(page.picking.value, '1');
-	assertEquals(page.errors, ['Not allowed']);
 });
 
 Deno.test('the export removes the hint to export', async () =>

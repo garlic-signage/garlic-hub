@@ -21,6 +21,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Playlists\Collector\Contracts;
 
+use App\Modules\Playlists\Helper\FillDefault;
+
 /**
  * Interface ContentReaderInterface
  *
@@ -33,6 +35,7 @@ interface ContentReaderInterface
 	public function loadPlaylistItems(): string;
 	public function loadPlaylistPrefetch(): string;
 	public function loadPlaylistExclusive(): string;
+	public function loadFillDefault(): FillDefault;
 
 	/**
 	 * @return array<string,mixed>

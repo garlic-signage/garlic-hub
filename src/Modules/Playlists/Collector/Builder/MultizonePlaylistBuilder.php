@@ -47,7 +47,7 @@ class MultizonePlaylistBuilder extends AbstractPlaylistBuilder
 			$zonePrefetch = $this->buildHelper->collectPrefetches($zonePlaylistId);
 			$zoneExclusive = $this->buildHelper->collectExclusives($zonePlaylistId);
 
-			$items     .= FormatHelper::formatMultiZoneItems($screenId, $zoneItems);
+			$items     .= FormatHelper::formatMultiZoneItems($screenId, $zoneItems, $this->buildHelper->findFillDefault($zonePlaylistId));
 			$prefetch  .= $zonePrefetch . "\n";
 			$exclusive .= FormatHelper::formatMultiZoneExclusive($screenId, $zoneExclusive);
 		}

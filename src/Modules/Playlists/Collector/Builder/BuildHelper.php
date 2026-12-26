@@ -24,6 +24,7 @@ namespace App\Modules\Playlists\Collector\Builder;
 use App\Modules\Playlists\Collector\Contracts\ContentReaderInterface;
 use App\Modules\Playlists\Collector\Contracts\ExternalContentReaderInterface;
 use Psr\Log\LoggerInterface;
+use App\Modules\Playlists\Helper\FillDefault;
 use Throwable;
 
 /**
@@ -58,6 +59,7 @@ class BuildHelper
 
 					if (is_int($subPlaylistId) && $subPlaylistId > 0)
 					{
+						$items   = $this->addFillDefault($items, $subPlaylistId);
 						$recurse = $this->collectItems((int) $subPlaylistId);
 						if (!empty($recurse))
 							$items = str_replace('{ITEMS_'.$subPlaylistId.'}', "\n".$recurse."\n", $items);
@@ -118,6 +120,7 @@ class BuildHelper
 				foreach ($placeholders[0] as $placeholder)
 				{
 					$subPlaylistId = $this->parsePlaylistPlaceholder($placeholder);
+					$exclusive     = $this->addFillDefault($exclusive, (int) $subPlaylistId);
 					$exclusive     = str_replace('{ITEMS_' . $subPlaylistId . '}', $this->contentReader->init((int) $subPlaylistId)->loadPlaylistItems(), $exclusive);
 					$exclusive     = $this->collectExclusives((int) $subPlaylistId, $exclusive); // check if there is something nested
 				}
@@ -132,6 +135,31 @@ class BuildHelper
 		return $exclusive;
 	}
 
+	public function findFillDefault(int $playlistId): FillDefault
+	{
+		try
+		{
+			return $this->contentReader->init($playlistId)->loadFillDefault();
+		}
+		catch (Throwable $e)
+		{
+			$this->logger->error('Error reading fill default: ' . $e->getMessage());
+			return FillDefault::INHERIT;
+		}
+	}
+
+	/**
+	 * The sequence around the placeholder is written by the export of the outer playlist, but the value belongs to the
+	 * nested one: so it is up to date without a new export of the outer playlist.
+	 */
+	private function addFillDefault(string $content, int $subPlaylistId): string
+	{
+		$attribute = $this->findFillDefault($subPlaylistId)->toAttribute();
+		if ($attribute === '')
+			return $content;
+
+		return (string) preg_replace('/ ?>(\s*\{ITEMS_' . $subPlaylistId . '\})/', $attribute . '>$1', $content);
+	}
 
 	private function parsePlaylistPlaceholder(string $placeholder): string|int
 	{

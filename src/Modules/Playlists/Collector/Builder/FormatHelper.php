@@ -22,24 +22,25 @@ declare(strict_types=1);
 namespace App\Modules\Playlists\Collector\Builder;
 
 use App\Modules\Playlists\Helper\ExportSmil\items\Base;
+use App\Modules\Playlists\Helper\FillDefault;
 
 /**
  * Helper class for formatting content into specific sequences or modifying region attributes for multi-zone displays.
  */
 class FormatHelper
 {
-	public static function wrapWithSequence(string $content): string
+	public static function wrapWithSequence(string $content, FillDefault $fillDefault = FillDefault::INHERIT): string
 	{
-		return Base::TABSTOPS_TAG . '<seq repeatCount="indefinite">' . "\n" .
+		return Base::TABSTOPS_TAG . '<seq repeatCount="indefinite"' . $fillDefault->toAttribute() . '>' . "\n" .
 			$content .
 			Base::TABSTOPS_TAG . '</seq>' . "\n";
 	}
 
-	public static function formatMultiZoneItems(int $screenId, string $items): string
+	public static function formatMultiZoneItems(int $screenId, string $items, FillDefault $fillDefault = FillDefault::INHERIT): string
 	{
 		$replaced = str_replace('region="screen"', 'region="screen' . $screenId . '"', $items);
 
-		return Base::TABSTOPS_TAG . '<seq id="media' . $screenId . '" repeatCount="indefinite">' . "\n" .
+		return Base::TABSTOPS_TAG . '<seq id="media' . $screenId . '" repeatCount="indefinite"' . $fillDefault->toAttribute() . '>' . "\n" .
 			$replaced .
 			Base::TABSTOPS_TAG . '</seq>' . "\n";
 	}

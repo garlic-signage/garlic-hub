@@ -34,14 +34,11 @@
 				{{#has_time_limit}}
 					<div>{{LANG_PLAYLIST_REMAIN_DURATION}}: <span id="remain_playlist_duration"></span></div>
 				{{/has_time_limit}}
-				<div><label for="toggleShuffle"><input type="checkbox" value="1" id="toggleShuffle" /> {{LANG_SHUFFLE}}</label></div>
-				<div>
-					 <select id="shufflePicking"></select> <label for="shufflePicking">{{LANG_PICKING_MEDIA_PER_CYCLE}}</label>
-				</div>
 				<div>
 					{{#release_waiting}}
 						<strong id="releaseWaiting" hidden><i class="bi bi-hourglass-split"></i> {{LANG_RELEASE_REQUESTED}}</strong>
 					{{/release_waiting}}
+					<button type="button" id="playlistSettings" class="bi bi-gear" title="{{LANG_PLAYLIST_SETTINGS}}" aria-label="{{LANG_PLAYLIST_SETTINGS}}"></button>
 					<button id="playerExport" class="{{CLASS_EXPORT_NOTIFY}}" data-release="{{RELEASE_REQUEST}}"><i class="bi bi-floppy"></i> <span class="label">{{LANG_PLAYER_EXPORT}}</span></button>
 		<!--			<button id="preview">{{LANG_PLAYLIST_PREVIEW}}</button> -->
 				</div>
@@ -102,6 +99,31 @@
 					</div>
 				</li>
 			</template>
+			<dialog id="playlistSettingsDialog">
+				<header>
+					<span>{{LANG_PLAYLIST_SETTINGS}}</span>
+					<button type="button" id="closePlaylistSettings" class="close-button bi bi-x" aria-label="{{LANG_CANCEL}}"></button>
+				</header>
+				<form method="dialog" id="playlistSettingsForm">
+					<div class="playlist-settings">
+						<p id="playlistSettingsError" class="settings-error" hidden></p>
+						<label for="toggleShuffle">{{LANG_SHUFFLE}}</label>
+						<input type="checkbox" value="1" id="toggleShuffle">
+						<label for="shufflePicking">{{LANG_PICKING_MEDIA_PER_CYCLE}}</label>
+						<select id="shufflePicking"></select>
+						<label for="fillDefault">{{LANG_FILL_DEFAULT}}</label>
+						<select id="fillDefault">
+							{{#fill_default}}
+							<option value="{{OPTION}}">{{LANG_OPTION}}</option>
+							{{/fill_default}}
+						</select>
+					</div>
+					<footer>
+						<button type="submit" class="primary">{{LANG_SAVE}}</button>
+						<button type="button" id="cancelPlaylistSettings">{{LANG_CANCEL}}</button>
+					</footer>
+				</form>
+			</dialog>
 			<dialog id="editItemDialog">
 				<header>
 					<span>{{LANG_ITEM_NAME}}: </span><span id="editItemName"></span>

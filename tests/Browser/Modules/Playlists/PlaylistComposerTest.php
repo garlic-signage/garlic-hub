@@ -84,6 +84,28 @@ class PlaylistComposerTest extends BrowserTestCase
 		$this->assertNoErrors();
 	}
 
+	public function testTheSettingsOfThePlaylistAreSaved(): void
+	{
+		$this->login('admin');
+		$this->visit('/playlists/compose/1');
+		$this->waitForVisible('#thePlaylist li.playlist-item');
+		$duration = $this->text('#playlistDuration');
+
+		$this->click('#playlistSettings');
+		$this->waitForVisible('#playlistSettingsDialog');
+		$this->click('#toggleShuffle');
+		$driver = $this->client()->getWebDriver();
+		new WebDriverSelect($driver->findElement(WebDriverBy::id('shufflePicking')))->selectByValue('2');
+		new WebDriverSelect($driver->findElement(WebDriverBy::id('fillDefault')))->selectByValue('transition');
+		$this->click('#playlistSettingsForm button[type="submit"]');
+		$this->waitForGone('#playlistSettingsDialog');
+
+		$this->waitForVisible('#playlistSettings.icon-values-setted');
+		static::assertNotSame($duration, $this->text('#playlistDuration'));
+		static::assertSame(['1', '2', 'transition'], array_map(strval(...), (array) $this->connection->fetchNumeric('SELECT shuffle, shuffle_picking, fill_default FROM playlists WHERE playlist_id = 1')));
+		$this->assertNoErrors();
+	}
+
 	public function testTheSettingsOfAnItemAreSaved(): void
 	{
 		$this->login('admin');

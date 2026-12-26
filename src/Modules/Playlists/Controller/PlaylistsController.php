@@ -31,7 +31,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Controller responsible for handling various playlist-related operations such as deletion, shuffle toggling, zone management, and data retrieval.
+ * Controller responsible for handling various playlist-related operations such as deletion, the settings of the composer, zone management, and data retrieval.
  * Validation and execution are delegated to the Orchestrator.
  */
 readonly class PlaylistsController
@@ -72,29 +72,13 @@ readonly class PlaylistsController
 	 * @throws Exception
 	 * @throws ModuleException
 	 */
-	public function toggleShuffle(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+	public function storeSettings(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
 	{
 		$answer = $this->orchestrator->setInput($this->parsedBody($request))->validate($response);
 		if ($answer !== null)
 			return $answer;
 
-		return $this->orchestrator->toggleShuffle($response);
-	}
-
-	/**
-	 * @throws CoreException
-	 * @throws FrameworkException
-	 * @throws UserException
-	 * @throws Exception
-	 * @throws ModuleException
-	 */
-	public function shufflePicking(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
-	{
-		$answer = $this->orchestrator->setInput($this->parsedBody($request))->validateShufflePicking($response);
-		if ($answer !== null)
-			return $answer;
-
-		return $this->orchestrator->shufflePicking($response);
+		return $this->orchestrator->storeSettings($response);
 	}
 
 	/**

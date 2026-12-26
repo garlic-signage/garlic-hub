@@ -72,23 +72,13 @@ export class PlaylistsService extends BaseService
 		return this._sendRequest(url, "GET");
 	}
 
-	async toggleShuffle(playlistId)
+	/**
+	 * @param playlistId
+	 * @param {{shuffle: number, shuffle_picking: number, fill_default: string}} settings
+	 */
+	async storeSettings(playlistId, settings)
 	{
-		const url = PlaylistsApiConfig.SHUFFLE_URI;
-		const data = {
-			playlist_id: playlistId
-		};
-		return await this._sendRequest(url, "PATCH", data);
-	}
-
-	async shufflePicking(playlistId, shufflePicking)
-	{
-		const url = PlaylistsApiConfig.PICKING_URI;
-		const data = {
-			playlist_id: playlistId,
-			shuffle_picking: shufflePicking
-		};
-		return await this._sendRequest(url, "PATCH", data);
+		return await this._sendRequest(PlaylistsApiConfig.SETTINGS_URI, "PATCH", {playlist_id: playlistId, ...settings});
 	}
 
 	async export(playlistId)

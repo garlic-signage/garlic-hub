@@ -62,7 +62,6 @@ class JavaScriptSinksTest extends TestCase
 			'this.#playlistDuration.innerHTML = Utils.formatSecondsToTime(playlistMetrics.duration);',
 			'this.#totalItems.innerHTML       = playlistMetrics.count_items;',
 			'this.#totalFilesize.innerHTML    = Utils.formatBytes(playlistMetrics.filesize);',
-			'this.#shufflePicking.innerHTML = "";',
 		],
 		'templates/selectors/TemplatesSelectorView.js'                    => ['this.#templatesListElement.innerHTML = "";'],
 		'playlists/compose/standard/selectors/PlaylistsSelectorView.js'   => ['this.#playlistsListElement.innerHTML = "";'],

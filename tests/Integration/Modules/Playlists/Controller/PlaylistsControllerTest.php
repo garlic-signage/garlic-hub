@@ -26,11 +26,12 @@ use App\Framework\Exceptions\NotFoundException;
 use App\Framework\Exceptions\TranslatableModuleException;
 use App\Modules\Playlists\Controller\PlaylistsController;
 use PHPUnit\Framework\Attributes\Group;
+use Psr\Http\Message\ResponseInterface;
 use App\Shared\Acl\AclGrantService;
 use App\Shared\Acl\AclSections;
 
 /**
- * The playlist endpoints /async/playlists: delete, shuffle, zones of a multizone playlist and the search for playlists.
+ * The playlist endpoints /async/playlists: delete, settings, zones of a multizone playlist and the search for playlists.
  */
 #[Group('acl')]
 class PlaylistsControllerTest extends PlaylistsControllerTestCase
@@ -148,15 +149,15 @@ class PlaylistsControllerTest extends PlaylistsControllerTestCase
 		static::assertSame(4, (int) $this->databaseValue('SELECT COUNT(*) FROM playlists'));
 	}
 
-	public function testAForeignPlaylistCanNotBeDeletedOrShuffled(): void
+	public function testAForeignPlaylistCanNotBeDeletedOrChanged(): void
 	{
 		$this->actingAs(2);
 
-		foreach (['delete', 'toggleShuffle'] as $method)
+		foreach (['delete', 'storeSettings'] as $method)
 		{
 			try
 			{
-				$this->controller->$method($this->request('DELETE', body: ['playlist_id' => '2']), $this->newResponse());
+				$this->controller->$method($this->request('DELETE', body: ['playlist_id' => '2', 'shuffle' => 1, 'shuffle_picking' => 0, 'fill_default' => 'freeze']), $this->newResponse());
 				static::fail($method . ' did not throw AccessDeniedException');
 			}
 			catch (AccessDeniedException)
@@ -175,51 +176,58 @@ class PlaylistsControllerTest extends PlaylistsControllerTestCase
 		$this->controller->delete($this->request('DELETE', body: ['playlist_id' => '999']), $this->newResponse());
 	}
 
-	public function testTheShuffleIsToggledAndTheMetricsAreGivenBack(): void
+	/**
+	 * @param array<string,mixed> $changes
+	 */
+	private function storeSettings(array $changes = []): ResponseInterface
 	{
-		$this->actingAs(2);
-
-		$response = $this->controller->toggleShuffle($this->request('PATCH', body: ['playlist_id' => '1']), $this->newResponse());
-
-		$this->assertSuccess($response);
-		static::assertSame(68, $this->json($response)['playlist_metrics']['duration']);
-		static::assertSame(1, (int) $this->databaseValue('SELECT shuffle FROM playlists WHERE playlist_id = 1'));
+		return $this->controller->storeSettings($this->request('PATCH', body: $changes + ['playlist_id' => '1', 'shuffle' => 1, 'shuffle_picking' => 2, 'fill_default' => 'freeze']), $this->newResponse());
 	}
 
-	public function testToggleShuffleNeedsAPlaylist(): void
+	/**
+	 * @return array<mixed>
+	 */
+	private function storedSettings(): array
 	{
-		$this->actingAs(2);
-
-		$this->assertError($this->controller->toggleShuffle($this->request('PATCH', body: ['playlist_id' => 'abc']), $this->newResponse()), 'Playlist ID not valid.');
-		static::assertSame(0, (int) $this->databaseValue('SELECT shuffle FROM playlists WHERE playlist_id = 1'));
+		return (array) $this->connection->fetchAssociative('SELECT CAST(shuffle AS INTEGER) AS shuffle, CAST(shuffle_picking AS INTEGER) AS shuffle_picking, fill_default FROM playlists WHERE playlist_id = 1');
 	}
 
-	public function testThePickingOfAShuffledPlaylistChangesTheDuration(): void
+	public function testTheSettingsAreStoredAndAreAChange(): void
 	{
 		$this->actingAs(2);
-		$this->controller->toggleShuffle($this->request('PATCH', body: ['playlist_id' => '1']), $this->newResponse());
+		$this->connection->update('playlists', ['release_status' => 'released'], ['playlist_id' => 1]);
 
-		$response = $this->controller->shufflePicking($this->request('PATCH', body: ['playlist_id' => '1', 'shuffle_picking' => '2']), $this->newResponse());
+		$response = $this->storeSettings();
 
 		$this->assertSuccess($response);
 		static::assertSame(27, $this->json($response)['playlist_metrics']['duration']);
-		static::assertSame(2, (int) $this->databaseValue('SELECT shuffle_picking FROM playlists WHERE playlist_id = 1'));
+		static::assertSame(['shuffle' => 1, 'shuffle_picking' => 2, 'fill_default' => 'freeze'], $this->storedSettings());
+		static::assertSame('in_progress', $this->databaseValue('SELECT release_status FROM playlists WHERE playlist_id = 1'));
+
+		foreach (['remove', 'hold', 'transition', 'auto', ''] as $value)
+		{
+			$this->assertSuccess($this->storeSettings(['shuffle' => 0, 'shuffle_picking' => 0, 'fill_default' => $value]));
+			static::assertSame(['shuffle' => 0, 'shuffle_picking' => 0, 'fill_default' => $value], $this->storedSettings());
+		}
 	}
 
-	public function testThePickingNeedsAValue(): void
+	public function testInvalidSettingsAreNotStored(): void
 	{
 		$this->actingAs(2);
 
-		$this->assertError($this->controller->shufflePicking($this->request('PATCH', body: ['playlist_id' => '1']), $this->newResponse()), 'No picking value found.');
-		$this->assertError($this->controller->shufflePicking($this->request('PATCH', body: ['playlist_id' => '1', 'shuffle_picking' => '0']), $this->newResponse()), 'No picking value found.');
-		static::assertSame(0, (int) $this->databaseValue('SELECT shuffle_picking FROM playlists WHERE playlist_id = 1'));
+		foreach (['stay', ['freeze'], null] as $value)
+			$this->assertError($this->storeSettings(['fill_default' => $value]), 'Fill default not valid.');
+		foreach (['abc', '-5', -1, ['2'], null] as $value)
+			$this->assertError($this->storeSettings(['shuffle_picking' => $value]), 'No picking value found.');
+		$this->assertError($this->storeSettings(['playlist_id' => 'abc']), 'Playlist ID not valid.');
+		static::assertSame(['shuffle' => 0, 'shuffle_picking' => 0, 'fill_default' => ''], $this->storedSettings());
 	}
 
 	public function testAPlaylistIdOfTheWrongTypeIsNoPlaylist(): void
 	{
 		$this->actingAs(2);
 
-		foreach (['delete', 'toggleShuffle'] as $method)
+		foreach (['delete', 'storeSettings'] as $method)
 		{
 			foreach (['1abc', ['1'], '-1'] as $playlistId)
 				$this->assertError($this->controller->$method($this->request('DELETE', body: ['playlist_id' => $playlistId]), $this->newResponse()), 'Playlist ID not valid.');
@@ -236,22 +244,8 @@ class PlaylistsControllerTest extends PlaylistsControllerTestCase
 		$request = $this->request('PATCH')->withParsedBody(null);
 
 		$this->assertError($this->controller->delete($request, $this->newResponse()), 'Playlist ID not valid.');
-		$this->assertError($this->controller->toggleShuffle($request, $this->newResponse()), 'Playlist ID not valid.');
-		$this->assertError($this->controller->shufflePicking($request, $this->newResponse()), 'Playlist ID not valid.');
+		$this->assertError($this->controller->storeSettings($request, $this->newResponse()), 'Playlist ID not valid.');
 		$this->assertError($this->controller->saveZone($request, $this->newResponse(), ['playlist_id' => '1']), 'Invalid zone data.');
-	}
-
-	/**
-	 * The picking is the number of items a shuffled playlist plays: a negative number or text is no number of items.
-	 */
-	public function testThePickingMustBeAPositiveNumber(): void
-	{
-		$this->actingAs(2);
-		$this->controller->toggleShuffle($this->request('PATCH', body: ['playlist_id' => '1']), $this->newResponse());
-
-		foreach (['-5', 'abc', ['2']] as $picking)
-			$this->assertError($this->controller->shufflePicking($this->request('PATCH', body: ['playlist_id' => '1', 'shuffle_picking' => $picking]), $this->newResponse()), 'No picking value found.');
-		static::assertSame(0, (int) $this->databaseValue('SELECT shuffle_picking FROM playlists WHERE playlist_id = 1'));
 	}
 
 	/**

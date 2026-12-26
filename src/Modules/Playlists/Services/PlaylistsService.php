@@ -32,6 +32,7 @@ use App\Framework\Exceptions\UserException;
 use App\Framework\Helper\Serialization;
 use App\Framework\Services\AbstractBaseService;
 use App\Modules\Auth\UserSession;
+use App\Modules\Playlists\Helper\FillDefault;
 use App\Modules\Playlists\Helper\ReleaseStatus;
 use App\Modules\Playlists\Repositories\PlaylistsRepository;
 use Doctrine\DBAL\Exception;
@@ -74,43 +75,22 @@ class PlaylistsService extends AbstractBaseService
 
 
 	/**
-	 * @return array<string,mixed>
+	 * The settings of the composer.
+	 *
+	 * @param int $shufflePicking the number of the items per loop, 0 for all
+	 * @return array{affected: int, playlist_metrics: array<string,mixed>}
 	 * @throws CoreException
 	 * @throws Exception
 	 * @throws ModuleException
 	 * @throws FrameworkException
 	 */
-	public function toggleShuffle(int $playlistId): array
+	public function storeSettings(int $playlistId, bool $shuffle, int $shufflePicking, FillDefault $fillDefault): array
 	{
 		$playlist = $this->loadPureById($playlistId);
-
-		if ($playlist['shuffle'] === 0)
-			$saveData['shuffle'] = 1;
-		else
-			$saveData['shuffle'] = 0;
-
-		$saveData['release_status'] = ReleaseStatus::IN_PROGRESS->value;
-		$affected            = $this->update($playlistId, $saveData);
-		$playlist['shuffle'] = $saveData['shuffle']; // prevent reloading playlist with new values
-		$playlistMetrics     =  $this->playlistMetricsCalculator->calculateFromPlaylistData($playlist)->toFrontendArray();
-
-		return ['affected' => $affected, 'playlist_metrics' => $playlistMetrics];
-
-	}
-
-	/**
-	 * @return array<string,mixed>
-	 * @throws CoreException
-	 * @throws Exception
-	 * @throws ModuleException
-	 * @throws FrameworkException
-	 */
-	public function shufflePicking(int $playlistId, int $shufflePicking): array
-	{
-		$playlist                    = $this->loadPureById($playlistId);
-		$affected                    = $this->update($playlist['playlist_id'], ['shuffle_picking' => $shufflePicking, 'release_status' => ReleaseStatus::IN_PROGRESS->value]);
-		$playlist['shuffle_picking'] = $shufflePicking; // prevent reloading playlist with new values
-		$playlistMetrics             =  $this->playlistMetricsCalculator->calculateFromPlaylistData($playlist)->toFrontendArray();
+		$settings = ['shuffle' => (int) $shuffle, 'shuffle_picking' => $shufflePicking, 'fill_default' => $fillDefault->value];
+		$affected = $this->update($playlistId, $settings + ['release_status' => ReleaseStatus::IN_PROGRESS->value]);
+		// prevent reloading playlist with new values
+		$playlistMetrics = $this->playlistMetricsCalculator->calculateFromPlaylistData($settings + $playlist)->toFrontendArray();
 
 		return ['affected' => $affected, 'playlist_metrics' => $playlistMetrics];
 	}

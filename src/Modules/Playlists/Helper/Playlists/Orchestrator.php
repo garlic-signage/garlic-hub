@@ -33,6 +33,7 @@ use App\Framework\Controller\ReadsInput;
 use App\Modules\Auth\UserSession;
 use App\Modules\Playlists\Contracts\PlaylistReportsInterface;
 use App\Modules\Playlists\Helper\Datatable\Parameters;
+use App\Modules\Playlists\Helper\FillDefault;
 use App\Modules\Playlists\Services\AclValidator;
 use App\Modules\Playlists\Services\PlaylistsDatatableService;
 use App\Modules\Playlists\Services\PlaylistsService;
@@ -68,23 +69,6 @@ class Orchestrator
 		$this->playlistId = $this->id('playlist_id');
 		if ($this->playlistId === 0)
 			return $this->responseBuilder->invalidPlaylistId($response);
-
-		return null;
-	}
-
-	/**
-	 * @throws CoreException
-	 * @throws FrameworkException
-	 */
-	public function validateShufflePicking(ResponseInterface $response): ?ResponseInterface
-	{
-		$answer = $this->validate($response);
-		if ($answer !== null)
-			return $answer;
-
-		// the number of the items which are played: 1 or more
-		if ($this->id('shuffle_picking') === 0)
-			return $this->responseBuilder->missingPickingValue($response);
 
 		return null;
 	}
@@ -163,25 +147,19 @@ class Orchestrator
 	 * @throws ModuleException
 	 * @throws UserException
 	 */
-	public function toggleShuffle(ResponseInterface $response): ResponseInterface
+	public function storeSettings(ResponseInterface $response): ResponseInterface
 	{
-		$data = $this->playlistsService->toggleShuffle($this->playlistId);
-		if ($data['affected'] === 0)
-			return $this->responseBuilder->playlistNotFound($response);
+		$value       = $this->input['fill_default'] ?? null;
+		$fillDefault = is_string($value) ? FillDefault::tryFrom($value) : null;
+		if ($fillDefault === null)
+			return $this->responseBuilder->invalidFillDefault($response);
 
-		return $this->responseBuilder->generalSuccess($response, ['playlist_metrics' => $data['playlist_metrics']]);
-	}
+		// the number of the items which are played, 0 for all
+		$picking = $this->optionalInt('shuffle_picking');
+		if ($picking === null)
+			return $this->responseBuilder->missingPickingValue($response);
 
-	/**
-	 * @throws CoreException
-	 * @throws Exception
-	 * @throws FrameworkException
-	 * @throws ModuleException
-	 * @throws UserException
-	 */
-	public function shufflePicking(ResponseInterface $response): ResponseInterface
-	{
-		$data = $this->playlistsService->shufflePicking($this->playlistId, $this->id('shuffle_picking'));
+		$data = $this->playlistsService->storeSettings($this->playlistId, $this->scalarText('shuffle') === '1', $picking, $fillDefault);
 		if ($data['affected'] === 0)
 			return $this->responseBuilder->playlistNotFound($response);
 

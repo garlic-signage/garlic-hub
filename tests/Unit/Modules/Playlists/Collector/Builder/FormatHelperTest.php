@@ -24,6 +24,7 @@ namespace Tests\Unit\Modules\Playlists\Collector\Builder;
 
 use App\Modules\Playlists\Collector\Builder\FormatHelper;
 use App\Modules\Playlists\Helper\ExportSmil\items\Base;
+use App\Modules\Playlists\Helper\FillDefault;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -82,6 +83,13 @@ class FormatHelperTest extends TestCase
 		$result = FormatHelper::formatMultiZoneItems($screenId, $items);
 
 		static::assertSame($expectedOutput, $result);
+	}
+
+	#[Group('units')]
+	public function testTheSequenceHasTheFillDefaultOfThePlaylist(): void
+	{
+		static::assertStringContainsString('<seq repeatCount="indefinite" fillDefault="freeze">', FormatHelper::wrapWithSequence('', FillDefault::FREEZE));
+		static::assertStringContainsString('<seq id="media1" repeatCount="indefinite" fillDefault="remove">', FormatHelper::formatMultiZoneItems(1, '', FillDefault::REMOVE));
 	}
 
 	#[Group('units')]

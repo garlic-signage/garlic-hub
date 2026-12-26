@@ -27,6 +27,7 @@ use App\Framework\Security\Crypt;
 use App\Modules\Playlists\Collector\Builder\BuildHelper;
 use App\Modules\Playlists\Collector\ContentReader;
 use App\Modules\Playlists\Collector\ExternalContentReader;
+use App\Modules\Playlists\Helper\FillDefault;
 use App\Modules\Playlists\Helper\TemplateItemName;
 use Defuse\Crypto\Crypto;
 use GuzzleHttp\Client;
@@ -164,6 +165,32 @@ class ExportServiceTest extends ContainerTestCase
 			static::assertGreaterThan($last, $position, $title . ' is in the wrong place');
 			$last = $position;
 		}
+	}
+
+	/**
+	 * Playlist 3 is nested in 2, 2 in 1. The value is the one of the last export of the nested playlist, the outer
+	 * playlist is not exported again.
+	 */
+	public function testANestedPlaylistHasItsOwnFillDefaultOnlyWhenItIsSet(): void
+	{
+		$this->actingAs(1);
+		foreach ([3, 2, 1] as $playlistId)
+			$this->exportService->exportToSmil($playlistId);
+		$helper = new BuildHelper(new ContentReader($this->workspace->config, $this->workspace->filesystem), new ExternalContentReader($this->workspace->filesystem, new Client(), 'var/smil/playlists'), new NullLogger());
+		static::assertStringNotContainsString('fillDefault', $helper->collectItems(1));
+
+		$this->connection->executeStatement("UPDATE playlists SET fill_default = 'freeze' WHERE playlist_id = 2");
+		static::assertStringNotContainsString('fillDefault', $helper->collectItems(1), 'not exported yet');
+
+		$this->exportService->exportToSmil(2);
+		$items = $helper->collectItems(1);
+		static::assertSame(1, substr_count($items, 'fillDefault'));
+		static::assertMatchesRegularExpression('/<seq title="Bernds Kantine"[^>]* fillDefault="freeze">/', $items);
+		static::assertSame(FillDefault::FREEZE, $helper->findFillDefault(2));
+		static::assertSame(FillDefault::INHERIT, $helper->findFillDefault(1));
+
+		$this->workspace->filesystem->write('var/smil/playlists/1/exclusive.smil', '<priorityClass><seq begin="0" >{ITEMS_2}</seq></priorityClass>');
+		static::assertStringContainsString('<seq begin="0" fillDefault="freeze">', $helper->collectExclusives(1));
 	}
 
 	/**

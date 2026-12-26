@@ -126,7 +126,11 @@ main .composer-header
     font-size: 0.8rem;
     margin-right:0.25rem;
 }
-div:has(#shufflePicking){display: none;}
+#playlistSettingsDialog {width: min(40rem, 92vw);}
+    .playlist-settings {display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; padding: 1rem;}
+    .playlist-settings input[type="checkbox"] {justify-self: start;}
+    .playlist-settings select {width: 100%; min-width: 0;}
+    .playlist-settings .settings-error {grid-column: 1 / -1; margin: 0; color: var(--gh-danger-color);}
 #editItemDialog{width:40%; min-width:min(40rem, 92vw);}
 #editItemContent{padding:1rem;}
 #editItemContent ul{list-style: none;padding:0;margin:0;}

@@ -233,8 +233,7 @@ $app->group('/async', function (RouteCollectorProxy $group) use ($container)
 	$group->post('/playlists/versions/{playlist_id:\d+}', resolve([\App\Modules\Playlists\Controller\PlaylistVersionsController::class, 'restore'], $container));
 	$group->get('/playlists/multizone/{playlist_id:\d+}', resolve([PlaylistsController::class, 'loadZone'], $container));
 	$group->post('/playlists/multizone/{playlist_id:\d+}', resolve([PlaylistsController::class, 'saveZone'], $container));
-	$group->patch('/playlists/shuffle', resolve([PlaylistsController::class, 'toggleShuffle'], $container));
-	$group->patch('/playlists/picking', resolve([PlaylistsController::class, 'shufflePicking'], $container));
+	$group->patch('/playlists/settings', resolve([PlaylistsController::class, 'storeSettings'], $container));
 
 	$group->get('/playlists/items/load/{playlist_id:\d+}', resolve([ItemsController::class, 'loadItems'], $container));
 	$group->get('/playlists/items/preview/{playlist_id:\d+}', resolve([ItemsController::class, 'loadPreview'], $container));

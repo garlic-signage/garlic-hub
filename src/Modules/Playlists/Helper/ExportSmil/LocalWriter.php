@@ -24,6 +24,7 @@ namespace App\Modules\Playlists\Helper\ExportSmil;
 use App\Framework\Config\Config;
 use App\Framework\Exceptions\CoreException;
 use JsonException;
+use App\Modules\Playlists\Helper\FillDefault;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
 
@@ -80,7 +81,7 @@ class LocalWriter
 	/**
 	 * @throws FilesystemException
 	 */
-	public function writeSMILFiles(PlaylistContent $playlistContent): void
+	public function writeSMILFiles(PlaylistContent $playlistContent, FillDefault $fillDefault): void
 	{
 		$playlistPath = $this->playlistBasePath.'/'.$this->playlistId;
 		// @infection-ignore-all the file system creates the directories of a file anyway
@@ -88,6 +89,7 @@ class LocalWriter
 		$this->fileSystem->write($playlistPath.'/prefetch.smil', $playlistContent->getContentPrefetch());
 		$this->fileSystem->write($playlistPath.'/items.smil', $playlistContent->getContentElements());
 		$this->fileSystem->write($playlistPath.'/exclusive.smil', $playlistContent->getContentExclusive());
+		$this->fileSystem->write($playlistPath.'/fill_default.txt', $fillDefault->value);
 
 	}
 

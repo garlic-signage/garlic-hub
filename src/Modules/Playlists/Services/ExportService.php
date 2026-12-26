@@ -33,6 +33,7 @@ use App\Framework\Helper\Serialization;
 use App\Framework\Services\AbstractBaseService;
 use App\Modules\Playlists\Helper\ExportSmil\LocalWriter;
 use App\Modules\Playlists\Helper\ExportSmil\PlaylistContent;
+use App\Modules\Playlists\Helper\FillDefault;
 use App\Modules\Playlists\Helper\ItemType;
 use App\Modules\Playlists\Helper\PlaylistMode;
 use App\Modules\Playlists\Helper\ReleaseStatus;
@@ -159,7 +160,7 @@ class ExportService extends AbstractBaseService
 
 		$this->playlistContent->init($playlist, $results['items'])->build();
 		$this->localSmilWriter->initExport($playlist['playlist_id']);
-		$this->localSmilWriter->writeSMILFiles($this->playlistContent);
+		$this->localSmilWriter->writeSMILFiles($this->playlistContent, FillDefault::tryFrom((string) ($playlist['fill_default'] ?? '')) ?? FillDefault::INHERIT);
 		$this->nameLegacyTemplateImages($results['items']);
 
 		return $results['playlist_metrics']->toPlaylistTableArray();

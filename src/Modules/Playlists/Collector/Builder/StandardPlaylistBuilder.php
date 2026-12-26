@@ -38,7 +38,7 @@ class StandardPlaylistBuilder extends AbstractPlaylistBuilder
 		$prefetch  = $this->buildHelper->collectPrefetches($playlistId);
 		$exclusive = $this->buildHelper->collectExclusives($playlistId);
 
-		$formattedItems = FormatHelper::wrapWithSequence($items);
+		$formattedItems = FormatHelper::wrapWithSequence($items, $this->buildHelper->findFillDefault($playlistId));
 
 		return $this->simplePlaylistStructureFactory->create($formattedItems, $prefetch, $exclusive);
 	}

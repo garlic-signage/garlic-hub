@@ -25,6 +25,7 @@ use App\Framework\Config\Config;
 use App\Framework\Exceptions\AccessDeniedException;
 use App\Framework\Exceptions\NotFoundException;
 use App\Framework\Exceptions\TranslatableModuleException;
+use App\Modules\Playlists\Helper\FillDefault;
 use App\Modules\Playlists\Services\PlaylistFiles;
 use App\Modules\Playlists\Services\PlaylistsService;
 use PHPUnit\Framework\Attributes\Group;
@@ -82,45 +83,34 @@ class PlaylistsServiceTest extends ContainerTestCase
 		static::assertSame(0, (int) $this->playlist($id)['filesize']);
 	}
 
-	public function testToggleShuffleTurnsShuffleOnAndOff(): void
+	public function testTheSettingsAreStoredAndTheMetricsAreGivenBack(): void
 	{
 		$this->actingAs(2);
 
-		$result = $this->playlistsService->toggleShuffle(1);
-
-		static::assertSame(1, $result['affected']);
-		static::assertSame(1, (int) $this->playlist(1)['shuffle']);
 		// picking everything: the shuffle does not change the sums
+		$result = $this->playlistsService->storeSettings(1, true, 0, FillDefault::TRANSITION);
 		static::assertSame(
-			['count_items' => 5, 'count_owner_items' => 4, 'filesize' => 1170, 'duration' => 68, 'owner_duration' => 63],
-			$result['playlist_metrics']
+			['affected' => 1, 'playlist_metrics' => ['count_items' => 5, 'count_owner_items' => 4, 'filesize' => 1170, 'duration' => 68, 'owner_duration' => 63]],
+			$result
 		);
+		static::assertSame([1, 0, 'transition'], [(int) $this->playlist(1)['shuffle'], (int) $this->playlist(1)['shuffle_picking'], $this->playlist(1)['fill_default']]);
 
-		$this->playlistsService->toggleShuffle(1);
+		// 2 of 5 items: 68 / 5 * 2 = 27, anna owns 4 of 5 items: 15.75 * 1.6 = 25
+		$result = $this->playlistsService->storeSettings(1, true, 2, FillDefault::INHERIT);
+		static::assertSame([27, 25], [$result['playlist_metrics']['duration'], $result['playlist_metrics']['owner_duration']]);
+		static::assertSame([1, 2, ''], [(int) $this->playlist(1)['shuffle'], (int) $this->playlist(1)['shuffle_picking'], $this->playlist(1)['fill_default']]);
 
+		$result = $this->playlistsService->storeSettings(1, false, 2, FillDefault::INHERIT);
+		static::assertSame(68, $result['playlist_metrics']['duration']);
 		static::assertSame(0, (int) $this->playlist(1)['shuffle']);
 	}
 
-	public function testShufflePickingReturnsTheAverageOfThePickedItems(): void
-	{
-		$this->actingAs(2);
-		$this->playlistsService->toggleShuffle(1);
-
-		$result = $this->playlistsService->shufflePicking(1, 2);
-
-		static::assertSame(1, $result['affected']);
-		static::assertSame(2, (int) $this->playlist(1)['shuffle_picking']);
-		// 2 of 5 items: 68 / 5 * 2 = 27, anna owns 4 of 5 items: 15.75 * 1.6 = 25
-		static::assertSame(27, $result['playlist_metrics']['duration']);
-		static::assertSame(25, $result['playlist_metrics']['owner_duration']);
-	}
-
-	public function testShufflePickingOfAnUnknownPlaylistIsNotFound(): void
+	public function testTheSettingsOfAnUnknownPlaylistAreNotFound(): void
 	{
 		$this->actingAs(2);
 
 		$this->expectException(NotFoundException::class);
-		$this->playlistsService->shufflePicking(999, 2);
+		$this->playlistsService->storeSettings(999, true, 2, FillDefault::INHERIT);
 	}
 
 	public function testUpdateSecureChangesTheGivenFieldsOnly(): void

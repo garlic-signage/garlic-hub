@@ -300,11 +300,16 @@ class UiTemplatesPreparerTest extends TestCase
 	private function stubCircularEditor(array $playlist): void
 	{
 		$this->translatorStub->method('translateArrayForOptions')
-			->willReturnMap([['release_status_selects', UiTemplatesPreparer::MODULE_NAME, ['in_progress' => 'In progress', 'ready' => 'Waiting for release', 'released' => 'Released']]]);
+			->willReturnMap([
+				['release_status_selects', UiTemplatesPreparer::MODULE_NAME, ['in_progress' => 'In progress', 'ready' => 'Waiting for release', 'released' => 'Released']],
+				['fill_default_selects', UiTemplatesPreparer::MODULE_NAME, ['inherit' => 'Default', 'remove' => 'Disappears', 'freeze' => 'Stays', 'hold' => 'Holds', 'transition' => 'Bridges', 'auto' => 'Auto']]
+			]);
 
 		$this->translatorStub->method('translate')
 			->willReturnMap([
+				['fill_default', UiTemplatesPreparer::MODULE_NAME, [], 'After the end'],
 				['composer', UiTemplatesPreparer::MODULE_NAME, [], 'Composer'],
+				['settings', UiTemplatesPreparer::MODULE_NAME, [], 'Playlist settings'],
 				['insert', UiTemplatesPreparer::MODULE_NAME, [], 'Insert'],
 				['settings', 'main', [], 'Settings'],
 				['insert_media', UiTemplatesPreparer::MODULE_NAME, [], 'Insert Media'],
@@ -392,7 +397,13 @@ class UiTemplatesPreparerTest extends TestCase
 					'LANG_TOTAL' => 'Total Media',
 					'LANG_TOTAL_FILESIZE' => 'Total Filesize',
 					'has_time_limit' => [],
+					'LANG_PLAYLIST_SETTINGS' => 'Playlist settings',
 					'LANG_SHUFFLE' => 'Shuffle',
+					'LANG_FILL_DEFAULT' => 'After the end',
+					'fill_default' => [
+						['OPTION' => '', 'LANG_OPTION' => 'Default'], ['OPTION' => 'remove', 'LANG_OPTION' => 'Disappears'], ['OPTION' => 'freeze', 'LANG_OPTION' => 'Stays'],
+						['OPTION' => 'hold', 'LANG_OPTION' => 'Holds'], ['OPTION' => 'transition', 'LANG_OPTION' => 'Bridges'], ['OPTION' => 'auto', 'LANG_OPTION' => 'Auto']
+					],
 					'LANG_JS' => '{"picking_all":"All","request_release":"Ready for release","release_requested":"Waiting for release","released":"Released","ai_inserted":"Inserted"}',
 					'LANG_PICKING_MEDIA_PER_CYCLE' => 'Picking Media Per Cycle',
 					'LANG_PLAYER_EXPORT' => $exportLabel,

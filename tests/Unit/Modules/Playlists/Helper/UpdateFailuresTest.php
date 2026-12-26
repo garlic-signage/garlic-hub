@@ -108,15 +108,13 @@ class UpdateFailuresTest extends TestCase
 	{
 		$playlistsService = $this->createStub(PlaylistsService::class);
 		$playlistsService->method('delete')->willReturn(0);
-		$playlistsService->method('toggleShuffle')->willReturn(['affected' => 0, 'playlist_metrics' => []]);
-		$playlistsService->method('shufflePicking')->willReturn(['affected' => 0, 'playlist_metrics' => []]);
+		$playlistsService->method('storeSettings')->willReturn(['affected' => 0, 'playlist_metrics' => []]);
 		$orchestrator = $this->playlists($playlistsService);
 
-		$orchestrator->setInput(['playlist_id' => '1', 'shuffle_picking' => '2'])->validateShufflePicking(new Response());
+		$orchestrator->setInput(['playlist_id' => '1', 'shuffle' => '1', 'shuffle_picking' => '2', 'fill_default' => ''])->validate(new Response());
 
 		$this->assertError($orchestrator->delete(new Response()), 'Playlist not found.');
-		$this->assertError($orchestrator->toggleShuffle(new Response()), 'Playlist not found.');
-		$this->assertError($orchestrator->shufflePicking(new Response()), 'Playlist not found.');
+		$this->assertError($orchestrator->storeSettings(new Response()), 'Playlist not found.');
 	}
 
 	#[Group('units')]

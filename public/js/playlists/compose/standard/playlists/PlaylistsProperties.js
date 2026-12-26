@@ -25,8 +25,14 @@ export class PlaylistsProperties
 	#totalFilesize    = document.getElementById('totalFilesize');
 	#toggleShuffle    = document.getElementById("toggleShuffle");
 	#shufflePicking   = document.getElementById("shufflePicking");
+	#fillDefault      = document.getElementById("fillDefault");
 	#playerExport     = document.getElementById("playerExport");
-	#pickingValue     = 0;
+	#settingsButton   = document.getElementById("playlistSettings");
+	#settingsDialog   = document.getElementById("playlistSettingsDialog");
+	#settingsError    = document.getElementById("playlistSettingsError");
+	// as they are stored, the fields of the dialog can differ
+	#settings         = {shuffle: 0, shuffle_picking: 0, fill_default: ""};
+	#countItems       = 0;
 	#playlistsService = null;
 	#flashMessageHandler = null;
 	#lang             = null;
@@ -40,36 +46,15 @@ export class PlaylistsProperties
 
 	init(playlistId)
 	{
-		this.#toggleShuffle.addEventListener('click', async () => {
-			const result = await this.#sendSafe(() => this.#playlistsService.toggleShuffle(playlistId));
-			if (result === null)
-			{
-				this.#toggleShuffle.checked = !this.#toggleShuffle.checked; // undo the click
-				return;
-			}
+		this.#settingsButton.addEventListener("click", () => this.#openSettings());
+		this.#toggleShuffle.addEventListener("change", () => { this.#shufflePicking.disabled = !this.#toggleShuffle.checked; });
+		for (const id of ["closePlaylistSettings", "cancelPlaylistSettings"])
+			document.getElementById(id).addEventListener("click", () => this.#settingsDialog.close());
 
-			if (this.#toggleShuffle.checked)
-				this.#shufflePicking.parentElement.style.display = "block";
-			else
-				this.#shufflePicking.parentElement.style.display = "none";
-
-			this.display(result.playlist_metrics);
-			PlaylistsProperties.notifySave();
-		});
-		this.#shufflePicking.addEventListener('change', async () => {
-
-			const result = await this.#sendSafe(() => this.#playlistsService.shufflePicking(playlistId, this.#shufflePicking.value));
-			if (result === null)
-			{
-				this.#shufflePicking.value = this.#pickingValue; // undo the change
-				return;
-			}
-
-			this.#pickingValue = Number(this.#shufflePicking.value);
-			this.display(result.playlist_metrics);
-
-			PlaylistsProperties.notifySave();
-
+		document.getElementById("playlistSettingsForm").addEventListener("submit", async (event) =>
+		{
+			event.preventDefault(); // stays open after an error
+			await this.#saveSettings(playlistId);
 		});
 		this.initExport(playlistId);
 	}
@@ -125,8 +110,8 @@ export class PlaylistsProperties
 
 	setOptions(playlist)
 	{
-		this.#toggleShuffle.checked = playlist.shuffle === 1;
-		this.#pickingValue = Number(playlist.shuffle_picking);
+		this.#settings = {shuffle: Number(playlist.shuffle), shuffle_picking: Number(playlist.shuffle_picking), fill_default: playlist.fill_default ?? ""};
+		this.#showSettingsState();
 		PlaylistsProperties.showExportState(playlist);
 	}
 
@@ -187,51 +172,79 @@ export class PlaylistsProperties
 		this.#totalItems.innerHTML       = playlistMetrics.count_items;
 		this.#totalFilesize.innerHTML    = Utils.formatBytes(playlistMetrics.filesize);
 
-		this.#shufflePicking.disabled    = !this.#toggleShuffle.checked;
-
-		// Stryker disable next-line ConditionalExpression: the same number of items would build the same choice again
-		if (this.#shufflePicking.disabled || playlistMetrics.count_items === this.#shufflePicking.length)
-			return
-
-		// Stryker disable next-line EqualityOperator: an equal value is set to itself
-		if (this.#pickingValue > playlistMetrics.count_items) // if something is deleted
-			this.#pickingValue = playlistMetrics.count_items;
-
-		this.#shufflePicking.innerHTML = "";
-		const countItems = playlistMetrics.count_items
-
-		for (let i = 1; i <= countItems; i++)
-		{
-			const option = document.createElement("option");
-			option.value = i.toString();
-			if(i < countItems)
-				option.textContent = i.toString();
-			else
-				option.textContent = this.#lang.picking_all;
-			if (i === this.#pickingValue)
-				option.selected = true;
-
-			this.#shufflePicking.appendChild(option);
-		}
-
-		this.#calculatePickingValue(countItems);
+		this.#countItems                 = playlistMetrics.count_items;
 	}
 
-	// Stryker disable all: display() has limited the picking to the items before
-	#calculatePickingValue(countItems)
+	#openSettings()
 	{
-		if (this.#pickingValue > countItems)
-		{
-			 this.#pickingValue = countItems;
-		}
+		this.#showSettingsError("");
+		this.#toggleShuffle.checked   = this.#settings.shuffle === 1;
+		this.#shufflePicking.disabled = !this.#toggleShuffle.checked;
+		this.#fillDefault.value       = this.#settings.fill_default;
+		this.#buildPicking();
+		this.#settingsDialog.showModal();
 	}
-	// Stryker restore all
 
 	/**
-	 * Sends the request and shows errors as flash message.
+	 * The last choice is all: 0, so it stays all when items are added.
+	 */
+	#buildPicking()
+	{
+		const options = [];
+		for (let i = 1; i < this.#countItems; i++)
+			options.push([i, i.toString()]);
+		options.push([0, this.#lang.picking_all]);
+
+		this.#shufflePicking.replaceChildren(...options.map(([value, text]) =>
+		{
+			const option       = document.createElement("option");
+			option.value       = value.toString();
+			option.textContent = text;
+			return option;
+		}));
+		const picking = this.#settings.shuffle_picking;
+		// more than there are, when something is deleted
+		this.#shufflePicking.value = (picking < this.#countItems ? picking : 0).toString();
+	}
+
+	async #saveSettings(playlistId)
+	{
+		const settings = {
+			shuffle: this.#toggleShuffle.checked ? 1 : 0,
+			shuffle_picking: Number(this.#shufflePicking.value),
+			fill_default: this.#fillDefault.value
+		};
+		// the flash messages are behind the dialog
+		const result = await this.#sendSafe(() => this.#playlistsService.storeSettings(playlistId, settings), (message) => this.#showSettingsError(message));
+		if (result === null)
+			return;
+
+		this.#settings = settings;
+		this.#showSettingsState();
+		this.display(result.playlist_metrics);
+		PlaylistsProperties.notifySave();
+		this.#settingsDialog.close();
+	}
+
+	#showSettingsError(message)
+	{
+		this.#settingsError.textContent = message;
+		this.#settingsError.hidden      = message === "";
+	}
+
+	/**
+	 * The gear has a colour when something is not the default, like the ones of the items.
+	 */
+	#showSettingsState()
+	{
+		this.#settingsButton.classList.toggle("icon-values-setted", this.#settings.shuffle === 1 || this.#settings.fill_default !== "");
+	}
+
+	/**
+	 * Sends the request and shows errors, as flash message if nothing else is given.
 	 * Returns the result on success, otherwise null.
 	 */
-	async #sendSafe(request)
+	async #sendSafe(request, showError = (message) => this.#flashMessageHandler.showError(message))
 	{
 		try
 		{
@@ -239,11 +252,11 @@ export class PlaylistsProperties
 			if (result.success === true)
 				return result;
 
-			this.#flashMessageHandler.showError(result.error_message);
+			showError(result.error_message);
 		}
 		catch (e)
 		{
-			this.#flashMessageHandler.showError(e.message);
+			showError(e.message);
 		}
 
 		return null;

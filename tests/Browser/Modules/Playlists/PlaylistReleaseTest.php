@@ -77,7 +77,10 @@ class PlaylistReleaseTest extends BrowserTestCase
 		static::assertFalse($this->exportButtonIsEnabled());
 
 		// a change: the release is asked for again
-		$this->click('#toggleShuffle');
+		$this->click('#playlistSettings');
+		$this->waitForVisible('#playlistSettingsDialog');
+		$this->click('#playlistSettingsForm button[type="submit"]');
+		$this->waitForGone('#playlistSettingsDialog');
 		$driver->wait(10)->until(fn() => $this->text('#playerExport') === 'Ready for release');
 		static::assertTrue($this->exportButtonIsEnabled());
 		static::assertSame('in_progress', $this->releaseStatus());
@@ -98,7 +101,10 @@ class PlaylistReleaseTest extends BrowserTestCase
 		static::assertStringNotContainsString('notify-save', (string) $driver->findElement(WebDriverBy::id('playerExport'))->getAttribute('class'));
 
 		// a change: the release is asked for again
-		$this->click('#toggleShuffle');
+		$this->click('#playlistSettings');
+		$this->waitForVisible('#playlistSettingsDialog');
+		$this->click('#playlistSettingsForm button[type="submit"]');
+		$this->waitForGone('#playlistSettingsDialog');
 		$driver->wait(10)->until(fn() => $this->text('#playerExport') === 'Ready for release');
 		static::assertTrue($this->exportButtonIsEnabled());
 		static::assertStringContainsString('notify-save', (string) $driver->findElement(WebDriverBy::id('playerExport'))->getAttribute('class'));

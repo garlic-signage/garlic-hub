@@ -25,6 +25,7 @@ use App\Framework\Helper\Json;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\FrameworkException;
+use App\Modules\Playlists\Helper\FillDefault;
 use App\Modules\Playlists\Services\PlaylistRelease;
 use Doctrine\DBAL\Exception;
 
@@ -215,7 +216,10 @@ readonly class UiTemplatesPreparer
 					'LANG_TOTAL' => $this->translator->translate('total_media', self::MODULE_NAME),
 					'LANG_TOTAL_FILESIZE' => $this->translator->translate('total_filesize', self::MODULE_NAME),
 					'has_time_limit' => $this->rightsChecker->checkTimeLimit($playlist['time_limit']),
+					'LANG_PLAYLIST_SETTINGS' => $this->translator->translate('settings', self::MODULE_NAME),
 					'LANG_SHUFFLE' => $this->translator->translate('shuffle', self::MODULE_NAME),
+					'LANG_FILL_DEFAULT' => $this->translator->translate('fill_default', self::MODULE_NAME),
+					'fill_default' => $this->buildFillDefaults(),
 					'LANG_JS' => Json::encodeForScript([
 						'picking_all' => $this->translator->translate('all', self::MODULE_NAME),
 						...$this->buildReleaseTexts(),
@@ -231,6 +235,23 @@ readonly class UiTemplatesPreparer
 				]
 			]
 		];
+	}
+
+	/**
+	 * Which one is selected the script sets, like the shuffle.
+	 *
+	 * @return list<array{OPTION: string, LANG_OPTION: string}>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function buildFillDefaults(): array
+	{
+		$names   = $this->translator->translateArrayForOptions('fill_default_selects', self::MODULE_NAME);
+		$options = [];
+		foreach (FillDefault::cases() as $case)
+			$options[] = ['OPTION' => $case->value, 'LANG_OPTION' => $names[$case === FillDefault::INHERIT ? 'inherit' : $case->value] ?? $case->value];
+
+		return $options;
 	}
 
 	/**
