@@ -1,0 +1,60 @@
+<h1>Players</h1>
+<p>
+	A player registers itself: enter the address of garlic-hub as content URL on the device. After its first contact it is in the list.
+</p>
+<p>
+	The player asks for news at regular intervals. A change, a command or a new playlist arrives with its next request, not at once.
+</p>
+<img src="/images/help/player-menu.png" alt="The actions of a player" loading="lazy">
+
+<h2>Actions of a player</h2>
+<ul>
+	<li><strong>Select and assign playlist:</strong> only a playlist which was exported has something to play.</li>
+	<li><strong>Send playlist to player (Push):</strong> the player gets it at once. Only for players which garlic-hub reaches directly, see <em>Connection</em> in the remote maintenance.</li>
+	<li><strong>Preview:</strong> plays the assigned playlist in the browser.</li>
+</ul>
+<p>
+	An entry is missing when you have no right for it or when it is not possible, e.g. the preview without a playlist.
+</p>
+
+<h2 id="help-master-data">Master data</h2>
+<p>
+	Owner and location of the player. The location is also shown in the reports of the playlists and media. To save typing, copy the owner or the location from another player. The copied data is stored only when you save.
+</p>
+
+<h2 id="help-reports">Reports</h2>
+<p>
+	The entry is there when an admin has switched on the reports in the system settings. In addition each report has to be switched on for the player in its remote maintenance.
+</p>
+<h3 id="help-reports-played">Plays</h3>
+<p>Every single play. Only media which are set to <em>loggable</em> in the settings of the playlist item are recorded.</p>
+<h3 id="help-reports-statistics">Play statistics</h3>
+<p>The plays per medium. The same file in several playlists is added up.</p>
+<h3 id="help-reports-events">Events</h3>
+<p>What the player reports itself, e.g. a file which could not be loaded. <em>Severity from</em> hides the harmless ones.</p>
+<h3 id="help-reports-system">System</h3>
+<p>Processor, memory, disk and temperature over the time.</p>
+<h3 id="help-reports-connection">Connection</h3>
+<p>When the player asked garlic-hub for news. An outage means only that no request arrived: the player can go on playing without a connection.</p>
+<h3 id="help-reports-inventory">Inventory</h3>
+<p>The files which are on the player now, and those it still loads.</p>
+
+<h2 id="help-remote">Remote maintenance</h2>
+<p>
+	Only for admins. The player needs an assigned playlist, otherwise it does not fetch commands and configuration. garlic-player also needs a supervisor, e.g. garlic-launcher: without it there are only the tabs <em>Reports</em> and <em>Connection</em>.
+</p>
+<h3 id="help-remote-commands">Commands</h3>
+<p>
+	The chosen commands wait until the player fetches them. For a firmware update choose the file from the media library and set the check mark. If the download fails, set the check mark again.
+</p>
+<p>
+	<strong>Caution:</strong> a firmware which does not fit the device can make it unusable.
+</p>
+<h3 id="help-remote-configuration">Configuration</h3>
+<p>
+	The player keeps its own value for an empty field. Without a weekday there is no scheduled restart. Take care with the <em>content URL</em>: with a wrong one the player does not contact garlic-hub any more and can only be corrected on site.
+</p>
+<h3 id="help-remote-reports">Reports</h3>
+<p>Which reports this player sends.</p>
+<h3 id="help-remote-connectivity">Connection</h3>
+<p>The address under which garlic-hub reaches the player in the same network. It is needed to push a playlist.</p>

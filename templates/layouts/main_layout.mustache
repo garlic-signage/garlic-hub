@@ -81,6 +81,9 @@
 				</li>
 			</ul>
 			{{/user_menu}}
+			{{#help}}
+			<button type="button" id="helpButton" class="unit-action" title="{{LANG_HELP}}" aria-label="{{LANG_HELP}}" aria-controls="helpPanel" aria-expanded="false"><i class="bi bi-question-circle"></i></button>
+			{{/help}}
 		</nav>
 	</header>
 	<main>
@@ -106,6 +109,12 @@
 			</ul>
 		</nav>
 	</footer>
+	{{#help}}
+	<aside id="helpPanel" class="help-panel" data-topic="{{TOPIC}}" lang="{{LANGUAGE}}" aria-label="{{LANG_HELP}}" hidden>
+		<button type="button" class="close-button bi bi-x" aria-label="{{LANG_CLOSE}}"></button>
+		{{{CONTENT}}}
+	</aside>
+	{{/help}}
 
 	<script type="module" nonce="{{CSP_NONCE}}">
 		import "/js/main.js";

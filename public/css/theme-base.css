@@ -430,6 +430,34 @@ footer nav ul #compile_time {margin-left: auto;}
 .dashboard ul li span {display: block;}
 
 
+/* the online help (/js/core/HelpPanel.js): beside the page, over it on a small screen */
+#helpButton {font-size: 1.2rem;}
+.help-panel
+{
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 900;
+    box-sizing: border-box;
+    width: min(26rem, 100vw);
+    padding: 1rem;
+    overflow-y: auto;
+    background-color: var(--gh-surface-color);
+    border-left: 1px solid var(--gh-border-color);
+}
+.help-panel[hidden] {display: none;}
+.help-panel .close-button {position: sticky; top: 0; float: right; font-size: 1.5rem;}
+.help-panel h2 {margin: 1.5rem 0 0.5rem 0;}
+.help-panel h3 {margin: 1rem 0 0.25rem 0;}
+.help-panel .current {padding-left: 0.5rem; border-left: 4px solid var(--gh-secondary-color);}
+.help-panel p, .help-panel ul {margin: 0 0 0.5rem 0;}
+.help-panel ul {padding-left: 1.25rem;}
+.help-panel img {display: block; max-width: 100%; margin: 0.5rem 0; border: 1px solid var(--gh-border-color); border-radius: var(--gh-border-radius);}
+@media (min-width: 1000px)
+{
+    body.has-help {padding-right: 26rem;}
+}
+
+
 /* Dark Mode */
 @media (prefers-color-scheme: dark)
 {

@@ -17,6 +17,7 @@
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 import {AdjustMenus} from "./core/AdjustMenus.js";
+import {HelpPanel}   from "./core/HelpPanel.js";
 
 document.addEventListener("DOMContentLoaded", function()
 {
@@ -35,4 +36,12 @@ document.addEventListener("click", function(event)
 	const button = event.target.closest(".message-bar .close-button");
 	if (button !== null)
 		button.parentElement.style.display = "none";
+});
+
+// after the modules of the page: they open the tab which the help belongs to
+window.addEventListener("load", function()
+{
+	const panel = document.getElementById("helpPanel");
+	if (panel !== null)
+		new HelpPanel(panel, document.getElementById("helpButton")).init();
 });

@@ -128,6 +128,7 @@ readonly class TemplatePreparer
 					'LANG_PAGE_HEADER' => $title,
 					'tabs'             => array_map(fn(string $tab): array => [
 						'LINK'        => $page . '?' . http_build_query(['tab' => $tab] + $days),
+						'MODULE'      => $tab,
 						'LANG_MODULE' => $this->translate('reports_' . $tab),
 						'ACTIVE'      => $tab === $openTab ? 'active' : ''
 					], $tabs),

@@ -148,6 +148,7 @@ The reports are in `var/stryker/<group>.html`, the surviving mutants are listed 
 - [DI Container](docs/di-container.md)
 - [Exceptions](docs/exceptions.md)
 - [Input, Validation and Escaping](docs/escaping.md)
+- [Online Help](docs/online-help.md) — how to write a help text
 - [User Administration](docs/user-administration.md) — roles and access levels
 - [API and OAuth2](docs/oauth2.md)
 - [CLI](docs/cli.md)

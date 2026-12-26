@@ -98,6 +98,7 @@ use App\Framework\Utils\Html\FieldsRenderFactory;
 use App\Framework\Utils\Html\FormBuilder;
 use App\Modules\Auth\UserSession;
 use App\Shared\Layout\FlashMessagesBuilder;
+use App\Shared\Layout\HelpBuilder;
 use App\Shared\Layout\LanguageSelectBuilder;
 use App\Shared\Layout\LayoutDataProvider;
 use App\Shared\Layout\MainMenuBuilder;
@@ -172,6 +173,7 @@ $dependencies[LayoutDataProvider::class] = DI\factory(function (ContainerInterfa
 		new UserMenuBuilder($session, $translator, $container->get(SettingsService::class), new AdministrationLinks($container->get(AclHelper::class), $translator, $container->get(SelfUpdate::class))),
 		new LanguageSelectBuilder($translator, $locales),
 		new FlashMessagesBuilder($flash),
+		new HelpBuilder($container->get(Config::class)->getPaths('translationDir'), $locales, $translator),
 		$container->get(CsrfToken::class),
 		$locales,
 		$translator,

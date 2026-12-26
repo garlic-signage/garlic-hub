@@ -28,6 +28,7 @@ use App\Framework\Localization\Locales\Locales;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\Security\CsrfToken;
 use App\Shared\Layout\FlashMessagesBuilder;
+use App\Shared\Layout\HelpBuilder;
 use App\Shared\Layout\LanguageSelectBuilder;
 use App\Shared\Layout\LayoutDataProvider;
 use App\Shared\Layout\MainMenuBuilder;
@@ -68,6 +69,8 @@ class LayoutDataProviderTest extends TestCase
 		$languageSelectStub->method('build')->willReturn([['LOCALE_LONG' => 'de_DE']]);
 		$flashStub = $this->createStub(FlashMessagesBuilder::class);
 		$flashStub->method('build')->willReturn([['MESSAGE_TEXT' => 'Saved']]);
+		$helpStub = $this->createStub(HelpBuilder::class);
+		$helpStub->method('build')->willReturn([]);
 		$csrfTokenStub = $this->createStub(CsrfToken::class);
 		$csrfTokenStub->method('getToken')->willReturn('csrf');
 		$localesStub = $this->createStub(Locales::class);
@@ -76,7 +79,7 @@ class LayoutDataProviderTest extends TestCase
 		$translatorStub = $this->createStub(Translator::class);
 		$translatorStub->method('translate')->willReturnCallback(static fn(string $key, string $module): string => $module . '.' . $key);
 
-		return new LayoutDataProvider($mainMenuStub, $userMenuStub, $languageSelectStub, $flashStub,
+		return new LayoutDataProvider($mainMenuStub, $userMenuStub, $languageSelectStub, $flashStub, $helpStub,
 			$csrfTokenStub, $localesStub, $translatorStub, $this->configStub, static fn(): bool => $isSystemAdmin);
 	}
 
@@ -95,6 +98,7 @@ class LayoutDataProviderTest extends TestCase
 			'main_menu'            => [['URL' => '/login', 'LANG_MENU_POINT' => 'Login']],
 			'user_menu'            => [],
 			'language_select'      => [['LOCALE_LONG' => 'de_DE']],
+			'help'                 => [],
 			'CSRF_TOKEN'           => 'csrf',
 			'CURRENT_LOCALE_LOWER' => 'de',
 			'CURRENT_LOCALE_UPPER' => 'DE',

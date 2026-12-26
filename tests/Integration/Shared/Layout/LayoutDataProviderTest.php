@@ -27,6 +27,7 @@ use App\Framework\Localization\Locales\Locales;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\Security\CsrfToken;
 use App\Shared\Layout\FlashMessagesBuilder;
+use App\Shared\Layout\HelpBuilder;
 use App\Shared\Layout\LanguageSelectBuilder;
 use App\Shared\Layout\LayoutDataProvider;
 use App\Shared\Layout\MainMenuBuilder;
@@ -242,6 +243,7 @@ class LayoutDataProviderTest extends ContainerTestCase
 			$this->container->get(UserMenuBuilder::class),
 			$this->container->get(LanguageSelectBuilder::class),
 			$this->container->get(FlashMessagesBuilder::class),
+			$this->createStub(HelpBuilder::class),
 			$this->container->get(CsrfToken::class),
 			$this->container->get(Locales::class),
 			$this->container->get(Translator::class),
