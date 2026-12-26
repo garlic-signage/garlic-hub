@@ -43,6 +43,13 @@ enum TransitionVariant: string
 	case TOP_RIGHT_DIAGONAL    = 'topRightDiagonal';
 	case BOTTOM_RIGHT_DIAGONAL = 'bottomRightDiagonal';
 	case BOTTOM_LEFT_DIAGONAL  = 'bottomLeftDiagonal';
+	case VERTICAL              = 'vertical';
+	case HORIZONTAL            = 'horizontal';
+	case DIAGONAL_BOTTOM_LEFT  = 'diagonalBottomLeft';
+	case DIAGONAL_TOP_LEFT     = 'diagonalTopLeft';
+	case CIRCLE                = 'circle';
+	case TOP_LEFT              = 'topLeft';
+	case TOP_RIGHT             = 'topRight';
 
 	public function toAttributes(bool $isReverse): string
 	{

@@ -136,7 +136,9 @@ class TransitionsTest extends ContainerTestCase
 		static::assertStringContainsString('<input type="radio" name="default" value="2" checked', $html);
 		static::assertStringContainsString('<option value="topToBottom" selected>', $html);
 		static::assertStringContainsString('<option value="clockwiseNine" selected>', $html);
-		static::assertStringContainsString('name="transitions[3][reverse]" value="1" checked data-type="irisWipe clockWipe snakeWipe"', $html);
+		static::assertStringContainsString('name="transitions[3][reverse]" value="1" checked data-type="irisWipe clockWipe snakeWipe barnDoorWipe ellipseWipe diagonalWipe"', $html);
+		// every text is translated
+		static::assertDoesNotMatchRegularExpression('/transition_(type|variant)_/', $html);
 		static::assertStringContainsString('name="transitions[new][name]" value=""', $html);
 	}
 }

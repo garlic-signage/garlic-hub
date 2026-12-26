@@ -47,6 +47,7 @@ The interface is available in English, German, Spanish, French, Greek and Russia
 | **Media**              | ✅     | Folders with uploads from files, links, screencasts, camera and stock platforms; search by tags, name and description                                                                               |
 | **Online Help**        | 🧪     | Opens beside the page or dialog at the matching section, works without internet, in all languages of the interface                                                                                  |
 | **Playlists**          | ✅     | Export in the industry-standard SMIL format, graphical editor for display zones, preview in the browser; 🧪 settings per item: disable, lock, log, scaling and alignment                            |
+| **Transitions**        | 🧪     | Crossfade and wipes between media, defined by an admin, chosen for all, per playlist or per item, see [Transitions](docs/transitions.md)                                                           |
 | **Scheduling**         | ✅     | Play by date and time, or triggered by access keys, touch/click, date/time or network                                                                                                               |
 | **Templates**          | ✅     | Graphical editor for image templates                                                                                                                                                                |
 | **Players**            | ✅     | Register on first contact, a player on the same machine is connected automatically; push playlists to players in the intranet; 🧪 location and owner per player                                     |
@@ -161,6 +162,7 @@ The reports are in `var/stryker/<group>.html`, the surviving mutants are listed 
 - [Paginator](docs/paginator.md)
 - [Connect a Media Player](docs/connect-media-player.md)
 - [Player Reports](docs/player-reports.md) — how garlic-hub takes them in and where the history is
+- [Transitions](docs/transitions.md) — the types, what the players get and the picture between two media
 - [Multizone Presets](docs/multizone-presets.md) — the fixed layouts of the zone editor and their file
 - [Multizone Export](docs/multizone-export.md) — why the export of a multizone playlist exports nothing of its zones
 

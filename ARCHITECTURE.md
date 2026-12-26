@@ -68,7 +68,7 @@ Wiring of the application.
 - `route.php` — all routes, grouped into HTML pages, `/api` and `/async`.
 - `error_handling.php` — PHP error handler and Slim error middleware (JSON errors for `/api` and `/async`).
 - `services/` — DI definitions, one file per module (`_default.php` for framework and shared services).
-- `settings/` — INI configuration per module (`config_<module>.ini`): the defaults, an update replaces them. What an admin changes on the settings page is in `var/settings`.
+- `settings/` — INI configuration per module (`config_<module>.ini`): the defaults, an update replaces them. What an admin changes on the settings page is in `var/settings`, the transitions of the playlists in `var/settings/transitions.json`.
 
 ### `docs/`
 Project documentation.
@@ -168,6 +168,7 @@ Business code every module needs.
 - `Versioning/` — `UnitVersions`: the earlier states of units in `unit_versions` (templates: the content of the composer; playlists: the exported state, restored with the item ids, items whose media or nested playlist is gone are left out), off by default (`Versioning.enabled`), the newest `max_versions` per unit stay. The module records the state it replaces and restores it itself; the dialog is `public/js/core/UnitVersionsDialog.js`.
 - `Scheduler/` — runs the `ScheduledTask`s which are due (every ten minutes, hourly or daily), remembers their last run in `scheduler_runs`. A module has its tasks in `App\Modules\<Module>\Scheduler\<Module>ScheduledTasks`.
 - `Settings/` — the settings page: `SettingsSchema`, `SettingField` and `SettingsService`.
+- `Transitions/` — the transitions between media which an admin defines on the settings page, in a file and not in the database, see [Transitions](docs/transitions.md).
 - `User/` — the user: `UserEntity`, `UsersService`, tokens and the user repositories.
   - `Repositories/Core|Enterprise` — repositories per edition; Enterprise adds tables.
 

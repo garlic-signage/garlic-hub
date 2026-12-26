@@ -199,7 +199,7 @@ readonly class ShowSettingsController
 		foreach (TransitionType::cases() as $type)
 		{
 			if ($type->variants() !== [])
-				$variants[] = ['TYPE' => $type->value, 'options' => $options('variant', $type->variants(), $transition?->variant?->value)];
+				$variants[] = ['TYPE' => $type->value, 'options' => $options('variant_' . $type->value, $type->variants(), $transition?->variant?->value)];
 		}
 
 		return [
