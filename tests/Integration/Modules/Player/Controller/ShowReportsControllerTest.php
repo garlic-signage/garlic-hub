@@ -328,6 +328,30 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 		static::assertSame([31], json_decode($system['chart'][0]['CHART'], true)['series'][0]['values']);
 	}
 
+	public function testTheSystemShowsTheDeviceOfTheLastReport(): void
+	{
+		$this->takeIn('system-' . self::UUID, '<systemInfo><systemStartTime>2026-12-24T08:00:00Z</systemStartTime><systemTimeZone>UTC</systemTimeZone>'
+			. '<network><interface id="eth0"><type>ethernet</type><mac>00:11:22:33:44:55</mac><ip>192.0.2.7</ip><netmask>255.255.255.0</netmask><ip_v6>2001:db8::1</ip_v6><ip_v6>2001:db8::2</ip_v6></interface></network>'
+			. '<configuration><modelInfo><prop name="modelName" value="X1"/><prop name="PCB" value="b&lt;2"/><prop name="option" value=""/></modelInfo>'
+			. '<factoryDefault><prop name="display.brightness" value="50%"/></factoryDefault>'
+			. '<userPref><prop name="display.brightness" value="80%"/><prop name="net.wifi.password" value="hidden"/><prop name="garlic.uptime.player" value="3725"/><prop name="garlic.memory.player" value="1048576"/></userPref></configuration></systemInfo>'
+			. '<hardwareInfo><hardware id="display:0"><prop name="modelName" value="D1"/></hardware></hardwareInfo>');
+
+		$response = $this->show(['tab' => 'system']);
+		$device   = $this->data($response)['device'][0];
+
+		static::assertSame('2026-12-24 11:00', $device['REPORTED_AT']);
+		static::assertSame([['X1', 'b<2', 'D1'], ['1:02:05', '1.0 MB'], ['80%']], array_map(static fn(array $group): array => array_column($group['row'], 'VALUE'), $device['group']));
+		static::assertSame([$this->text('model'), 'PCB', 'display:0 modelName'], array_column($device['group'][0]['row'], 'NAME'));
+		static::assertSame(['NAME' => 'eth0', 'TYPE' => 'ethernet', 'MAC' => '00:11:22:33:44:55', 'IP' => '192.0.2.7', 'NETMASK' => '255.255.255.0', 'IPV6' => "2001:db8::1\n2001:db8::2"], $device['network'][0]['row'][0]);
+		static::assertStringContainsString('<td>b&lt;2</td>', $this->html($response));
+
+		// the last report is there for every period
+		$data = $this->data($this->show(['tab' => 'system', 'from' => '2026-12-01', 'until' => '2026-12-02']));
+		static::assertArrayHasKey('empty', $data);
+		static::assertArrayHasKey('device', $data);
+	}
+
 	/**
 	 * @param list<array{string,string}> $times from, until
 	 */

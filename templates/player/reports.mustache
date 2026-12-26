@@ -128,6 +128,37 @@
 	{{/chart}}
 	{{/system}}
 
+	{{#device}}
+	<div class="report-columns">
+		{{#group}}
+		<div>
+			<h2>{{LANG_GROUP}}</h2>
+			<table class="report-table">
+				<tbody>
+					{{#row}}
+					<tr><td>{{NAME}}</td><td>{{VALUE}}</td></tr>
+					{{/row}}
+				</tbody>
+			</table>
+		</div>
+		{{/group}}
+	</div>
+	{{#network}}
+	<h2>{{LANG_NETWORK}}</h2>
+	<table class="report-table">
+		<thead>
+			<tr><th>{{LANG_INTERFACE}}</th><th>{{LANG_TYPE}}</th><th>MAC</th><th>IP</th><th>{{LANG_NETMASK}}</th><th>IPv6</th></tr>
+		</thead>
+		<tbody>
+			{{#row}}
+			<tr><td>{{NAME}}</td><td>{{TYPE}}</td><td>{{MAC}}</td><td class="details">{{IP}}</td><td class="details">{{NETMASK}}</td><td class="details">{{IPV6}}</td></tr>
+			{{/row}}
+		</tbody>
+	</table>
+	{{/network}}
+	<p>{{LANG_REPORTED_AT}}: {{REPORTED_AT}}</p>
+	{{/device}}
+
 	{{#connection}}
 	<dl class="report-values">
 		<div><dt>{{LANG_AVAILABLE}}</dt><dd>{{AVAILABLE}}</dd></div>

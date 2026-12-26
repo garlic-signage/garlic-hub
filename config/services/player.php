@@ -73,6 +73,7 @@ use App\Modules\Player\Reports\ReportParser;
 use App\Modules\Player\Reports\ReportStore;
 use App\Modules\Player\Reports\AnalyticsClient;
 use App\Modules\Player\Reports\CommandExecutions;
+use App\Modules\Player\Reports\DeviceState;
 use App\Modules\Player\Reports\ConnectLog;
 use App\Modules\Player\Reports\ConnectLogCollector;
 use App\Modules\Player\Reports\Sinks\AnalyticsConnectSink;
@@ -208,6 +209,10 @@ $dependencies[ConnectLogTask::class] = DI\factory(function (ContainerInterface $
 });
 $dependencies[ReportContentRepository::class] = DI\factory(fn(ContainerInterface $container) => new ReportContentRepository($container->get('SqlConnection')));
 $dependencies[PlayStatistics::class] = DI\factory(fn(ContainerInterface $container) => new PlayStatistics($container->get(ReportContentRepository::class), $container->get(ItemThumbnailResolver::class)));
+$dependencies[DeviceState::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new DeviceState(new ReportParser(), $container->get(Config::class)->getPaths('varDir') . '/reports/current');
+});
 $dependencies[PlayerReportService::class] = DI\factory(function (ContainerInterface $container)
 {
 	return new PlayerReportService(
@@ -215,7 +220,8 @@ $dependencies[PlayerReportService::class] = DI\factory(function (ContainerInterf
 		$container->get(ReportSource::class),
 		$container->get(PlayStatistics::class),
 		$container->get(ReportContentRepository::class),
-		$container->get(PlayerInventoryRepository::class)
+		$container->get(PlayerInventoryRepository::class),
+		$container->get(DeviceState::class)
 	);
 });
 $dependencies[GroupPlays::class] = DI\factory(fn(ContainerInterface $container) => new GroupPlays($container->get(ReportSource::class)));

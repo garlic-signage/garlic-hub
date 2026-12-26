@@ -42,6 +42,29 @@ readonly class TemplatePreparer
 	/** the slices of the pie, the last one is the rest */
 	private const int MAX_SLICES = 9;
 
+	/** property of the player => translation. The others are shown with the name the player gives them */
+	private const array DEVICE_NAMES = [
+		'manufacturer'                         => 'device_manufacturer',
+		'modelName'                            => 'model',
+		'garlic.player.version'                => 'device_version',
+		'garlic.uptime.player'                 => 'device_uptime_player',
+		'garlic.uptime.system'                 => 'device_uptime_system',
+		'garlic.memory.player'                 => 'device_memory',
+		'garlic.memory.player.max'             => 'device_memory_max',
+		'garlic.threads'                       => 'device_threads',
+		'garlic.threads.max'                   => 'device_threads_max',
+		'garlic.throttling'                    => 'device_throttling',
+		'info.playerName'                      => 'player_name',
+		'content.serverUrl'                    => 'content_url',
+		'hardware.videoOut.0.rotation'         => 'rotation',
+		'hardware.audioOut.0.masterSoundLevel' => 'device_volume',
+		'display.brightness'                   => 'device_brightness',
+		'schedule.reboot.days'                 => 'reboot_days',
+		'schedule.reboot.time'                 => 'reboot_time',
+		'time.timeZone'                        => 'system_time_zone',
+		'system.locale'                        => 'device_locale'
+	];
+
 	public function __construct(private Translator $translator, private MediaUrlSigner $mediaUrlSigner) {}
 
 	/**
@@ -440,6 +463,63 @@ readonly class TemplatePreparer
 	private function prepareEmpty(): array
 	{
 		return ['empty' => [['LANG_EMPTY' => $this->translate('reports_empty')]]];
+	}
+
+	/**
+	 * @param array{reported_at: string, device: array<string,string>, player: array<string,string>, settings: array<string,string>, network: list<array<string,list<string>>>}|array{} $device
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function prepareDevice(array $device, ReportPeriod $period): array
+	{
+		if ($device === [])
+			return [];
+
+		$groups = [];
+		foreach (['device', 'player', 'settings'] as $group)
+		{
+			$rows = [];
+			foreach ($device[$group] as $name => $value)
+				$rows[] = ['NAME' => isset(self::DEVICE_NAMES[$name]) ? $this->translate(self::DEVICE_NAMES[$name]) : $name, 'VALUE' => $this->formatProperty($name, $value)];
+			if ($rows !== [])
+				$groups[] = ['LANG_GROUP' => $this->translate('device_group_' . $group), 'row' => $rows];
+		}
+
+		$interfaces = [];
+		foreach ($device['network'] as $interface)
+		{
+			$text         = static fn(string $field): string => implode("\n", $interface[$field] ?? []);
+			$interfaces[] = ['NAME' => $text('id'), 'TYPE' => $text('type'), 'MAC' => $text('mac'), 'IP' => $text('ip'), 'NETMASK' => $text('netmask'), 'IPV6' => $text('ip_v6')];
+		}
+		if ($groups === [] && $interfaces === [])
+			return [];
+
+		return ['device' => [[
+			'LANG_REPORTED_AT' => $this->translate('system_reported_at'),
+			'REPORTED_AT'      => $this->formatTime($device['reported_at'], $period),
+			'group'            => $groups,
+			'network'          => $interfaces === [] ? [] : [[
+				'LANG_NETWORK'   => $this->translate('device_group_network'),
+				'LANG_INTERFACE' => $this->translate('device_interface'),
+				'LANG_TYPE'      => $this->translate('device_interface_type'),
+				'LANG_NETMASK'   => $this->translate('device_netmask'),
+				'row'            => $interfaces
+			]]
+		]]];
+	}
+
+	private function formatProperty(string $name, string $value): string
+	{
+		if (!ctype_digit($value))
+			return $value;
+
+		return match ($name)
+		{
+			'garlic.uptime.player', 'garlic.uptime.system' => $this->formatDuration((int) $value),
+			'garlic.memory.player', 'garlic.memory.player.max' => $this->formatSize((int) $value),
+			default => $value
+		};
 	}
 
 	/**

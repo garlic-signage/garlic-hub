@@ -23,6 +23,7 @@ namespace App\Modules\Player\Services;
 
 use App\Framework\Config\Config;
 use App\Framework\Exceptions\CoreException;
+use App\Modules\Player\Reports\DeviceState;
 use App\Modules\Player\Reports\ReportPeriod;
 use App\Modules\Player\Reports\Sources\ReportSource;
 use App\Modules\Player\Repositories\PlayerInventoryRepository;
@@ -49,7 +50,8 @@ readonly class PlayerReportService
 		private ReportSource $source,
 		private PlayStatistics $statistics,
 		private ReportContentRepository $contentRepository,
-		private PlayerInventoryRepository $inventoryRepository
+		private PlayerInventoryRepository $inventoryRepository,
+		private DeviceState $deviceState
 	) {}
 
 	/**
@@ -172,6 +174,17 @@ readonly class PlayerReportService
 		$step    = max(1, (int) ceil(count($reports) / self::MAX_POINTS));
 
 		return ['latest' => $latest, 'reports' => array_values(array_filter($reports, static fn(int $number): bool => $number % $step === 0, ARRAY_FILTER_USE_KEY))];
+	}
+
+	/**
+	 * The device as the player told it last, whatever the period is. An external server gets the system reports itself.
+	 *
+	 * @return array{reported_at: string, device: array<string,string>, player: array<string,string>, settings: array<string,string>, network: list<array<string,list<string>>>}|array{}
+	 * @throws CoreException
+	 */
+	public function findDevice(string $uuid): array
+	{
+		return $this->config->getConfigValue('server', 'player', 'Reports') === 'external' ? [] : $this->deviceState->find($uuid);
 	}
 
 	/**

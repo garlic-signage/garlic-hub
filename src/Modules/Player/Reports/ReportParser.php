@@ -45,6 +45,11 @@ class ReportParser
 		'resourceURI', 'contentLength', 'transferLength', 'lastModified'
 	];
 
+	/** the parts of a system report with properties; what is in factoryDefault is not in use */
+	private const array DEVICE_SECTIONS = ['modelInfo', 'factoryDefault', 'userPref', 'hardware', 'interface'];
+
+	private const array INTERFACE_FIELDS = ['type', 'mac', 'ip', 'netmask', 'ip_v6'];
+
 	/**
 	 * @throws XmlParsingException
 	 */
@@ -100,6 +105,62 @@ class ReportParser
 
 		if (!$hasLog)
 			throw new XmlParsingException('The report has no ' . $type->logElement() . '.');
+	}
+
+	/**
+	 * The properties of a system report which are not part of the history. Empty ones and secrets are left out.
+	 *
+	 * @return array{reported_at: string, device: array<string,string>, player: array<string,string>, settings: array<string,string>, network: list<array<string,list<string>>>}
+	 * @throws XmlParsingException
+	 */
+	public function parseDevice(string $path): array
+	{
+		$date    = '';
+		$section = '';
+		$prefix  = '';
+		$device  = $player = $settings = $network = [];
+		foreach ($this->elements($path) as $reader)
+		{
+			$name = $reader->localName;
+			if ($reader->nodeType === XMLReader::END_ELEMENT)
+			{
+				$section = $name === $section ? '' : $section;
+				continue;
+			}
+
+			if (in_array($name, self::DEVICE_SECTIONS, true))
+			{
+				$id      = trim((string) $reader->getAttribute('id'));
+				$section = $reader->isEmptyElement ? '' : $name;
+				$prefix  = $name === 'hardware' ? $id . ' ' : '';
+				if ($name === 'interface')
+					$network[] = ['id' => [$id]];
+			}
+			elseif ($name === 'date' && $date === '')
+				$date = trim($reader->readString());
+			elseif ($name === 'prop')
+			{
+				$property = trim((string) $reader->getAttribute('name'));
+				$value    = trim((string) $reader->getAttribute('value'));
+				if ($value === '' || preg_match('/passw|secret|token|psk|key$/i', $property) === 1)
+					continue;
+
+				if ($section === 'modelInfo' || $section === 'hardware')
+					$device[$prefix . $property] = $value;
+				elseif ($section === 'userPref' && str_starts_with($property, 'garlic.'))
+					$player[$property] = $value;
+				elseif ($section === 'userPref')
+					$settings[$property] = $value;
+			}
+			elseif ($section === 'interface' && $network !== [] && in_array($name, self::INTERFACE_FIELDS, true))
+			{
+				$value = trim($reader->readString());
+				if ($value !== '')
+					$network[count($network) - 1][$name][] = $value;
+			}
+		}
+
+		return ['reported_at' => $this->time($date), 'device' => $device, 'player' => $player, 'settings' => $settings, 'network' => $network];
 	}
 
 	/**

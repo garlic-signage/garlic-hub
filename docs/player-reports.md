@@ -15,6 +15,10 @@ executions of the commands are in the device management. The pages are the same 
 own Parquet files or the API of garlic-analytics. For the latter the settings need the address of the API and a key with
 the scopes `read` and `ingest`. Without the address only the inventory is shown.
 
+The tab of the system shows below the charts what the last system report has beside the history: device, player, settings
+and network. It is read from `var/reports/current`, so it is missing with the server *external*. Passwords and keys are
+never shown.
+
 ```bash
 bin/console apikey:create garlic-hub --scope=ingest --scope=read
 ```

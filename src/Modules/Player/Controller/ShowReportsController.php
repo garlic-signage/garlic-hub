@@ -207,7 +207,7 @@ readonly class ShowReportsController
 			'played' => $this->templatePreparer->preparePlayed((int) $player['player_id'], $this->reportService->findPlayed($uuid, $period, $page), $period, $page),
 			'statistics' => $this->templatePreparer->prepareStatistics($this->reportService->findStatistics($uuid, $period)),
 			'events' => $this->templatePreparer->prepareEvents((int) $player['player_id'], $this->reportService->findEvents($uuid, $period, $minType, $page), $period, $minType, $page),
-			'system' => $this->templatePreparer->prepareSystem($this->reportService->findSystem($uuid, $period), $period),
+			'system' => $this->templatePreparer->prepareSystem($this->reportService->findSystem($uuid, $period), $period) + $this->templatePreparer->prepareDevice($this->reportService->findDevice($uuid), $period),
 			'connection' => $this->templatePreparer->prepareConnection($this->reportService->findConnection($uuid, $period, new DateTimeImmutable()), $period),
 			default  => $this->templatePreparer->prepareInventory($this->reportService->findInventory((int) $player['player_id']))
 		};
