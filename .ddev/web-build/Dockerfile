@@ -2,11 +2,11 @@
 ARG TARGETARCH
 RUN set -eu; \
     case "$TARGETARCH" in \
-        amd64) SHA256=6e89deac1ebbc36eed0291caf8b567b030c7b86ac35998f71854e22b3c5d5e2f ;; \
-        arm64) SHA256=c544e92c9b7c31fc53c2139802cabd8e2d1b2b3e3f933117f31611239c1402db ;; \
+        amd64) SHA256=b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca ;; \
+        arm64) SHA256=84e37891fcc45c887e30220f51a4914995cd8174139e87f8efd311ac83c956a7 ;; \
     esac; \
-    curl -fsSL --retry 3 -o /tmp/duckdb.zip "https://github.com/duckdb/duckdb/releases/download/v1.5.6/duckdb_cli-linux-$TARGETARCH.zip"; \
-    echo "$SHA256  /tmp/duckdb.zip" | sha256sum -c -; \
-    unzip -q /tmp/duckdb.zip -d /usr/local/bin; \
+    curl -fsSL --retry 3 -o /tmp/duckdb.tar.gz "https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-$TARGETARCH.tar.gz"; \
+    echo "$SHA256  /tmp/duckdb.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/duckdb.tar.gz -C /usr/local/bin --no-same-owner duckdb; \
     chmod 755 /usr/local/bin/duckdb; \
-    rm /tmp/duckdb.zip
+    rm /tmp/duckdb.tar.gz
