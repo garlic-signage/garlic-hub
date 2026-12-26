@@ -46,6 +46,7 @@ class Orchestrator
 		'videos'    => ['video'],
 		'audios'    => ['audio'],
 		'documents' => ['application/pdf'],
+		'playable'  => MediaService::PLAYABLE_MIME_TYPES,
 		'firmware'  => FirmwareService::MIME_TYPES,
 	];
 

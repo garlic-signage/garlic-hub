@@ -123,12 +123,15 @@ function createItem(changes = {}, {edition = 'core', master = false} = {})
 	const widgets  = new FakeEditorFactory();
 	const plays    = new FakeEditorFactory();
 	const triggers = new FakeEditorFactory();
-	const item     = new Item(itemData(changes), service, widgets, plays, triggers);
+	const settings = new FakeEditorFactory();
+	const metrics  = [];
+	const item     = new Item(itemData(changes), service, widgets, plays, triggers, settings);
+	item.onMetricsChanged = (playlistMetrics) => metrics.push(playlistMetrics);
 	item.belongsToMasterPlaylist = master;
 	dom.document.getElementById('playlist').appendChild(item.buildItemElement());
 
 	return {
-		document: dom.document, service, widgets, plays, triggers, item,
+		document: dom.document, service, widgets, plays, triggers, settings, metrics, item,
 		element: dom.document.getElementById('itemId-12'),
 		find: (selector) => dom.document.querySelector('#itemId-12 ' + selector),
 		[Symbol.dispose]: () => dom[Symbol.dispose]()
@@ -170,16 +173,16 @@ Deno.test('the item shows its thumbnail, name and duration', () =>
 	assertEquals(page.find('.actions').getAttribute('data-item-id'), '12');
 });
 
-Deno.test('a medium of the core edition has preview, conditional play and delete', () =>
+Deno.test('a medium of the core edition has preview, conditional play, settings and delete', () =>
 {
 	using page = createItem();
 
-	assertEquals(actions(page), ['item-preview', 'conditional-play', 'delete-item']);
+	assertEquals(actions(page), ['item-preview', 'conditional-play', 'edit-settings', 'delete-item']);
 	assertSameElement(page.item.previewAction, page.find('.item-preview'));
 	assertSameElement(page.item.conditionalPlayAction, page.find('.conditional-play'));
 	assertSameElement(page.item.deleteItemAction, page.find('.delete-item'));
 	assertSameElement(page.item.editTriggerAction, null);
-	assertSameElement(page.item.editSettingsAction, null);
+	assertSameElement(page.item.editSettingsAction, page.find('.edit-settings'));
 	assertSameElement(page.item.copyItemAction, null);
 });
 
@@ -204,7 +207,7 @@ Deno.test('the trigger is only in a master playlist', () =>
 {
 	{
 		using page = createItem({}, {master: true});
-		assertEquals(actions(page), ['item-preview', 'conditional-play', 'edit-trigger', 'delete-item']);
+		assertEquals(actions(page), ['item-preview', 'conditional-play', 'edit-trigger', 'edit-settings', 'delete-item']);
 	}
 	{
 		using page = createItem({}, {master: false});
@@ -220,6 +223,67 @@ Deno.test('conditional play and trigger with values are marked', () =>
 
 		assertEquals(page.find('.conditional-play').classList.contains('icon-values-setted'), marked, String(value));
 		assertEquals(page.find('.edit-trigger').classList.contains('icon-values-setted'), marked, String(value));
+	}
+});
+
+Deno.test('the settings are marked when one is set, a disabled item is dimmed', () =>
+{
+	for (const [flags, properties, marked, disabled] of [
+		[undefined, undefined, false, false], [0, '', false, false], [0, 'a:0:{}', false, false],
+		[4, '', true, false], [0, 'a:1:{s:3:"fit";}', true, false], [1, '', true, true], [3, '', true, true]])
+	{
+		using page = createItem({flags, properties});
+
+		assertEquals(page.find('.edit-settings').classList.contains('icon-values-setted'), marked, flags + String(properties));
+		assertEquals(page.element.classList.contains('disabled'), disabled, String(flags));
+	}
+});
+
+Deno.test('saved settings change the item and the metrics of the playlist', async () =>
+{
+	using page = createItem({flags: 0, properties: ''});
+
+	await fire(page.find('.edit-settings'), 'click');
+	const [settings] = page.settings.created;
+	assertEquals(settings.calls[0], ['fetch', 12]);
+	settings.calls[1][1]({flags: 1, properties: '', playlist_metrics: {duration: 5}});
+
+	assertEquals(page.element.classList.contains('disabled'), true);
+	assertEquals(page.find('.edit-settings').classList.contains('icon-values-setted'), true);
+	assertEquals(page.metrics, [{duration: 5}]);
+
+	settings.calls[1][1]({flags: 0, properties: '', playlist_metrics: {duration: 15}});
+	assertEquals(page.element.classList.contains('disabled'), false);
+	assertEquals(page.find('.edit-settings').classList.contains('icon-values-setted'), false);
+});
+
+Deno.test('settings which could not be loaded show the error and no dialog', async () =>
+{
+	using page = createItem();
+	page.settings.answer = {success: false, error_message: 'Not allowed'};
+
+	await fire(page.find('.edit-settings'), 'click');
+
+	assertEquals(errors(page), ['Not allowed']);
+	assertEquals(page.settings.created[0].calls.length, 1);
+});
+
+Deno.test('an item locked by an admin can only be looked at and moved', async () =>
+{
+	{
+		using page = createItem({is_locked: true, flags: 3, mimetype: 'application/widget', content_data: 'a:1:{}'}, {master: true});
+
+		assertEquals(actions(page), ['item-preview']);
+		assertEquals([page.item.deleteItemAction === null, page.item.editSettingsAction === null], [true, true]);
+		assertEquals(page.find('.item-name').hasAttribute('contenteditable'), false);
+		assertEquals(page.element.getAttribute('draggable'), 'true');
+		assertEquals(page.element.classList.contains('disabled'), true);
+		await fire(page.find('.item-duration'), 'click');
+		assertSameElement(page.find('.item-duration-input'), null);
+	}
+	{
+		using page = createItem({is_locked: true, item_type: 'playlist', file_resource: '9'});
+		assertEquals(actions(page), ['item-preview', 'link-playlist']);
 	}
 });
 

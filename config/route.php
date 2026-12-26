@@ -41,6 +41,7 @@ use App\Modules\Player\Controller\ShowMasterDataController;
 use App\Modules\Playlists\Controller\ConditionalPlayController;
 use App\Modules\Playlists\Controller\ExportController;
 use App\Modules\Playlists\Controller\ItemsController;
+use App\Modules\Playlists\Controller\ItemSettingsController;
 use App\Modules\Playlists\Controller\PlaylistsController;
 use App\Modules\Playlists\Controller\ShowComposeController;
 use App\Modules\Playlists\Controller\ShowDatatableController;
@@ -235,6 +236,8 @@ $app->group('/async', function (RouteCollectorProxy $group) use ($container)
 	$group->patch('/playlists/widget/save', resolve([WidgetsController::class, 'save'], $container));
 	$group->get('/playlists/item/conditional-play/{item_id:\d+}', resolve([ConditionalPlayController::class, 'fetch'], $container));
 	$group->patch('/playlists/item/conditional-play', resolve([ConditionalPlayController::class, 'save'], $container));
+	$group->get('/playlists/item/settings/{item_id:\d+}', resolve([ItemSettingsController::class, 'fetch'], $container));
+	$group->patch('/playlists/item/settings', resolve([ItemSettingsController::class, 'save'], $container));
 	$group->get('/playlists/item/begin-trigger/{item_id:\d+}', resolve([TriggerController::class, 'fetchTrigger'], $container));
 	$group->patch('/playlists/item/begin-trigger', resolve([TriggerController::class, 'save'], $container));
 	$group->get('/playlist-item/composer/load/{item_id}', resolve([ShowTemplateComposer::class, 'load'], $container));

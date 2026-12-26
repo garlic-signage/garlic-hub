@@ -66,6 +66,17 @@ class ResponseBuilder extends BaseResponseBuilder
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
+	public function invalidItemSettings(ResponseInterface $response): ResponseInterface
+	{
+		return $this->jsonResponseHandler->jsonError(
+			$response, $this->translator->translate('invalid_item_settings', 'playlists')
+		);
+	}
+
+	/**
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
 	public function invalidTriggerData(ResponseInterface $response): ResponseInterface
 	{
 		return $this->jsonResponseHandler->jsonError(

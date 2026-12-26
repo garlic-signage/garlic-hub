@@ -278,6 +278,24 @@ class PlaylistsService extends AbstractBaseService
 	}
 
 	/**
+	 * Whether the current user is an admin of the playlist: he locks its items.
+	 *
+	 * @param array<string,mixed> $playlist
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws UserException
+	 */
+	public function isAdmin(array $playlist): bool
+	{
+		$unit = ['UID' => (int) $playlist['UID']];
+		if (isset($playlist['company_id']))
+			$unit['company_id'] = (int) $playlist['company_id'];
+
+		return $this->aclValidator->isAdmin($this->userSession->getUID(), $unit);
+	}
+
+	/**
 	 * A playlist which goes into another playlist, a zone or onto a player: a viewer may use it, too.
 	 *
 	 * @return array<string,mixed>

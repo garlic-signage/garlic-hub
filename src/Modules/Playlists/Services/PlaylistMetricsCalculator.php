@@ -27,6 +27,7 @@ use App\Framework\Exceptions\ModuleException;
 use App\Framework\Exceptions\TranslatableModuleException;
 use App\Framework\Exceptions\UserException;
 use App\Modules\Auth\UserSession;
+use App\Modules\Playlists\Helper\ItemFlags;
 use App\Modules\Playlists\Helper\PlaylistMetrics;
 use App\Modules\Playlists\Repositories\ItemsRepository;
 use Doctrine\DBAL\Exception;
@@ -68,6 +69,7 @@ class PlaylistMetricsCalculator
 	 */
 	public function calculateFromItems(array $playlist, array $items): PlaylistMetrics
 	{
+		$countEntries      = 0;
 		$countOwnerEntries = 0;
 		$fileSize          = 0;
 		$duration          = 0;
@@ -76,6 +78,11 @@ class PlaylistMetricsCalculator
 		foreach ($items as $item)
 		{
 			$fileSize += $item['item_filesize'];
+			// not played, but the player loads the file
+			if (ItemFlags::disabled->isIn((int) $item['flags']))
+				continue;
+
+			$countEntries++;
 			$duration += (int) round($item['item_duration']);
 
 			if ($playlist['UID'] === $item['UID'])
@@ -85,7 +92,7 @@ class PlaylistMetricsCalculator
 			}
 		}
 
-		return $this->createMetrics($playlist, count($items), $countOwnerEntries, $fileSize, $duration, $ownerDuration);
+		return $this->createMetrics($playlist, $countEntries, $countOwnerEntries, $fileSize, $duration, $ownerDuration);
 	}
 
 	/**

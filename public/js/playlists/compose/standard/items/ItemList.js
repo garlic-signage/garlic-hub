@@ -65,6 +65,7 @@ export class ItemList
 	{
 		const item = this.#itemFactory.create(itemData, this.#itemsService);
 		item.belongsToMasterPlaylist = this.#isMasterPlaylist;
+		item.onMetricsChanged = (playlistMetrics) => this.displayPlaylistMetrics(playlistMetrics);
 		this.#itemsList[itemData.item_id] = item;
 		
 		// console.log('Listenlänge', this.#dropTarget.children.length, 'Position', position);

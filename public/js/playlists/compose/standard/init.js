@@ -33,6 +33,7 @@ import {PlaylistsService} from "./playlists/PlaylistsService.js";
 import {WidgetFactory} from "./editors/WidgetFactory.js";
 import {ConditionalPlayFactory} from "./editors/ConditionalPlayFactory.js";
 import {TriggerFactory} from "./editors/TriggerFactory.js";
+import {ItemSettingsFactory} from "./editors/ItemSettingsFactory.js";
 import {TemplatesService} from "../../../templates/TemplatesService.js";
 import {AiFiller} from "./ai/AiFiller.js";
 
@@ -44,7 +45,7 @@ document.addEventListener("DOMContentLoaded", async function ()
 	const playlistsService    = new PlaylistsService(new FetchClient());
 	const itemsService        = new ItemsService(new FetchClient());
 	const playlistsProperties = new PlaylistsProperties(playlistsService, new FlashMessageHandler(), lang);
-	const itemFactory         = new ItemFactory(new WidgetFactory(), new ConditionalPlayFactory(), new TriggerFactory());
+	const itemFactory         = new ItemFactory(new WidgetFactory(), new ConditionalPlayFactory(), new TriggerFactory(), new ItemSettingsFactory());
 	const playlistPreview     = new PlaylistPreview(itemsService, new FlashMessageHandler());
 	const itemsList           = new ItemList(itemFactory, itemsService, dropTarget, playlistsProperties, playlistPreview);
 	const dragDropHandler     = new DragDropHandler(dropTarget, itemsService, itemsList);

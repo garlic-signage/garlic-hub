@@ -83,6 +83,8 @@ class Media extends AbstractInsertItem
 			$playlistData = $this->checkPlaylistAcl($playlistId);
 
 			$media = $this->mediaService->fetchMedia((string) $insertId); // checks rights, too
+			if (!MediaService::isPlayable((string) $media['mimetype']))
+				throw new TranslatableModuleException('playlists', 'media_not_playable', ['media_id' => $insertId]);
 
 			/*			if (!$this->allowedByTimeLimit($playlistId, $playlistData['time_limit']))
 							throw new ModuleException('items', 'Playlist time limit exceeds');

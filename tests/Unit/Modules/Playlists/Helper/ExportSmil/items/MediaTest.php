@@ -135,7 +135,7 @@ class MediaTest extends TestCase
 	#[Group('units')]
 	public function testCollectParametersWithFileDatasource(): void
 	{
-		$item = ['item_id' => 1, 'datasource' => 'file', 'flags' => 0];
+		$item = ['item_id' => 1, 'datasource' => 'file', 'flags' => 4];
 		$this->concreteMedia = new ConcreteMedia($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub,);
 
 		$result = $this->concreteMedia->testCollectParameters();
@@ -149,12 +149,23 @@ class MediaTest extends TestCase
 	#[Group('units')]
 	public function testCollectParametersWithNonFileDatasource(): void
 	{
-		$item = ['item_id' => 1, 'smil_playlist_item_id' => 123, 'datasource' => 'stream', 'flags' => 0];
+		$item = ['item_id' => 1, 'smil_playlist_item_id' => 123, 'datasource' => 'stream', 'flags' => 4];
 		$this->concreteMedia = new ConcreteMedia($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub,);
 
 		$result = $this->concreteMedia->testCollectParameters();
 
 		static::assertSame(Base::TABSTOPS_PARAMETER . '<param name="logContentId" value="item1" />' . "\n", $result);
+	}
+
+	/**
+	 * Disabled and locked say nothing about the play log.
+	 */
+	#[Group('units')]
+	public function testAMediumWhichIsNotLoggableIsNotInThePlayLog(): void
+	{
+		$this->concreteMedia = new ConcreteMedia($this->configStub, ['item_id' => 1, 'datasource' => 'stream', 'flags' => 3], $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
+
+		static::assertSame('', $this->concreteMedia->testCollectParameters());
 	}
 
 	/**
@@ -178,7 +189,7 @@ class MediaTest extends TestCase
 	#[DataProvider('logContents')]
 	public function testEveryMediumHasItsNameInThePlayLog(array $item, string $expected): void
 	{
-		$this->concreteMedia = new ConcreteMedia($this->configStub, $item + ['item_id' => 123, 'flags' => 0], $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
+		$this->concreteMedia = new ConcreteMedia($this->configStub, $item + ['item_id' => 123, 'flags' => 4], $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		static::assertSame(Base::TABSTOPS_PARAMETER . '<param name="logContentId" value="' . $expected . '" />' . "\n", $this->concreteMedia->testLogContent());
 	}

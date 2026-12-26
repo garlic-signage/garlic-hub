@@ -84,6 +84,27 @@ class PlaylistComposerTest extends BrowserTestCase
 		$this->assertNoErrors();
 	}
 
+	public function testTheSettingsOfAnItemAreSaved(): void
+	{
+		$this->login('admin');
+		$this->visit('/playlists/compose/1');
+		$this->waitForVisible('#thePlaylist li.playlist-item');
+		$duration = $this->text('#playlistDuration');
+
+		$this->click('#itemId-1 .edit-settings');
+		$this->waitForVisible('#item_disabled');
+		$this->click('#item_disabled');
+		$this->click('#item_loggable');
+		new WebDriverSelect($this->client()->getWebDriver()->findElement(WebDriverBy::id('item_fit')))->selectByValue('fill');
+		$this->click('#editItemForm button[type="submit"]');
+		$this->waitForGone('#editItemDialog');
+
+		$this->waitForVisible('#itemId-1.disabled .edit-settings.icon-values-setted');
+		static::assertNotSame($duration, $this->text('#playlistDuration'));
+		static::assertSame(['flags' => 5, 'properties' => 'a:1:{s:3:"fit";s:4:"fill";}'], $this->connection->fetchAssociative('SELECT flags, properties FROM playlists_items WHERE item_id = 1'));
+		$this->assertNoErrors();
+	}
+
 	public function testThePreviewGoesThroughThePlaylistAndListsANestedPlaylist(): void
 	{
 		$this->login('admin');

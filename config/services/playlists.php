@@ -50,6 +50,7 @@ use App\Modules\Playlists\Collector\SimplePlaylistStructureFactory;
 use App\Modules\Playlists\Controller\ConditionalPlayController;
 use App\Modules\Playlists\Controller\ExportController;
 use App\Modules\Playlists\Controller\ItemsController;
+use App\Modules\Playlists\Controller\ItemSettingsController;
 use App\Modules\Playlists\Controller\PlaylistsController;
 use App\Modules\Playlists\Controller\ShowComposeController;
 use App\Modules\Playlists\Dashboard\PlaylistsDashboard;
@@ -86,6 +87,7 @@ use App\Modules\Playlists\Services\PlaylistFillingService;
 use App\Modules\Playlists\Services\ExportService;
 use App\Modules\Playlists\Services\InsertItems\InsertItemFactory;
 use App\Modules\Playlists\Services\ItemsService;
+use App\Modules\Playlists\Services\ItemSettingsService;
 use App\Modules\Playlists\Services\PlaylistMetricsCalculator;
 use App\Modules\Playlists\Services\PlaylistFiles;
 use App\Modules\Playlists\Services\PlaylistMetricsUpdater;
@@ -439,6 +441,23 @@ $dependencies[ConditionalPlayController::class] = DI\factory(function (Container
 			new TemplatePreparer($container->get(Translator::class), $container->get(AdapterInterface::class)),
 			$container->get(ConditionalPlayService::class),
 			new Schema(),
+		)
+	);
+});
+$dependencies[ItemSettingsController::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new ItemSettingsController(
+		new \App\Modules\Playlists\Helper\ItemSettings\Orchestrator(
+			new ResponseBuilder($container->get(JsonResponseHandler::class), $container->get(Translator::class)),
+			new \App\Modules\Playlists\Helper\ItemSettings\TemplatePreparer($container->get(Translator::class), $container->get(AdapterInterface::class)),
+			new ItemSettingsService(
+				$container->get(ItemsService::class),
+				$container->get(PlaylistsService::class),
+				$container->get(PlaylistMetricsCalculator::class),
+				$container->get(Transactions::class),
+				$container->get(Config::class)
+			),
+			new \App\Modules\Playlists\Helper\ItemSettings\Schema()
 		)
 	);
 });

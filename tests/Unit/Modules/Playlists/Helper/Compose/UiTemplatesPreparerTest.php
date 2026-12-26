@@ -306,6 +306,7 @@ class UiTemplatesPreparerTest extends TestCase
 			->willReturnMap([
 				['composer', UiTemplatesPreparer::MODULE_NAME, [], 'Composer'],
 				['insert', UiTemplatesPreparer::MODULE_NAME, [], 'Insert'],
+				['settings', 'main', [], 'Settings'],
 				['insert_media', UiTemplatesPreparer::MODULE_NAME, [], 'Insert Media'],
 				['duration', UiTemplatesPreparer::MODULE_NAME, [], 'Duration'],
 				['total_media', UiTemplatesPreparer::MODULE_NAME, [], 'Total Media'],
@@ -367,7 +368,7 @@ class UiTemplatesPreparerTest extends TestCase
 					'/css/external/nouislider.min.css',
 					'/css/playlists/composer.css',
 					'/css/playlists/trigger.css',
-					'/css/playlists/conditional-play.css',
+					'/css/playlists/conditional-play.css', '/css/playlists/item-settings.css',
 					'/css/external/glightbox.min.css'
 				],
 				'footer_scripts' => ['/js/external/glightbox.min.js'],
@@ -398,6 +399,7 @@ class UiTemplatesPreparerTest extends TestCase
 					'RELEASE_REQUEST' => $releaseRequest,
 					'release_waiting' => $releaseWaiting,
 					'LANG_PLAYLIST_PREVIEW' => 'Playlist Preview',
+					'LANG_SETTINGS' => 'Settings',
 					'LANG_ITEM_NAME' => 'Item Name',
 					'LANG_SAVE' => 'Save',
 					'LANG_CANCEL' => 'Cancel'

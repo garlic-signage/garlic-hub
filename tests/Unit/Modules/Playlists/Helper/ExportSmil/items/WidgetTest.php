@@ -64,7 +64,7 @@ class WidgetTest extends TestCase
 		$this->conditionalStub->method('determineExprAttribute')->willReturn('');
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
 
-		$item = ['item_id' => 1, 'item_name' => 'Sample widget', 'item_duration' => 50, 'flags' => 0, 'datasource' => 'file'];
+		$item = ['item_id' => 1, 'item_name' => 'Sample widget', 'item_duration' => 50, 'flags' => 4, 'datasource' => 'file'];
 		$this->widget = new Widget($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		$this->widget->setLink('/path/to/widget.wgt');
@@ -86,7 +86,7 @@ class WidgetTest extends TestCase
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
 
 		$contentData = ['key' => 'value', 'key2' => 'value2'];
-		$item = ['item_id' => 1, 'item_name' => 'Sample widget', 'item_duration' => 50, 'flags' => 0, 'datasource' => 'file', 'content_data' => $contentData];
+		$item = ['item_id' => 1, 'item_name' => 'Sample widget', 'item_duration' => 50, 'flags' => 4, 'datasource' => 'file', 'content_data' => $contentData];
 		$this->widget = new Widget($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		$this->widget->setLink('/path/to/widget.wgt');
@@ -110,7 +110,7 @@ class WidgetTest extends TestCase
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
 
 		$contentData = 'stuff';
-		$item = ['item_id' => 1, 'item_name' => 'Sample widget', 'item_duration' => 50, 'flags' => 0, 'datasource' => 'file', 'content_data' => $contentData];
+		$item = ['item_id' => 1, 'item_name' => 'Sample widget', 'item_duration' => 50, 'flags' => 4, 'datasource' => 'file', 'content_data' => $contentData];
 		$this->widget = new Widget($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		$this->widget->setLink('/path/to/widget.wgt');

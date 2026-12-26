@@ -35,6 +35,7 @@ use App\Modules\Mediapool\Services\MediaService;
 use App\Modules\Playlists\Helper\Compose\ItemPreviewResolver;
 use App\Modules\Playlists\Helper\Compose\ItemThumbnailResolver;
 use App\Modules\Playlists\Helper\ItemDatasource;
+use App\Modules\Playlists\Helper\ItemFlags;
 use App\Modules\Playlists\Helper\ItemType;
 use App\Modules\Playlists\Repositories\ItemsRepository;
 use Doctrine\DBAL\Exception;
@@ -122,6 +123,7 @@ class ItemsService extends AbstractBaseService
 	{
 
 		$playlistData  = $this->playlistsService->loadPureById($playlistId); // checks rights, too
+		$isAdmin       = $this->playlistsService->isAdmin($playlistData);
 		$items         = [];
 		// the join brings the thumbnail format of the mediapool files, channels are not built: the core edition
 		$result        = $this->itemsRepository->findAllByPlaylistIdWithJoins($playlistId, Config::PLATFORM_EDITION_CORE);
@@ -134,6 +136,7 @@ class ItemsService extends AbstractBaseService
 
 			$value['paths']['thumbnail'] = $thumbnail['path'];
 			$value['urls']['thumbnail']  = $thumbnail['url'];
+			$value['is_locked']          = !$isAdmin && ItemFlags::locked->isIn((int) $value['flags']);
 			$items[] = $value;
 		}
 
@@ -206,7 +209,8 @@ class ItemsService extends AbstractBaseService
 	{
 		$item = $this->findItem($itemId);
 
-		$this->playlistsService->loadPureById($item['playlist_id']); // will check for rights
+		$playlist = $this->playlistsService->loadPureById($item['playlist_id']); // will check for rights
+		$this->assertNotLocked($itemId, (int) $item['flags'], $playlist);
 
 		$affected = $this->itemsRepository->update($itemId, $saveData);
 		$this->playlistsService->markEdited((int) $item['playlist_id']);
@@ -228,6 +232,7 @@ class ItemsService extends AbstractBaseService
 		$item = $this->findItem($itemId);
 
 		$playlist = $this->playlistsService->loadPureById($item['playlist_id']); // will check for rights
+		$this->assertNotLocked($itemId, (int) $item['flags'], $playlist);
 		// the player would never come to the next item
 		if ($wantedDuration === 0 && $item['datasource'] === ItemDatasource::STREAM->value)
 			throw new TranslatableModuleException('playlists', 'stream_needs_duration');
@@ -313,7 +318,7 @@ class ItemsService extends AbstractBaseService
 			if (empty($item) || (int) $item['playlist_id'] !== $playlistId)
 				throw new NotFoundException('playlists', 'item_not_found', ['item_id' => $itemId]);
 
-			// todo for Core / Enterprise: Check if item belongs to an admin
+			$this->assertNotLocked($itemId, (int) $item['flags'], $playlistData);
 
 			$deleteId = $this->itemsRepository->delete($itemId);
 			if ($deleteId === 0)
@@ -348,6 +353,22 @@ class ItemsService extends AbstractBaseService
 			throw new NotFoundException('playlists', 'item_not_found', ['item_id' => $itemId]);
 
 		return $item;
+	}
+
+	/**
+	 * An item which an admin locked can only be moved by the others.
+	 *
+	 * @param array<string,mixed> $playlist
+	 * @throws AccessDeniedException
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws UserException
+	 */
+	private function assertNotLocked(int $itemId, int $flags, array $playlist): void
+	{
+		if (ItemFlags::locked->isIn($flags) && !$this->playlistsService->isAdmin($playlist))
+			throw new AccessDeniedException('playlists', 'item_is_locked', ['item_id' => $itemId]);
 	}
 
 	/**

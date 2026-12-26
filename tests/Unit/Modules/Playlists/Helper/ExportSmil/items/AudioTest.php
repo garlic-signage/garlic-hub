@@ -63,7 +63,7 @@ class AudioTest extends TestCase
 		$this->conditionalStub->method('determineExprAttribute')->willReturn('');
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
 
-		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 0, 'datasource' => 'file'];
+		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 4, 'datasource' => 'file'];
 		$audio = new Audio($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		$audio->setLink('/path/to/video.webm');

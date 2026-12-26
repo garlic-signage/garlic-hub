@@ -24,16 +24,18 @@ export class ItemFactory
 	#widgetFactory = null;
 	#conditionalPlayFactory = null;
 	#triggerFactory = null;
+	#itemSettingsFactory = null;
 
-	constructor(widgetFactory, conditionalPlayFactory, triggerFactory)
+	constructor(widgetFactory, conditionalPlayFactory, triggerFactory, itemSettingsFactory)
 	{
 		this.#widgetFactory = widgetFactory;
 		this.#conditionalPlayFactory = conditionalPlayFactory;
 		this.#triggerFactory = triggerFactory;
+		this.#itemSettingsFactory = itemSettingsFactory;
 	}
 
 	create(itemData, itemsService)
 	{
-		return new Item(itemData, itemsService, this.#widgetFactory, this.#conditionalPlayFactory, this.#triggerFactory);
+		return new Item(itemData, itemsService, this.#widgetFactory, this.#conditionalPlayFactory, this.#triggerFactory, this.#itemSettingsFactory);
 	}
 }

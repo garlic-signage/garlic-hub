@@ -64,7 +64,7 @@ class VideoTest extends TestCase
 		$this->conditionalStub->method('determineExprAttribute')->willReturn('');
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
 
-		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 0, 'datasource' => 'file'];
+		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 4, 'datasource' => 'file'];
 		$this->video = new Video($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		$this->video->setLink('/path/to/video.webm');
@@ -85,7 +85,7 @@ class VideoTest extends TestCase
 		$this->conditionalStub->method('determineExprAttribute')->willReturn('');
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
 
-		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 0, 'datasource' => 'stream'];
+		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 4, 'datasource' => 'stream'];
 		$this->video = new Video($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		$this->video->setLink('/path/to/video.webm');
@@ -102,7 +102,7 @@ class VideoTest extends TestCase
 	public function testAStreamOfTheMediapoolHasItsChecksumAsLogId(): void
 	{
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
-		$item = ['item_id' => 7, 'item_name' => 'Live', 'item_duration' => 0, 'flags' => 0, 'datasource' => 'stream', 'item_type' => 'mediapool', 'file_resource' => 'abc'];
+		$item = ['item_id' => 7, 'item_name' => 'Live', 'item_duration' => 0, 'flags' => 4, 'datasource' => 'stream', 'item_type' => 'mediapool', 'file_resource' => 'abc'];
 		$this->video = new Video($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 		$this->video->setLink('https://acme.com/live');
 

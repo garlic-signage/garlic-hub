@@ -52,7 +52,7 @@ class ImageTest extends TestCase
 		$this->endStub         = $this->createStub(Trigger::class);
 		$this->conditionalStub = $this->createStub(Conditional::class);
 
-		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 0, 'datasource' => 'file'];
+		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 4, 'datasource' => 'file'];
 		$this->image = new Image($configStub, $item, $propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub, );
 	}
 

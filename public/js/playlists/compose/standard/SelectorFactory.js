@@ -37,6 +37,8 @@ export class SelectorFactory
 						// Stryker disable next-line StringLiteral: linkedom finds an element for an empty id
 					new MediaSelectorView(new MediaFactory(document.getElementById('mediaTemplate')))
 					);
+					// no documents, archives or firmware in a playlist
+					this.#mediaSelector.filter = "playable";
 				}
 				return this.#mediaSelector;
 			case "playlists":

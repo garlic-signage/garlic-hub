@@ -44,6 +44,9 @@ use Doctrine\DBAL\Exception;
  */
 class MediaService
 {
+	// what a player shows in a playlist, how the MIME types start. A widget is the only playable application
+	public const array PLAYABLE_MIME_TYPES = ['image/', 'video/', 'audio/', 'application/widget'];
+
 	public const int MAX_TAG_LENGTH = 50;
 	public const int MAX_SEARCH_RESULTS = 100;
 
@@ -84,6 +87,11 @@ class MediaService
 	public function getPathOriginals(): string
 	{
 		return $this->pathOriginals;
+	}
+
+	public static function isPlayable(string $mimeType): bool
+	{
+		return array_any(self::PLAYABLE_MIME_TYPES, static fn(string $start): bool => str_starts_with($mimeType, $start));
 	}
 
 	/**

@@ -66,8 +66,8 @@ class PlaylistMetricsCalculatorTest extends TestCase
 	{
 		$playlist = ['UID' => 1, 'shuffle' => 0, 'time_limit' => 0];
 		$items = [
-			['item_filesize' => 100, 'item_duration' => 30, 'UID' => 1],
-			['item_filesize' => 200, 'item_duration' => 40, 'UID' => 2]
+			['flags' => 0, 'item_filesize' => 100, 'item_duration' => 30, 'UID' => 1],
+			['flags' => 0, 'item_filesize' => 200, 'item_duration' => 40, 'UID' => 2]
 		];
 
 		$metrics = $this->calculator->calculateFromItems($playlist, $items);
@@ -91,6 +91,22 @@ class PlaylistMetricsCalculatorTest extends TestCase
 	}
 
 	/**
+	 * It is not played, but the player loads its file.
+	 */
+	#[Group('units')]
+	public function testOfADisabledItemOnlyTheSizeCounts(): void
+	{
+		$items = [
+			['flags' => 6, 'item_filesize' => 100, 'item_duration' => 30, 'UID' => 1],
+			['flags' => 1, 'item_filesize' => 200, 'item_duration' => 40, 'UID' => 1]
+		];
+
+		$metrics = $this->calculator->calculateFromItems(['UID' => 1, 'shuffle' => 0, 'time_limit' => 0], $items);
+
+		static::assertSame(['count_items' => 1, 'count_owner_items' => 1, 'filesize' => 300, 'duration' => 30, 'owner_duration' => 30], $metrics->toFrontendArray());
+	}
+
+	/**
 	 * @throws CoreException
 	 * @throws Exception
 	 * @throws ModuleException
@@ -100,9 +116,9 @@ class PlaylistMetricsCalculatorTest extends TestCase
 	{
 		$playlist = ['UID' => 1, 'time_limit' => 0,  'shuffle' => 1, 'shuffle_picking' => 1];
 		$items = [
-			['item_filesize' => 150, 'item_duration' => 50, 'UID' => 1],
-			['item_filesize' => 150, 'item_duration' => 50, 'UID' => 1],
-			['item_filesize' => 150, 'item_duration' => 50, 'UID' => 1],
+			['flags' => 0, 'item_filesize' => 150, 'item_duration' => 50, 'UID' => 1],
+			['flags' => 0, 'item_filesize' => 150, 'item_duration' => 50, 'UID' => 1],
+			['flags' => 0, 'item_filesize' => 150, 'item_duration' => 50, 'UID' => 1],
 		];
 
 		$metrics = $this->calculator->calculateFromItems($playlist, $items);
@@ -128,9 +144,9 @@ class PlaylistMetricsCalculatorTest extends TestCase
 	{
 		$playlist = ['UID' => 1, 'time_limit' => 0,  'shuffle' => 1, 'shuffle_picking' => 6];
 		$items = [
-			['item_filesize' => 150, 'item_duration' => 50, 'UID' => 1],
-			['item_filesize' => 150, 'item_duration' => 50, 'UID' => 1],
-			['item_filesize' => 150, 'item_duration' => 50, 'UID' => 1],
+			['flags' => 0, 'item_filesize' => 150, 'item_duration' => 50, 'UID' => 1],
+			['flags' => 0, 'item_filesize' => 150, 'item_duration' => 50, 'UID' => 1],
+			['flags' => 0, 'item_filesize' => 150, 'item_duration' => 50, 'UID' => 1],
 		];
 
 		$metrics = $this->calculator->calculateFromItems($playlist, $items);
@@ -157,9 +173,9 @@ class PlaylistMetricsCalculatorTest extends TestCase
 	{
 		$playlist = ['UID' => 1, 'time_limit' => 0,  'shuffle' => 1, 'shuffle_picking' => 1];
 		$items = [
-			['item_filesize' => 150, 'item_duration' => 50, 'UID' => 2],
-			['item_filesize' => 150, 'item_duration' => 50, 'UID' => 2],
-			['item_filesize' => 150, 'item_duration' => 50, 'UID' => 2],
+			['flags' => 0, 'item_filesize' => 150, 'item_duration' => 50, 'UID' => 2],
+			['flags' => 0, 'item_filesize' => 150, 'item_duration' => 50, 'UID' => 2],
+			['flags' => 0, 'item_filesize' => 150, 'item_duration' => 50, 'UID' => 2],
 		];
 
 		$metrics = $this->calculator->calculateFromItems($playlist, $items);
@@ -185,7 +201,7 @@ class PlaylistMetricsCalculatorTest extends TestCase
 	{
 		$playlist = ['UID' => 1, 'playlist_name' => 'Test Playlist', 'time_limit' => 60, 'shuffle' => 0];
 		$items = [
-			['item_filesize' => 100, 'item_duration' => 70, 'UID' => 1]
+			['flags' => 0, 'item_filesize' => 100, 'item_duration' => 70, 'UID' => 1]
 		];
 		$this->userSessionStub->method('getUID')->willReturn(1);
 		$this->aclValidatorStub->method('isSimpleAdmin')->willReturnMap([[1, false]]);
@@ -362,8 +378,8 @@ class PlaylistMetricsCalculatorTest extends TestCase
 	{
 		$playlist = ['UID' => 1, 'shuffle' => 0, 'time_limit' => 0];
 
-		$first  = $this->calculator->calculateFromItems($playlist, [['item_filesize' => 100, 'item_duration' => 30, 'UID' => 1]]);
-		$second = $this->calculator->calculateFromItems($playlist, [['item_filesize' => 5, 'item_duration' => 7, 'UID' => 2]]);
+		$first  = $this->calculator->calculateFromItems($playlist, [['flags' => 0, 'item_filesize' => 100, 'item_duration' => 30, 'UID' => 1]]);
+		$second = $this->calculator->calculateFromItems($playlist, [['flags' => 0, 'item_filesize' => 5, 'item_duration' => 7, 'UID' => 2]]);
 
 		static::assertSame(['filesize' => 100, 'duration' => 30, 'owner_duration' => 30], $first->toPlaylistTableArray());
 		static::assertSame(['filesize' => 5, 'duration' => 7, 'owner_duration' => 0], $second->toPlaylistTableArray());
@@ -381,7 +397,7 @@ class PlaylistMetricsCalculatorTest extends TestCase
 		$this->userSessionStub->method('getUID')->willReturn(9);
 		$this->aclValidatorStub->method('isSimpleAdmin')->willReturnMap([[9, true]]);
 
-		$metrics = $this->calculator->calculateFromItems($playlist, [['item_filesize' => 1, 'item_duration' => 70, 'UID' => 1]]);
+		$metrics = $this->calculator->calculateFromItems($playlist, [['flags' => 0, 'item_filesize' => 1, 'item_duration' => 70, 'UID' => 1]]);
 
 		static::assertSame(70, $metrics->ownerDuration);
 		static::assertSame(500, $this->calculator->calculateRemainingDuration($playlist, 500));
@@ -399,8 +415,8 @@ class PlaylistMetricsCalculatorTest extends TestCase
 	{
 		$playlist = ['UID' => 1, 'shuffle' => 0, 'time_limit' => 0];
 		$items    = [
-			['item_filesize' => 1, 'item_duration' => 10.4, 'UID' => 2],
-			['item_filesize' => 1, 'item_duration' => 10.5, 'UID' => 1],
+			['flags' => 0, 'item_filesize' => 1, 'item_duration' => 10.4, 'UID' => 2],
+			['flags' => 0, 'item_filesize' => 1, 'item_duration' => 10.5, 'UID' => 1],
 		];
 
 		$metrics = $this->calculator->calculateFromItems($playlist, $items);
@@ -511,8 +527,8 @@ class PlaylistMetricsCalculatorTest extends TestCase
 	{
 		$playlist = ['UID' => 1, 'time_limit' => 0, 'shuffle' => 1, 'shuffle_picking' => 0];
 		$items    = [
-			['item_filesize' => 1, 'item_duration' => 10, 'UID' => 1],
-			['item_filesize' => 1, 'item_duration' => 20, 'UID' => 2],
+			['flags' => 0, 'item_filesize' => 1, 'item_duration' => 10, 'UID' => 1],
+			['flags' => 0, 'item_filesize' => 1, 'item_duration' => 20, 'UID' => 2],
 		];
 
 		$metrics = $this->calculator->calculateFromItems($playlist, $items);
@@ -535,14 +551,14 @@ class PlaylistMetricsCalculatorTest extends TestCase
 		$playlist = ['UID' => 1, 'time_limit' => 0, 'shuffle' => 1, 'shuffle_picking' => 1];
 
 		$half  = $this->calculator->calculateFromItems($playlist, [
-			['item_filesize' => 1, 'item_duration' => 10, 'UID' => 2],
-			['item_filesize' => 1, 'item_duration' => 15, 'UID' => 2],
+			['flags' => 0, 'item_filesize' => 1, 'item_duration' => 10, 'UID' => 2],
+			['flags' => 0, 'item_filesize' => 1, 'item_duration' => 15, 'UID' => 2],
 		]);
 		$owner = $this->calculator->calculateFromItems($playlist, [
-			['item_filesize' => 1, 'item_duration' => 30, 'UID' => 1],
-			['item_filesize' => 1, 'item_duration' => 10, 'UID' => 2],
-			['item_filesize' => 1, 'item_duration' => 10, 'UID' => 2],
-			['item_filesize' => 1, 'item_duration' => 10, 'UID' => 2],
+			['flags' => 0, 'item_filesize' => 1, 'item_duration' => 30, 'UID' => 1],
+			['flags' => 0, 'item_filesize' => 1, 'item_duration' => 10, 'UID' => 2],
+			['flags' => 0, 'item_filesize' => 1, 'item_duration' => 10, 'UID' => 2],
+			['flags' => 0, 'item_filesize' => 1, 'item_duration' => 10, 'UID' => 2],
 		]);
 
 		static::assertSame(13, $half->duration);

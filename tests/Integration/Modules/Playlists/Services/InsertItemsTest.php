@@ -27,6 +27,7 @@ use App\Framework\Exceptions\NotFoundException;
 use App\Framework\Exceptions\TranslatableModuleException;
 use App\Framework\Media\MediaUrlSigner;
 use App\Modules\Auth\UserSession;
+use App\Modules\Mediapool\Controller\MediaController;
 use App\Modules\Mediapool\Services\MediaService;
 use App\Modules\Playlists\Helper\TemplateItemName;
 use App\Modules\Playlists\Repositories\ItemsRepository;
@@ -39,8 +40,11 @@ use App\Modules\Playlists\Services\PlaylistMetricsCalculator;
 use App\Modules\Playlists\Services\PlaylistsService;
 use App\Modules\Playlists\Services\WidgetsService;
 use App\Modules\Templates\Services\TemplatesService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\NullLogger;
+use Slim\Psr7\Factory\ServerRequestFactory;
+use Slim\Psr7\Response;
 use Tests\Integration\Support\ContainerTestCase;
 use Tests\Integration\Support\MediaWorkspace;
 
@@ -133,6 +137,48 @@ class InsertItemsTest extends ContainerTestCase
 
 		$item = $this->item((int) $result['item']['item_id']);
 		static::assertSame(['stream', 15, 0], [$item['datasource'], (int) $item['item_duration'], (int) $item['item_filesize']]);
+	}
+
+	#[DataProvider('mimeTypes')]
+	public function testOnlyPlayableMediaAreInsertedAndOffered(string $mimeType, bool $playable): void
+	{
+		$this->actingAs(2);
+		$this->connection->executeStatement('UPDATE mediapool_files SET mimetype = ? WHERE media_id = ?', [$mimeType, 'media-id-0000004']);
+
+		$request = new ServerRequestFactory()->createServerRequest('GET', '/')->withQueryParams(['filter' => 'playable']);
+		$list    = json_decode((string) $this->container->get(MediaController::class)->list($request, new Response(), ['node_id' => '1'])->getBody(), true);
+		static::assertSame($playable, in_array('media-id-0000004', array_column($list['media_list'], 'media_id'), true));
+
+		try
+		{
+			$this->inserter('mediapool')->insert(1, 'media-id-0000004', 2);
+			static::assertTrue($playable);
+			static::assertSame([1, 2, 3, 4, 5, 6], $this->orderOfPlaylist(1));
+		}
+		catch (TranslatableModuleException $e)
+		{
+			static::assertFalse($playable);
+			static::assertSame('media_not_playable', $e->getTranslationKey());
+			static::assertSame([1, 2, 3, 4, 5], $this->orderOfPlaylist(1));
+		}
+	}
+
+	/**
+	 * @return array<string,array{string,bool}>
+	 */
+	public static function mimeTypes(): array
+	{
+		return [
+			'an image'     => ['image/png', true],
+			'a video'      => ['video/mp4', true],
+			'a stream'     => ['video/x-stream', true],
+			'a sound'      => ['audio/mpeg', true],
+			'a widget'     => ['application/widget', true],
+			'a pdf'        => ['application/pdf', false],
+			'an archive'   => ['application/zip', false],
+			'a firmware'   => ['application/vnd.android.package-archive', false],
+			'a text'       => ['text/csv', false],
+		];
 	}
 
 	public function testAVideoIsAFile(): void

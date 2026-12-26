@@ -25,6 +25,7 @@ use App\Framework\Config\Config;
 use App\Framework\Database\BaseRepositories\SqlBase;
 use App\Framework\Database\BaseRepositories\Traits\CrudTraits;
 use App\Framework\Database\BaseRepositories\Traits\FindOperationsTrait;
+use App\Modules\Playlists\Helper\ItemFlags;
 use App\Modules\Playlists\Helper\ItemType;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -37,10 +38,6 @@ class ItemsRepository extends SqlBase
 	use CrudTraits;
 	use FindOperationsTrait;
 
-	/*	later CONST int FLAG_DISABLED = 1;
-		CONST  int FLAG_LOCKED   = 2;
-		CONST  int FLAG_LOGGABLE  = 4;
-	*/
 	public function __construct(Connection $connection)
 	{
 		parent::__construct($connection, 'playlists_items', 'item_id');
@@ -200,23 +197,25 @@ class ItemsRepository extends SqlBase
 	}
 
 	/**
+	 * A disabled item is not played and does not count. The player still loads its file: the size counts.
+	 *
 	 * @return array<string,mixed>
 	 * @throws Exception
 	 */
 	public function sumAndCountMetricsByPlaylistIdAndOwner(int $playlistId, int $owner): array
 	{
-		$qb = $this->connection->createQueryBuilder();
+		$qb      = $this->connection->createQueryBuilder();
+		$enabled = '(flags & '.ItemFlags::disabled->value.') = 0';
 
 		$qb->select(
-			'COUNT(*) AS count_items',
-			'COUNT(CASE WHEN UID = '.$owner.' THEN 1 ELSE NULL END) AS count_owner_items',
+			'COUNT(CASE WHEN '.$enabled.' THEN 1 ELSE NULL END) AS count_items',
+			'COUNT(CASE WHEN '.$enabled.' AND UID = '.$owner.' THEN 1 ELSE NULL END) AS count_owner_items',
 			'SUM(item_filesize) AS filesize',
-			'SUM(item_duration) AS duration',
-			'SUM(CASE WHEN UID = '.$owner.' THEN item_duration ELSE 0 END) AS owner_duration'
+			'SUM(CASE WHEN '.$enabled.' THEN item_duration ELSE 0 END) AS duration',
+			'SUM(CASE WHEN '.$enabled.' AND UID = '.$owner.' THEN item_duration ELSE 0 END) AS owner_duration'
 		)
 		   ->from($this->table)
 		   ->where('playlist_id = :playlist_id')
-			/*	->andWhere('flags & '.self::FLAG_DISABLED.' <> 0')*/
 		   ->setParameter('playlist_id', $playlistId);
 
 		$result = $qb->executeQuery()->fetchAssociative();

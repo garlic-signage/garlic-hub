@@ -18,7 +18,8 @@ the scopes `read` and `ingest`. Without the address only the inventory is shown.
 bin/console apikey:create garlic-hub --scope=ingest --scope=read
 ```
 
-The play log counts per medium: the export of a playlist writes `logContentId` for every medium, the checksum of a file
+The play log has only the media which are set to *loggable* in the settings of the playlist item, this is off by default.
+It counts per medium: the export of a playlist writes `logContentId` for a loggable medium, the checksum of a file
 in the mediapool, `item<item_id>` for templates and external media. A playlist which was exported before that has to be
 exported again.
 

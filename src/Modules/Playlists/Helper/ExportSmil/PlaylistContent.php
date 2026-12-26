@@ -269,8 +269,7 @@ class PlaylistContent
 	 */
 	private function addContentParts(array $item, string $element, string $prefetch, string $exclusive): void
 	{
-		// @infection-ignore-all the flag disabled is the bit 1: & (1 >= 0) is the same
-		$disabled = ($item['flags'] & ItemFlags::disabled->value) > 0;
+		$disabled = ItemFlags::disabled->isIn($item['flags']);
 
 		switch ($item['item_type'])
 		{

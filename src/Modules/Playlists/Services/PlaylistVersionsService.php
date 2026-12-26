@@ -28,6 +28,7 @@ use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Exceptions\NotFoundException;
 use App\Framework\Exceptions\UserException;
 use App\Modules\Auth\UserSession;
+use App\Modules\Playlists\Helper\ItemFlags;
 use App\Modules\Playlists\Helper\ItemType;
 use App\Modules\Playlists\Helper\ReleaseStatus;
 use App\Modules\Playlists\Repositories\ItemsRepository;
@@ -113,6 +114,8 @@ class PlaylistVersionsService
 		if ($snapshot === null || !is_array($snapshot['playlist'] ?? null) || !is_array($snapshot['items'] ?? null))
 			throw new NotFoundException(self::MODULE_NAME, 'version_not_found', ['playlist_id' => $playlistId, 'version' => $version]);
 
+		$this->assertNoLockedItems($playlist);
+
 		$this->transactions->begin();
 		try
 		{
@@ -135,6 +138,28 @@ class PlaylistVersionsService
 		}
 
 		return $omitted;
+	}
+
+	/**
+	 * A restore replaces all items, also the ones an admin locked.
+	 *
+	 * @param array<string,mixed> $playlist
+	 * @throws AccessDeniedException
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws UserException
+	 */
+	private function assertNoLockedItems(array $playlist): void
+	{
+		if ($this->playlistsService->isAdmin($playlist))
+			return;
+
+		foreach ($this->itemsRepository->findAllByPlaylistId((int) $playlist['playlist_id']) as $item)
+		{
+			if (ItemFlags::locked->isIn((int) $item['flags']))
+				throw new AccessDeniedException(self::MODULE_NAME, 'item_is_locked', ['item_id' => $item['item_id']]);
+		}
 	}
 
 	/**

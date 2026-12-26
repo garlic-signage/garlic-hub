@@ -184,6 +184,7 @@ readonly class UiTemplatesPreparer
 					'/css/playlists/composer.css',
 					'/css/playlists/trigger.css',
 					'/css/playlists/conditional-play.css',
+					'/css/playlists/item-settings.css',
 					'/css/external/glightbox.min.css'
 				],
 				'footer_scripts' => ['/js/external/glightbox.min.js'],
@@ -223,6 +224,7 @@ readonly class UiTemplatesPreparer
 					'LANG_PICKING_MEDIA_PER_CYCLE' => $this->translator->translate('picking_media_per_cycle', self::MODULE_NAME),
 					...$this->buildExportButton($playlist),
 					'LANG_PLAYLIST_PREVIEW' => $this->translator->translate('preview', self::MODULE_NAME),
+					'LANG_SETTINGS' => $this->translator->translate('settings', 'main'),
 					'LANG_ITEM_NAME' => $this->translator->translate('item_name', self::MODULE_NAME),
 					'LANG_SAVE' => $this->translator->translate('save', 'main'),
 					'LANG_CANCEL' => $this->translator->translate('cancel', 'main')

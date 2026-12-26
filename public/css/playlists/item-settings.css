@@ -1,0 +1,5 @@
+/* a disabled item is not played */
+.playlist-item.disabled > img, .playlist-item.disabled .item-name, .playlist-item.disabled .item-duration {opacity: 0.4;}
+
+.form-group > label {flex-shrink: 0;}
+.form-group > select {min-width: 0;}

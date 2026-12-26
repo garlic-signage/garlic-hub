@@ -23,6 +23,7 @@ namespace App\Modules\Playlists\Helper\ExportSmil\items;
 
 use App\Framework\Helper\Xml;
 use App\Modules\Playlists\Helper\ItemDatasource;
+use App\Modules\Playlists\Helper\ItemFlags;
 use App\Modules\Playlists\Helper\ItemType;
 
 /**
@@ -67,8 +68,14 @@ abstract class Media extends Base implements ItemInterface
 		return $this->logContentParameter().$param;
 	}
 
+	/**
+	 * Only a loggable medium is in the play log: the player logs what has a logContentId.
+	 */
 	protected function logContentParameter(): string
 	{
+		if (!ItemFlags::loggable->isIn((int) $this->item['flags']))
+			return '';
+
 		return self::TABSTOPS_PARAMETER.'<param name="logContentId" value="'.Xml::escape($this->getLogContentId()).'" />'."\n";
 	}
 

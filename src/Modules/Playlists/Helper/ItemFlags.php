@@ -31,4 +31,14 @@ enum ItemFlags: int
 	case disabled = 1;
 	case locked = 2;
 	case loggable = 4;
+
+	public function isIn(int $flags): bool
+	{
+		return ($flags & $this->value) !== 0;
+	}
+
+	public function set(int $flags, bool $value): int
+	{
+		return $value ? $flags | $this->value : $flags & ~$this->value;
+	}
 }

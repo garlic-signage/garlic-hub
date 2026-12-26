@@ -28,6 +28,9 @@ export class Item
 	#widgetFactory = null;
 	#conditionalPlayFactory = null;
 	#triggerFactory = null;
+	#itemSettingsFactory = null;
+	#onMetricsChanged = null;
+	#listItem = null;
 	#playlistItem = null;
 	#cmsEdition = document.getElementById("cms_edition").value;
 	#belongsToMasterPlaylist = false;
@@ -45,13 +48,22 @@ export class Item
 	#itemDuration = null;
 	#flashMessageHandler     = new FlashMessageHandler();
 
-	constructor(itemData, itemsService, widgetFactory, conditionalPlayFactory, triggerFactory)
+	constructor(itemData, itemsService, widgetFactory, conditionalPlayFactory, triggerFactory, itemSettingsFactory)
 	{
 		this.#itemData = itemData;
 		this.#itemsService = itemsService;
 		this.#widgetFactory = widgetFactory;
 		this.#conditionalPlayFactory = conditionalPlayFactory;
 		this.#triggerFactory = triggerFactory;
+		this.#itemSettingsFactory = itemSettingsFactory;
+	}
+
+	/**
+	 * @param {function(Object): void} callback a disabled item does not count in the metrics of the playlist
+	 */
+	set onMetricsChanged(callback)
+	{
+		this.#onMetricsChanged = callback;
 	}
 
 
@@ -113,6 +125,7 @@ export class Item
 
 		const listItem = playlistItem.querySelector(".playlist-item");
 		listItem.dataset.mediaId = this.#itemData.file_resource;
+		this.#listItem = listItem;
 		listItem.id = "itemId-" + this.#itemData.item_id;
 
 		const thumbnail = playlistItem.querySelector('img');
@@ -134,7 +147,7 @@ export class Item
 	#buildItemName()
 	{
 		this.#itemName.textContent = this.#itemData.item_name;
-		if (this.#itemData.item_type === "mediapool")
+		if (this.#itemData.item_type === "mediapool" && !this.#isLocked())
 		{
 			this.#itemName.contentEditable = true;
 			this.#itemName.addEventListener('keydown', (event) => {
@@ -165,6 +178,9 @@ export class Item
 	{
 		this.#itemDuration.textContent = Utils.formatSecondsToTime(this.#itemData.item_duration);
 		this.#itemDuration.dataset.seconds = this.#itemData.item_duration;
+		if (this.#isLocked())
+			return;
+
 		this.#itemDuration.addEventListener('click', (event) => {
 			const target = event.target;
 			// Stryker disable next-line ConditionalExpression: the duration is a span without children, it is always the target
@@ -253,6 +269,42 @@ export class Item
 		return true;
 	}
 
+	/**
+	 * Locked by an admin: this user may only move the item.
+	 */
+	#isLocked()
+	{
+		return this.#itemData.is_locked === true;
+	}
+
+	#showSettings()
+	{
+		const DISABLED   = 1;
+		const properties = this.#itemData.properties ?? "";
+
+		this.#listItem.classList.toggle("disabled", (this.#itemData.flags & DISABLED) !== 0);
+		this.#editSettingsAction?.classList.toggle("icon-values-setted", this.#itemData.flags > 0 || (properties !== "" && properties !== "a:0:{}"));
+	}
+
+	#initSettings()
+	{
+		this.#editSettingsAction = this.#playlistItem.querySelector('.edit-settings');
+		this.#editSettingsAction.addEventListener("click", async () =>
+		{
+			const itemSettings = this.#itemSettingsFactory.create();
+			if (!this.#isLoaded(await itemSettings.fetch(this.#itemData.item_id)))
+				return;
+
+			itemSettings.initDialog((saved) =>
+			{
+				this.#itemData.flags      = saved.flags;
+				this.#itemData.properties = saved.properties;
+				this.#showSettings();
+				this.#onMetricsChanged(saved.playlist_metrics);
+			});
+		});
+	}
+
 	#isLoaded(result)
 	{
 		if (result.success === true)
@@ -274,6 +326,18 @@ export class Item
 		else
 			this.#playlistItem.querySelector('.link-playlist').remove();
 
+		if (this.#isLocked())
+		{
+			for (const action of ['.edit-template', '.conditional-play', '.edit-trigger', '.edit-widget', '.edit-settings', '.copy-item', '.delete-item'])
+				this.#playlistItem.querySelector(action).remove();
+
+			this.#showSettings();
+			return;
+		}
+
+		this.#initSettings();
+		this.#showSettings();
+
 		if (this.#itemData.item_type === "template")
 		{
 			this.#editTemplateAction = this.#playlistItem.querySelector('.edit-template');
@@ -284,7 +348,6 @@ export class Item
 
 		if (this.#cmsEdition !== "core")
 		{
-			this.#editSettingsAction    = this.#playlistItem.querySelector('.edit-settings');
 			// these editors are part of the core edition only: without them the buttons would do nothing
 			this.#playlistItem.querySelector('.conditional-play').remove();
 			this.#playlistItem.querySelector('.edit-trigger').remove();
@@ -311,8 +374,6 @@ export class Item
 			{
 				this.#playlistItem.querySelector('.edit-trigger').remove();
 			}
-
-			this.#playlistItem.querySelector('.edit-settings').remove();
 		}
 
 		if (this.#conditionalPlayAction !== null)

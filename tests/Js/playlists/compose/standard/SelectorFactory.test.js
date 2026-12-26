@@ -101,6 +101,24 @@ Deno.test('the playlists and the templates are found with the services of the co
 	assertEquals(page.templates.calls, 1);
 });
 
+Deno.test('the media are only the ones a playlist can play', async () =>
+{
+	using page     = createPage();
+	const original = globalThis.fetch;
+	const urls     = [];
+	globalThis.fetch = async (url) => { urls.push(String(url)); return Response.json({success: true, media_list: []}); };
+	try
+	{
+		await page.factory.create('mediapool').loadMedia(3);
+	}
+	finally
+	{
+		globalThis.fetch = original;
+	}
+
+	assertEquals(urls.map(url => url.split('?')[1]), ['filter=playable']);
+});
+
 Deno.test('an unknown kind has no selector', () =>
 {
 	using page = createPage();

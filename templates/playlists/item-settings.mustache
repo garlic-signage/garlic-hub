@@ -1,0 +1,34 @@
+		<div class="form-group">
+			<label for="item_disabled">{{LANG_DISABLED}}</label>
+			<input type="checkbox" id="item_disabled" {{DISABLED_CHECKED}}>
+		</div>
+		{{#can_lock}}
+		<div class="form-group">
+			<label for="item_locked">{{LANG_LOCKED}}</label>
+			<input type="checkbox" id="item_locked" {{LOCKED_CHECKED}}>
+		</div>
+		{{/can_lock}}
+		{{#can_log}}
+		<div class="form-group">
+			<label for="item_loggable">{{LANG_LOGGABLE}}</label>
+			<input type="checkbox" id="item_loggable" {{LOGGABLE_CHECKED}}>
+		</div>
+		{{/can_log}}
+		{{#can_scale}}
+		<div class="form-group">
+			<label for="item_fit">{{LANG_FIT}}</label>
+			<select id="item_fit">
+				{{#fits}}
+				<option value="{{OPTION}}" {{SELECTED}}>{{LANG_OPTION}}</option>
+				{{/fits}}
+			</select>
+		</div>
+		<div class="form-group">
+			<label for="item_media_align">{{LANG_MEDIA_ALIGN}}</label>
+			<select id="item_media_align">
+				{{#aligns}}
+				<option value="{{OPTION}}" {{SELECTED}}>{{LANG_OPTION}}</option>
+				{{/aligns}}
+			</select>
+		</div>
+		{{/can_scale}}
