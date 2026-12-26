@@ -55,6 +55,7 @@ The interface is available in English, German, Spanish, French, Greek and Russia
 | **Player reports**     | 🧪     | Plays with statistics per player, playlist and medium, events, system, connection and inventory, CSV download, kept by garlic-hub or garlic-analytics, see [Player Reports](docs/player-reports.md) |
 | **Users and security** | ✅     | Roles per module, sharing of units and folders, two-factor authentication, single sign-on with OpenID Connect, OAuth2 for the API, audit log                                                        |
 | **Workflow**           | ✅     | Versions of playlists and templates which can be restored, release of playlists by an admin                                                                                                         |
+| **Branding**           | 🧪     | Own product name, colors, logo and favicon, own placeholder images for players without content, with the player ID on request                                                                       |
 | **AI helpers**         | ✅     | Correct texts, tag media, fill playlists and generate images with a local model or a provider, see [AI Helpers](docs/ai.md)                                                                         |
 
 ✅ released · 🧪 in testing on `main`, not yet in a release

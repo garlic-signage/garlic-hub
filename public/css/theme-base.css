@@ -45,6 +45,15 @@ nav .menu li:hover ul, nav .menu ul li:hover ul, nav .menu ul ul li:hover ul {di
 /* a square logo does not make the header higher */
 header nav img.logo {display: block; max-height: 60px; object-fit: contain;}
 .menu ul li a {display:flex;align-items: center;gap:0.5rem;padding:0.5em 1rem;white-space:nowrap;}
+/* smartphone: the main menu gets a row of its own */
+@media (max-width: 48rem)
+{
+    header nav {flex-wrap: wrap; column-gap: 1rem; row-gap: 0;}
+    header nav .main-menu {order: 1; flex: 1 0 100%; flex-wrap: wrap; column-gap: 1.5rem; row-gap: 0; margin: 0;}
+    header nav .main-menu > li > a {padding: 0.25rem 0;}
+    header nav .login-as {display: none;}
+    header nav #user_menu ul {right: 1rem;}
+}
 
 a{text-decoration: none;color: var(--gh-link-text-color);}
 h1{font-size: 1.3rem; font-family: var(--gh-font-bold), sans-serif; margin-top:0;}
@@ -353,8 +362,8 @@ footer nav ul #compile_time {margin-left: auto;}
     color: white;
 }
 
-.dashboards{display: flex; gap: 1rem; padding: 0; margin: 0;}
-.dashboard {width: 30rem;}
+.dashboards{display: flex; flex-wrap: wrap; gap: 1rem; padding: 0; margin: 0;}
+.dashboard {flex: none; width: 28rem; max-width: 100%; box-sizing: border-box; margin: 0;}
 .dashboard h2 {padding: 0; margin: 0;}
 .dashboard ul {padding: 0; margin: 0; list-style: none;}
 .dashboard ul li {display: flex; gap: 1rem; margin: 0.25rem 0;}
