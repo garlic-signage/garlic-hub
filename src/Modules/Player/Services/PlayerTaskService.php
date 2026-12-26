@@ -189,12 +189,16 @@ class PlayerTaskService
 				$sections[$section] = [[strtoupper($section) => $value]];
 		}
 
-		$days     = $configuration['reboot_days'] ?? [];
-		$isGarlic = $model === PlayerModel::GARLIC;
-		$sections['scheduled_reboot'] = [[
-			'REBOOT_DAYS' => $isGarlic ? implode(' ', $days ?: ['none']) : ucwords(implode(' ', $days)),
-			'REBOOT_TIME' => $configuration['reboot_time'] ?? ''
-		]];
+		// without a stored configuration only the name is new: the player keeps its own plan
+		if (isset($configuration['reboot_days']))
+		{
+			$days     = $configuration['reboot_days'];
+			$isGarlic = $model === PlayerModel::GARLIC;
+			$sections['scheduled_reboot'] = [[
+				'REBOOT_DAYS' => $isGarlic ? implode(' ', $days ?: ['none']) : ucwords(implode(' ', $days)),
+				'REBOOT_TIME' => $configuration['reboot_time'] ?? ''
+			]];
+		}
 
 		return $this->templateService->render('player/configs/' . $model->configurationTemplate() . '.xml', $sections);
 	}

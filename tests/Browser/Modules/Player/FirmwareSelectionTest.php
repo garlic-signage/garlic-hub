@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Browser\Support\BrowserTestCase;
 
 /**
- * The admin chooses a firmware from the mediapool for an IAdea and removes it again. The directory 6 is the public one for firmware.
+ * The admin chooses a firmware from the mediapool for an IAdea and cancels the update. The directory 6 is the public one for firmware.
  */
 #[Group('browser')]
 class FirmwareSelectionTest extends BrowserTestCase
@@ -52,7 +52,7 @@ class FirmwareSelectionTest extends BrowserTestCase
 		return (string) $this->connection->fetchOne('SELECT commands FROM player');
 	}
 
-	public function testAFirmwareIsChosenStoredAndRemoved(): void
+	public function testAFirmwareIsChosenGivenAndCancelled(): void
 	{
 		$this->loadFixture('acl/users.sql');
 		$this->loadFixture('mediapool/nodes.sql');
@@ -64,7 +64,7 @@ class FirmwareSelectionTest extends BrowserTestCase
 		$this->login('admin');
 		$this->visit($page);
 		$driver = $this->client()->getWebDriver();
-		$this->waitForGone('.remove-firmware');
+		$this->click('[data-tab="commands"]');
 		$this->click('.choose-firmware');
 		$this->waitForVisible('#mediaSelectorDialog');
 
@@ -81,15 +81,15 @@ class FirmwareSelectionTest extends BrowserTestCase
 		$this->waitForGone('#mediaSelectorDialog');
 		static::assertSame('xmp-firmware.pkg', $this->text('#firmwareSelection output'));
 
-		$this->click('input[value="update_firmware"]');
-		$this->click('.tab-content[data-module="commands"] button[type="submit"]');
-		$driver->wait(10)->until(fn() => $this->pending() === 'update_firmware');
-		$this->visit($page);
+		$this->click('.update-firmware');
+		$this->client()->waitFor('button[name="cancel"]', 10);
+		static::assertSame('update_firmware', $this->pending());
 		static::assertSame('xmp-firmware.pkg', $this->text('#firmwareSelection output'));
 
-		$this->click('.remove-firmware');
-		$this->click('.tab-content[data-module="commands"] button[type="submit"]');
-		$driver->wait(10)->until(fn() => $this->pending() === '');
+		$this->click('button[name="cancel"]');
+		$this->client()->waitFor('.choose-firmware', 10);
+		static::assertSame('', $this->pending());
+		static::assertSame('xmp-firmware.pkg', $this->text('#firmwareSelection output'));
 		$this->assertNoErrors();
 	}
 }

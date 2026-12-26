@@ -34,7 +34,7 @@ use DateTimeZone;
 
 /**
  * The page of the remote maintenance: a tab per form. What a player has depends on its model, see PlayerModel.
- * garlic-player without a supervisor has only the reports and the connectivity, an unknown model only the connectivity.
+ * garlic-player without a supervisor has no commands and no configuration, an unknown model no reports, too.
  */
 class TemplatePreparer
 {
@@ -61,7 +61,7 @@ class TemplatePreparer
 		$dataSections['form_action']       = '/player/remote/connectivity#connectivity';
 		$dataSections['save_button_label'] = $this->translator->translate('save', 'main');
 
-		$tabs     = [...($player['has_firmware'] ? ['commands'] : []), ...($player['has_configuration'] ? ['configuration'] : []), ...($player['selectable_reports'] !== [] ? ['reports'] : []), 'connectivity'];
+		$tabs     = ['general', ...($player['has_firmware'] ? ['commands'] : []), ...($player['has_configuration'] ? ['configuration'] : []), ...($player['selectable_reports'] !== [] ? ['reports'] : []), 'connectivity'];
 		$template = $this->formTemplatePreparer->prepareUITemplate($dataSections);
 		$template['this_layout']['data'] += [
 			'CSRF_TOKEN'    => $this->csrfToken->getToken(),
@@ -69,6 +69,14 @@ class TemplatePreparer
 			'LANG_SAVE'     => $dataSections['save_button_label'],
 			'tabs'          => array_map(fn(string $tab): array => ['MODULE' => $tab, 'LANG_MODULE' => $this->translate('remote_' . $tab)], $tabs),
 			'no_playlist'   => $player['has_firmware'] && (int) $player['playlist_id'] === 0 ? [['LANG_NO_PLAYLIST' => $this->translate('remote_no_playlist')]] : [],
+			'general'       => [[
+				'LANG_PLAYER_NAME' => $this->translate('player_name'),
+				'PLAYER_NAME'      => $player['entered_name'] ?? $player['player_name'],
+				'LANG_REFRESH'     => $this->translate('refresh_time'),
+				'REFRESH'          => $player['refresh'],
+				'MIN_REFRESH'      => Validator::MIN_REFRESH,
+				'MAX_REFRESH'      => Validator::MAX_REFRESH
+			]],
 			'commands'      => $player['has_firmware'] ? [$this->prepareCommands($player)] : [],
 			'configuration' => $player['has_configuration'] ? [$this->prepareConfiguration($player)] : [],
 			'reports'       => $player['selectable_reports'] !== [] ? [['report' => $this->prepareReports($player)]] : []
@@ -85,29 +93,56 @@ class TemplatePreparer
 	 */
 	private function prepareCommands(array $player): array
 	{
-		$commands = [];
+		$executions = $player['selectable_reports'] !== [] ? $this->prepareExecutions((string) $player['uuid']) : [];
+		$commands   = [];
 		foreach ($player['selectable'] as $command)
-			$commands[] = ['COMMAND' => $command, 'LANG_COMMAND' => $this->translate('command_' . $command), 'CHECKED' => in_array($command, $player['commands'], true) ? 'checked' : ''];
+			$commands[] = $this->prepareCommand($command, $player, $executions);
+
+		$firmware = $this->prepareCommand(PlayerCommands::UPDATE_FIRMWARE->value, $player, $executions);
 
 		return [
-			'command'                   => $commands,
-			'executions'                => $player['selectable_reports'] !== [] ? $this->prepareExecutions((string) $player['uuid']) : [],
-			'LANG_FIRMWARE'             => $this->translate('command_update_firmware'),
-			'FIRMWARE_CHECKED'          => in_array(PlayerCommands::UPDATE_FIRMWARE->value, $player['commands'], true) ? 'checked' : '',
-			'LANG_CHOOSE_FIRMWARE'      => $this->translate('choose_from_mediapool'),
-			'LANG_REMOVE'               => $this->translator->translate('remove', 'main'),
-			'LANG_APPLY'                => $this->translator->translate('apply', 'main'),
-			'LANG_CANCEL'               => $this->translator->translate('cancel', 'main'),
-			'LANG_CLOSE'                => $this->translator->translate('close', 'main'),
-			'FIRMWARE_ID'               => $player['firmware']['media_id'] ?? '',
-			'FIRMWARE_NAME'             => $player['firmware']['filename'] ?? ''
+			'command'         => $commands,
+			'executions'      => $executions === [] ? [] : [['LANG_EXECUTIONS' => $this->translate('report_executions'), 'execution' => $executions]],
+			'firmware'        => [[
+				'choose'        => $firmware['cancel'] === [] ? [['LANG_CHOOSE_FIRMWARE' => $this->translate('choose_from_mediapool')]] : [],
+				'FIRMWARE_ID'   => $player['firmware']['media_id'] ?? '',
+				'FIRMWARE_NAME' => $player['firmware']['filename'] ?? '',
+				'DISABLED'      => $player['firmware'] === null ? 'disabled' : $firmware['DISABLED']
+			] + $firmware],
+			'LANG_FIRMWARE'   => $firmware['LANG_COMMAND'],
+			'LANG_APPLY'      => $this->translator->translate('apply', 'main'),
+			'LANG_CANCEL'     => $this->translator->translate('cancel', 'main'),
+			'LANG_CLOSE'      => $this->translator->translate('close', 'main')
+		];
+	}
+
+	/**
+	 * The button of a command with its state: it waits for the player, else what the player told about the last time.
+	 *
+	 * @param array<string,mixed> $player
+	 * @param list<array{COMMAND: string, TIME: string, LANG_COMMAND: string, LANG_STATE: string}> $executions the newest first
+	 * @return array{COMMAND: string, LANG_COMMAND: string, DISABLED: string, STATE: string, cancel: list<array<string,string>>}
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function prepareCommand(string $command, array $player, array $executions): array
+	{
+		$isPending = in_array($command, $player['commands'], true);
+		$last      = array_find($executions, static fn(array $execution): bool => $execution['COMMAND'] === $command);
+
+		return [
+			'COMMAND'      => $command,
+			'LANG_COMMAND' => $this->translate('command_' . $command),
+			'DISABLED'     => $isPending ? 'disabled' : '',
+			'STATE'        => $isPending ? $this->translate('command_waiting') : ($last === null ? '' : $last['LANG_STATE'] . ': ' . $last['TIME']),
+			'cancel'       => $isPending ? [['LANG_CANCEL' => $this->translator->translate('cancel', 'main')]] : []
 		];
 	}
 
 	/**
 	 * What the player told about its last commands.
 	 *
-	 * @return list<array<string,mixed>>
+	 * @return list<array{COMMAND: string, TIME: string, LANG_COMMAND: string, LANG_STATE: string}>
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
@@ -117,13 +152,14 @@ class TemplatePreparer
 		foreach ($this->commandExecutions->find($uuid) as $execution)
 		{
 			$rows[] = [
+				'COMMAND'      => $execution['command']->value,
 				'TIME'         => new DateTimeImmutable($execution['updated_at'], new DateTimeZone('UTC'))->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i'),
 				'LANG_COMMAND' => $this->translate('command_' . $execution['command']->value),
 				'LANG_STATE'   => in_array($execution['state'], ['pending', 'completed', 'aborted'], true) ? $this->translate('execution_' . $execution['state']) : $execution['state']
 			];
 		}
 
-		return $rows === [] ? [] : [['LANG_EXECUTIONS' => $this->translate('report_executions'), 'execution' => $rows]];
+		return $rows;
 	}
 
 	/**
@@ -151,8 +187,6 @@ class TemplatePreparer
 
 		return [
 			'pending'                  => in_array(PlayerCommands::UPDATE_CONFIGURATION->value, $player['commands'], true) ? [['LANG_PENDING' => $this->translate('configuration_pending')]] : [],
-			'LANG_PLAYER_NAME'         => $this->translate('player_name'),
-			'PLAYER_NAME'              => $player['entered_name'] ?? $player['player_name'],
 			'LANG_CONTENT_URL'         => $this->translate('content_url'),
 			'CONTENT_URL'              => $text(Parameters::PARAMETER_CONTENT_URL),
 			'STORED_CONTENT_URL'       => $player['stored_content_url'] ?? $text(Parameters::PARAMETER_CONTENT_URL),

@@ -33,7 +33,7 @@ use App\Modules\Player\Services\PlayerService;
 use Doctrine\DBAL\Exception;
 
 /**
- * The three forms of the remote maintenance. The stores give the errors of the input, empty when it is stored, and
+ * The forms of the remote maintenance. The stores give the errors of the input, empty when it is stored, and
  * put the input into the player: the page shows it again after a mistake.
  */
 class Orchestrator
@@ -73,18 +73,48 @@ class Orchestrator
 
 	/**
 	 * @param array<string,mixed> $player
-	 * @param array<string,mixed> $post
-	 * @return bool false when the chosen firmware does not exist
+	 * @return bool false when the player does not know the command or the chosen firmware does not exist
 	 * @throws CoreException
 	 * @throws Exception
 	 * @throws FrameworkException
 	 * @throws UserException
 	 */
-	public function storeCommands(array $player, array $post): bool
+	public function giveCommand(array $player, string $command, string $firmwareId): bool
 	{
-		$firmware = is_string($post['firmware'] ?? null) ? $post['firmware'] : '';
+		return $this->playerRemoteService->giveCommand((int) $player['player_id'], $command, $firmwareId);
+	}
 
-		return $this->playerRemoteService->updateCommands((int) $player['player_id'], $this->textsOf($post, 'commands'), $firmware);
+	/**
+	 * @param array<string,mixed> $player
+	 * @return bool false when the player has already fetched it
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws UserException
+	 */
+	public function cancelCommand(array $player, string $command): bool
+	{
+		return $this->playerRemoteService->cancelCommand((int) $player['player_id'], $command);
+	}
+
+	/**
+	 * @param array<string,mixed> $player
+	 * @return string[]
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws UserException
+	 */
+	public function storeGeneral(array &$player, string $playerName, string $refresh): array
+	{
+		$errors = $this->validator->validateGeneral($playerName, $refresh);
+
+		if ($errors === [])
+			$this->playerRemoteService->updateGeneral((int) $player['player_id'], $playerName, (int) $refresh);
+		else
+			$player = ['entered_name' => $playerName, 'refresh' => $refresh] + $player;
+
+		return $errors;
 	}
 
 	/**
@@ -102,13 +132,11 @@ class Orchestrator
 		$this->parameters->setUserInputs($post)->parseInputAllParameters();
 		$errors        = $this->validator->validateUserInput();
 		$configuration = array_combine($this->parameters->getInputParametersKeys(), $this->parameters->getInputValuesArray());
-		$playerName    = (string) $configuration[Parameters::PARAMETER_PLAYER_NAME];
-		unset($configuration[Parameters::PARAMETER_PLAYER_NAME]);
 
 		if ($errors === [])
-			$this->playerRemoteService->updateConfiguration((int) $player['player_id'], $playerName, $configuration);
+			$this->playerRemoteService->updateConfiguration((int) $player['player_id'], $configuration);
 		else
-			$player = ['configuration' => $configuration, 'entered_name' => $playerName, 'stored_content_url' => $player['configuration'][Parameters::PARAMETER_CONTENT_URL] ?? ''] + $player;
+			$player = ['configuration' => $configuration, 'stored_content_url' => $player['configuration'][Parameters::PARAMETER_CONTENT_URL] ?? ''] + $player;
 
 		return $errors;
 	}

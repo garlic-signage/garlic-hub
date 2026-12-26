@@ -24,7 +24,7 @@ import {FirmwareSelection} from "@js/player/remote/FirmwareSelection.js";
 const page = (id, name) => `
 	<div id="firmwareSelection">
 		<input type="hidden" name="firmware" value="${id}"><output>${name}</output>
-		<button class="choose-firmware"></button><button class="remove-firmware"></button>
+		<button class="choose-firmware"></button><button class="update-firmware" ${id === "" ? "disabled" : ""}></button>
 	</div>
 	<dialog>
 		<button class="close-button"></button>
@@ -60,7 +60,7 @@ function createSelection(id = '', name = '')
 	return {
 		selector, dialog, document: dom.document,
 		click: async (css) => { dom.document.querySelector(css).dispatchEvent(new Event('click')); await new Promise(resolve => setTimeout(resolve, 0)); },
-		state: () => [element.querySelector('input').value, element.querySelector('output').textContent, element.querySelector('.remove-firmware').hidden],
+		state: () => [element.querySelector('input').value, element.querySelector('output').textContent, element.querySelector('.update-firmware').disabled],
 		isOpen: () => dialog.hasAttribute('open'),
 		[Symbol.dispose]: () => dom[Symbol.dispose]()
 	};
@@ -114,15 +114,6 @@ for (const button of ['.cancel-firmware', '.close-button'])
 		assertEquals(selection.isOpen(), false);
 	});
 }
-
-Deno.test('the firmware can be removed', async () =>
-{
-	using selection = createSelection('old', 'old.apk');
-
-	await selection.click('.remove-firmware');
-
-	assertEquals(selection.state(), ['', '', true]);
-});
 
 Deno.test('the files of a directory show their names', () =>
 {

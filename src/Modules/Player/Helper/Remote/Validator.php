@@ -29,6 +29,10 @@ use App\Framework\Validation\BaseValidator;
 
 class Validator extends BaseValidator
 {
+	/** seconds */
+	public const int MIN_REFRESH = 60;
+	public const int MAX_REFRESH = 86400;
+
 	public function __construct(Translator $translator, private readonly Parameters $parameters)
 	{
 		parent::__construct($translator);
@@ -43,9 +47,6 @@ class Validator extends BaseValidator
 	public function validateUserInput(): array
 	{
 		$errors = [];
-
-		if (!$this->isPlayerName($this->text(Parameters::PARAMETER_PLAYER_NAME)))
-			$errors[] = $this->translator->translate('invalid_player_name', 'player');
 
 		$contentUrl = $this->text(Parameters::PARAMETER_CONTENT_URL);
 		if ($contentUrl !== '' && !$this->isContentUrl($contentUrl))
@@ -63,6 +64,24 @@ class Validator extends BaseValidator
 		$time = $this->text(Parameters::PARAMETER_REBOOT_TIME);
 		if (($time !== '' || $days !== []) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $time) !== 1)
 			$errors[] = $this->translator->translate('invalid_reboot_time', 'player');
+
+		return $errors;
+	}
+
+	/**
+	 * @return string[]
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function validateGeneral(string $playerName, string $refresh): array
+	{
+		$errors = [];
+
+		if (!$this->isPlayerName($playerName))
+			$errors[] = $this->translator->translate('invalid_player_name', 'player');
+
+		if (preg_match('/^\d{1,5}$/D', $refresh) !== 1 || (int) $refresh < self::MIN_REFRESH || (int) $refresh > self::MAX_REFRESH)
+			$errors[] = $this->translator->translate('invalid_refresh', 'player');
 
 		return $errors;
 	}

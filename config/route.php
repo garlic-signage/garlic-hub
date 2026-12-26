@@ -172,6 +172,7 @@ $app->group('', function (RouteCollectorProxy $group) use ($container)
 
 	$group->get('/player', resolve([\App\Modules\Player\Controller\ShowDatatableController::class, 'show'], $container));
 	$group->get('/player/remote/{player_id}', resolve([ShowRemoteController::class, 'show'], $container));
+	$group->post('/player/remote/general', resolve([ShowRemoteController::class, 'storeGeneral'], $container));
 	$group->post('/player/remote/commands', resolve([ShowRemoteController::class, 'storeCommands'], $container));
 	$group->post('/player/remote/configuration', resolve([ShowRemoteController::class, 'storeConfiguration'], $container));
 	$group->post('/player/remote/reports', resolve([ShowRemoteController::class, 'storeReports'], $container));

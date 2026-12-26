@@ -401,9 +401,11 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 
 		static::assertInstanceOf(PageResponse::class, $response);
 		static::assertSame([
-			['TIME' => '2026-12-24 10:05', 'LANG_COMMAND' => $this->text('command_clear_cache'), 'LANG_STATE' => $this->text('execution_aborted')],
-			['TIME' => '2026-12-24 10:00', 'LANG_COMMAND' => $this->text('command_reboot'), 'LANG_STATE' => $this->text('execution_completed')],
+			['COMMAND' => 'clear_cache', 'TIME' => '2026-12-24 10:05', 'LANG_COMMAND' => $this->text('command_clear_cache'), 'LANG_STATE' => $this->text('execution_aborted')],
+			['COMMAND' => 'reboot', 'TIME' => '2026-12-24 10:00', 'LANG_COMMAND' => $this->text('command_reboot'), 'LANG_STATE' => $this->text('execution_completed')],
 		], $response->getTemplateData()['commands'][0]['executions'][0]['execution']);
+		// beside its button
+		static::assertSame([$this->text('execution_completed') . ': 2026-12-24 10:00', '', $this->text('execution_aborted') . ': 2026-12-24 10:05'], array_column($response->getTemplateData()['commands'][0]['command'], 'STATE'));
 	}
 
 	/**

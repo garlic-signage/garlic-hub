@@ -54,11 +54,15 @@
 
 <h2 id="help-remote">Mantenimiento remoto</h2>
 <p>
-	Solo para administradores. El reproductor necesita una lista asignada; si no, no recoge comandos ni configuración. garlic-player necesita además un supervisor, por ejemplo garlic-launcher: sin él solo hay las pestañas <em>Informes</em> y <em>Conexión</em>.
+	Solo para administradores. El reproductor necesita una lista asignada; si no, no recoge comandos ni configuración. garlic-player necesita además un supervisor, por ejemplo garlic-launcher. Sin él faltan las pestañas <em>Comandos</em> y <em>Configuración</em>.
+</p>
+<h3 id="help-remote-general">General</h3>
+<p>
+	Todos los reproductores tienen esta pestaña, también sin supervisor. El intervalo de consulta indica cada cuánto pregunta el reproductor por novedades. Se aplica desde su próxima consulta si tiene asignada una lista. El dispositivo solo adopta el nombre con un supervisor; si no, es el nombre en {PRODUCT_NAME}.
 </p>
 <h3 id="help-remote-commands">Comandos</h3>
 <p>
-	Los comandos elegidos esperan hasta que el reproductor los recoge. Para actualizar el firmware, elija el archivo de la biblioteca de medios y marque la casilla. Si la descarga falla, vuelva a marcar la casilla.
+	Cada botón envía su comando de inmediato. El comando espera hasta que el reproductor lo recoge y hasta entonces se puede cancelar. Para actualizar el firmware, elija primero el archivo de la biblioteca de medios. Si la descarga falla, pulse el botón de nuevo.
 </p>
 <p>
 	<strong>Atención:</strong> un firmware que no corresponde al dispositivo puede dejarlo inservible.

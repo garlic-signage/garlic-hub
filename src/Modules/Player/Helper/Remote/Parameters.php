@@ -32,7 +32,6 @@ use App\Framework\Validation\Sanitizer;
  */
 class Parameters extends BaseEditParameters
 {
-	public const string PARAMETER_PLAYER_NAME  = 'player_name';
 	public const string PARAMETER_CONTENT_URL  = 'content_url';
 	public const string PARAMETER_VOLUME       = 'volume';
 	public const string PARAMETER_BRIGHTNESS   = 'brightness';
@@ -50,7 +49,6 @@ class Parameters extends BaseEditParameters
 	 * @var array<string, array{scalar_type: ScalarType, default_value: mixed, parsed: bool}>
 	 */
 	protected array $moduleParameters = [
-		self::PARAMETER_PLAYER_NAME  => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
 		self::PARAMETER_CONTENT_URL  => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
 		self::PARAMETER_VOLUME       => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
 		self::PARAMETER_BRIGHTNESS   => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],

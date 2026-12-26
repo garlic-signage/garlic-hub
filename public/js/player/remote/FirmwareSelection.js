@@ -18,7 +18,7 @@
 */
 
 /**
- * The firmware of the commands: chosen in the selector of the mediapool, stored with the form.
+ * The firmware of the commands: chosen in the selector of the mediapool, sent with the button of the update.
  */
 export class FirmwareSelection
 {
@@ -39,12 +39,9 @@ export class FirmwareSelection
 		this.#mediaSelector.on("mediapool:selector:loaded", () => this.#showNames());
 
 		this.#element.querySelector(".choose-firmware").addEventListener("click", () => this.#open());
-		this.#element.querySelector(".remove-firmware").addEventListener("click", () => this.#set("", ""));
 		this.#dialog.querySelector(".apply-firmware").addEventListener("click", () => this.#apply());
 		this.#dialog.querySelector(".cancel-firmware").addEventListener("click", () => this.#dialog.close());
 		this.#dialog.querySelector(".close-button").addEventListener("click", () => this.#dialog.close());
-
-		this.#showRemoveButton();
 	}
 
 	async #open()
@@ -67,12 +64,7 @@ export class FirmwareSelection
 	{
 		this.#element.querySelector("input[name=firmware]").value = mediaId;
 		this.#element.querySelector("output").textContent = name;
-		this.#showRemoveButton();
-	}
-
-	#showRemoveButton()
-	{
-		this.#element.querySelector(".remove-firmware").hidden = this.#element.querySelector("input[name=firmware]").value === "";
+		this.#element.querySelector(".update-firmware").disabled = false;
 	}
 
 	/**

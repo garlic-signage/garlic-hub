@@ -37,7 +37,7 @@ use App\Shared\Acl\AclGrantService;
 use App\Shared\Acl\AclSections;
 
 /**
- * The page /player/remote/{id} with the commands, the configuration, the reports and the connectivity of a player. The forms are
+ * The page /player/remote/{id} with the name and the refresh, the commands, the configuration, the reports and the connectivity of a player. The forms are
  * shown and stored through the real validation and the database.
  */
 #[Group('acl')]
@@ -45,7 +45,6 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 {
 	private const string SUPERVISED = "model = 6, firmware = 'garlic-android/v2.0.0-devLphilips-FB01.09'";
 	private const array CONFIGURATION = [
-		'player_name'  => 'Kasse & Eingang',
 		'content_url'  => 'https://hub.example.com/smil-index?owner_id=3&x=1',
 		'volume'       => '0',
 		'brightness'   => '80',
@@ -176,7 +175,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 	}
 
 	/**
-	 * The remote maintenance is for the admins: an editor of a shared player changes neither of the three forms.
+	 * The remote maintenance is for the admins: an editor of a shared player changes none of the forms.
 	 */
 	public function testAnEditorOfASharedPlayerHasNoAccess(): void
 	{
@@ -190,8 +189,9 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 
 		$this->assertRedirect($this->show(3), '/player');
 		$this->assertRedirect($this->store(['player_id' => '3', 'is_intranet' => '1', 'api_endpoint' => 'http://10.0.0.8:8080/v2']), '/player');
-		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'commands' => ['reboot']]), '/player');
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'command' => 'reboot']), '/player');
 		$this->assertRedirect($this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION), '/player');
+		$this->assertRedirect($this->storeGeneral('Kasse', '600'), '/player');
 
 		static::assertSame($before, $this->connection->fetchAssociative('SELECT * FROM player WHERE player_id = 3'));
 	}
@@ -348,26 +348,128 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 	public function testOnlyAPlayerWhichKnowsTheTaskListHasCommandsAndConfiguration(): void
 	{
 		$this->actingAs(1);
-		static::assertSame(['connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
-		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'commands' => ['reboot']]), '/player');
+		static::assertSame(['general', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'command' => 'reboot']), '/player');
 		$this->assertRedirect($this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION), '/player');
 		static::assertSame('', $this->playerField(3, 'commands'));
 
 		$this->setPlayer(3, self::SUPERVISED);
-		static::assertSame(['commands', 'configuration', 'reports', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
+		static::assertSame(['general', 'commands', 'configuration', 'reports', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
 	}
 
-	public function testCheckedCommandsArePendingAndUncheckedOnesAreWithdrawn(): void
+	public function testACommandIsGivenOnceAndCancelled(): void
 	{
 		$this->setPlayer(3, self::SUPERVISED . ", commands = 'update_configuration'");
 		$this->actingAs(1);
 
-		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'commands' => ['clear_cache', 'reboot', 'update_firmware', 'rm -rf', ['x']]]), '/player/remote/3#commands');
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'command' => 'reboot']), '/player/remote/3#commands');
+		static::assertSame([$this->text('commands_saved')], $this->flash('success'));
+		$this->storeCommands(['player_id' => '3', 'command' => 'reboot']);
+		$this->storeCommands(['player_id' => '3', 'command' => 'clear_cache']);
 		static::assertSame('update_configuration,reboot,clear_cache', $this->playerField(3, 'commands'));
-		static::assertMatchesRegularExpression('/value="reboot" checked/', $this->html($this->show(3)));
+		$html = $this->html($this->show(3));
+		static::assertStringContainsString('name="command" value="reboot" disabled', $html);
+		static::assertStringContainsString($this->text('command_waiting'), $html);
+		static::assertStringNotContainsString('name="cancel" value="clear_webcache"', $html);
 
-		$this->storeCommands(['player_id' => '3', 'commands' => 'reboot']);
+		$_SESSION['slimFlash'] = [];
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'cancel' => 'reboot']), '/player/remote/3#commands');
+		static::assertSame('update_configuration,clear_cache', $this->playerField(3, 'commands'));
+		static::assertSame([$this->text('command_cancelled')], $this->flash('success'));
+	}
+
+	public function testAFetchedCommandCanNotBeCancelledTheConfigurationNeither(): void
+	{
+		$this->setPlayer(3, self::SUPERVISED . ", commands = 'update_configuration'");
+		$this->actingAs(1);
+
+		foreach (['reboot', 'update_configuration'] as $command)
+		{
+			$_SESSION['slimFlash'] = [];
+			$this->assertRedirect($this->storeCommands(['player_id' => '3', 'cancel' => $command]), '/player/remote/3#commands');
+			static::assertSame([$this->text('command_fetched')], $this->flash('error'));
+		}
 		static::assertSame('update_configuration', $this->playerField(3, 'commands'));
+	}
+
+	/**
+	 * @return array<string,array{mixed}>
+	 */
+	public static function unknownCommands(): array
+	{
+		return ['nothing' => [null], 'unknown' => ['rm -rf'], 'a list' => [['reboot']], 'not for an admin' => ['update_configuration'], 'firmware without a file' => ['update_firmware']];
+	}
+
+	#[DataProvider('unknownCommands')]
+	public function testAnUnknownCommandIsRefused(mixed $command): void
+	{
+		$this->setPlayer(3, self::SUPERVISED);
+		$this->actingAs(1);
+
+		$this->page($this->storeCommands(['player_id' => '3', 'command' => $command]));
+
+		static::assertSame([$this->text('invalid_selection')], $this->container->get(\Slim\Flash\Messages::class)->getMessages()['error'] ?? []);
+		static::assertSame('', $this->playerField(3, 'commands'));
+	}
+
+	private function storeGeneral(string $name, string $refresh): ResponseInterface
+	{
+		return $this->controller->storeGeneral($this->request('POST', '/player/remote/general', ['player_id' => '3', 'player_name' => $name, 'refresh' => $refresh]), $this->newResponse());
+	}
+
+	public function testNameAndRefreshAreForEveryPlayerAlsoWithoutASupervisor(): void
+	{
+		$this->setPlayer(3, "model = 6, firmware = 'garlic-macOS/v2.0.0-dev.1052'");
+		$this->actingAs(1);
+
+		$this->assertRedirect($this->storeGeneral(' Kasse & Eingang ', '600'), '/player/remote/3#general');
+
+		static::assertSame(['Kasse & Eingang', 600, ''], [$this->playerField(3, 'player_name'), (int) $this->playerField(3, 'refresh'), (string) $this->playerField(3, 'commands')]);
+		static::assertSame([$this->text('general_saved')], $this->flash('success'));
+		$html = $this->html($this->show(3));
+		static::assertStringContainsString('name="player_name" value="Kasse &amp; Eingang"', $html);
+		static::assertStringContainsString('name="refresh" value="600" min="60" max="86400"', $html);
+	}
+
+	public function testOnlyANewNameIsAConfigurationForThePlayer(): void
+	{
+		$this->setPlayer(3, self::SUPERVISED . ", player_name = 'Kasse', commands = 'reboot'");
+		$this->actingAs(1);
+
+		$this->storeGeneral('Kasse', '600');
+		static::assertSame('reboot', $this->playerField(3, 'commands'));
+
+		$this->storeGeneral('Eingang', '600');
+		static::assertSame('reboot,update_configuration', $this->playerField(3, 'commands'));
+	}
+
+	/**
+	 * @return array<string,array{string,string,string}>
+	 */
+	public static function wrongGeneral(): array
+	{
+		return [
+			'no name'                     => [' ', '300', 'invalid_player_name'],
+			'a name which ends the agent' => ['Kasse (links) unten', '300', 'invalid_player_name'],
+			'no refresh'                  => ['Kasse', '', 'invalid_refresh'],
+			'too often'                   => ['Kasse', '59', 'invalid_refresh'],
+			'too seldom'                  => ['Kasse', '86401', 'invalid_refresh'],
+			'no number'                   => ['Kasse', '5 min', 'invalid_refresh'],
+		];
+	}
+
+	#[DataProvider('wrongGeneral')]
+	public function testAWrongNameOrRefreshIsShownAgainAndNotStored(string $name, string $refresh, string $message): void
+	{
+		$this->actingAs(1);
+		$before = $this->connection->fetchAssociative('SELECT * FROM player WHERE player_id = 3');
+
+		$html = $this->html($this->storeGeneral($name, $refresh));
+
+		static::assertSame([$this->text($message)], $this->container->get(\Slim\Flash\Messages::class)->getMessages()['error'] ?? []);
+		static::assertSame($before, $this->connection->fetchAssociative('SELECT * FROM player WHERE player_id = 3'));
+		static::assertStringContainsString('name="player_name" value="' . trim($name) . '"', $html);
+		static::assertStringContainsString('name="refresh" value="' . $refresh . '"', $html);
 	}
 
 	public function testTheConfigurationIsStoredPendingAndShownAgain(): void
@@ -379,10 +481,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION);
 
 		static::assertSame('reboot,update_configuration', $this->playerField(3, 'commands'));
-		static::assertSame('Kasse & Eingang', $this->playerField(3, 'player_name'));
-		$expected = self::CONFIGURATION;
-		unset($expected['player_name']);
-		static::assertSame(['width' => 1920] + $expected, $this->storedConfiguration());
+		static::assertSame(['width' => 1920] + self::CONFIGURATION, $this->storedConfiguration());
 
 		$html = $this->html($this->show(3));
 		static::assertStringContainsString($this->text('configuration_pending'), $html);
@@ -401,8 +500,6 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 	public static function wrongConfigurations(): array
 	{
 		return [
-			'no name'                       => [['player_name' => ' '], 'invalid_player_name'],
-			'a name which ends the agent'   => [['player_name' => 'Kasse (links) unten'], 'invalid_player_name'],
 			'a file as content'             => [['content_url' => 'file:///etc/passwd'], 'invalid_content_url'],
 			'content without a host'        => [['content_url' => 'https:///x'], 'invalid_content_url'],
 			'content with a space'          => [['content_url' => 'https://hub.example.com/a b'], 'invalid_content_url'],
@@ -433,12 +530,12 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		static::assertStringContainsString('data-content-url=""', $html); // the question compares with the stored one
 	}
 
-	public function testEverythingButTheNameMayBeEmpty(): void
+	public function testEverythingMayBeEmpty(): void
 	{
 		$this->setPlayer(3, self::SUPERVISED);
 		$this->actingAs(1);
 
-		$this->assertRedirect($this->storeConfiguration(['player_id' => '3', 'player_name' => 'Kasse']), '/player/remote/3#configuration');
+		$this->assertRedirect($this->storeConfiguration(['player_id' => '3']), '/player/remote/3#configuration');
 
 		static::assertSame('', $this->storedConfiguration()['volume']);
 		static::assertSame([], $this->storedConfiguration()['reboot_days']);
@@ -469,39 +566,34 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->setPlayer(3, 'model = 5');
 		$this->actingAs(1);
 
-		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'commands' => ['update_firmware'], 'firmware' => 'fw']), '/player/remote/3#commands');
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'command' => 'update_firmware', 'firmware' => 'fw']), '/player/remote/3#commands');
 		static::assertSame('update_firmware', $this->playerField(3, 'commands'));
 		static::assertSame('abc', $this->storedConfiguration()['firmware']['checksum']);
 		$html = $this->html($this->show(3));
 		static::assertStringContainsString('name="firmware" value="fw"', $html);
-		static::assertStringContainsString('value="update_firmware" checked', $html);
+		static::assertStringContainsString('name="cancel" value="update_firmware"', $html);
+		static::assertStringNotContainsString('choose-firmware', $html);
 		static::assertStringContainsString('<output>xmp &amp; co.pkg</output>', $html);
 		static::assertStringContainsString('id="mediaSelectorDialog"', $html);
-
-		$this->storeCommands(['player_id' => '3', 'commands' => ['update_firmware'], 'firmware' => '']);
-		static::assertSame('', $this->playerField(3, 'commands'));
-		static::assertArrayNotHasKey('firmware', $this->storedConfiguration());
-		static::assertStringContainsString('name="firmware" value=""', $this->html($this->show(3)));
-		static::assertSame([], $this->container->get(\Slim\Flash\Messages::class)->getMessages()['error'] ?? []);
 	}
 
 	/**
-	 * Only the command starts the update. The file stays, so it can be given again after a failed download.
+	 * The file stays, so it can be given again after a failed download.
 	 */
 	public function testTheFirmwareFileStaysWithoutTheCommand(): void
 	{
 		$this->withFirmware();
 		$this->setPlayer(3, 'model = 5');
 		$this->actingAs(1);
+		static::assertStringContainsString('class="update-firmware" disabled', $this->html($this->show(3)));
 
-		$this->storeCommands(['player_id' => '3', 'firmware' => 'fw']);
+		$this->storeCommands(['player_id' => '3', 'command' => 'update_firmware', 'firmware' => 'fw']);
+		$this->storeCommands(['player_id' => '3', 'cancel' => 'update_firmware']);
+
 		static::assertSame('', $this->playerField(3, 'commands'));
 		$html = $this->html($this->show(3));
 		static::assertStringContainsString('name="firmware" value="fw"', $html);
-		static::assertStringNotContainsString('value="update_firmware" checked', $html);
-
-		$this->storeCommands(['player_id' => '3', 'commands' => ['update_firmware'], 'firmware' => 'fw']);
-		static::assertSame('update_firmware', $this->playerField(3, 'commands'));
+		static::assertStringNotContainsString('class="update-firmware" disabled', $html);
 	}
 
 	public function testTheFirmwareStaysPendingWithTheOtherCommandsAndTheConfiguration(): void
@@ -510,7 +602,8 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->setPlayer(3, self::SUPERVISED);
 		$this->actingAs(1);
 
-		$this->storeCommands(['player_id' => '3', 'commands' => ['reboot', 'update_firmware'], 'firmware' => 'fw']);
+		$this->storeCommands(['player_id' => '3', 'command' => 'reboot']);
+		$this->storeCommands(['player_id' => '3', 'command' => 'update_firmware', 'firmware' => 'fw']);
 		$this->assertRedirect($this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION), '/player/remote/3#configuration');
 
 		static::assertSame('reboot,update_firmware,update_configuration', $this->playerField(3, 'commands'));
@@ -524,7 +617,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->setPlayer(3, self::SUPERVISED);
 		$this->actingAs(1);
 
-		$html = $this->html($this->storeCommands(['player_id' => '3', 'commands' => ['reboot'], 'firmware' => 'other']));
+		$html = $this->html($this->storeCommands(['player_id' => '3', 'command' => 'update_firmware', 'firmware' => 'other']));
 
 		static::assertStringContainsString('name="firmware"', $html);
 		static::assertSame([$this->text('invalid_selection')], $this->container->get(\Slim\Flash\Messages::class)->getMessages()['error'] ?? []);
@@ -543,7 +636,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$html = $this->html($this->show(3));
 		static::assertStringContainsString('name="firmware" value="foreign"', $html);
 		static::assertStringContainsString('<output>foreign.apk</output>', $html);
-		$this->storeCommands(['player_id' => '3', 'commands' => ['update_firmware'], 'firmware' => 'foreign']);
+		$this->storeCommands(['player_id' => '3', 'command' => 'update_firmware', 'firmware' => 'foreign']);
 
 		static::assertSame('update_firmware', $this->playerField(3, 'commands'));
 	}
@@ -565,7 +658,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 	}
 
 	/**
-	 * Without a supervisor nobody restarts the device: garlic-player has only the connectivity then.
+	 * Without a supervisor nobody restarts the device: garlic-player has no commands and no configuration then.
 	 */
 	#[DataProvider('firmwares')]
 	public function testGarlicPlayerNeedsASupervisor(string $firmware, bool $isSupervised): void
@@ -574,9 +667,9 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->actingAs(1);
 
 		$tabs = array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE');
-		static::assertSame($isSupervised ? ['commands', 'configuration', 'reports', 'connectivity'] : ['reports', 'connectivity'], $tabs);
+		static::assertSame($isSupervised ? ['general', 'commands', 'configuration', 'reports', 'connectivity'] : ['general', 'reports', 'connectivity'], $tabs);
 
-		$this->storeCommands(['player_id' => '3', 'commands' => ['reboot']]);
+		$this->storeCommands(['player_id' => '3', 'command' => 'reboot']);
 		static::assertSame($isSupervised ? 'reboot' : '', (string) $this->playerField(3, 'commands'));
 	}
 
@@ -606,11 +699,12 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->actingAs(1);
 		$html = $this->html($this->show(3));
 
-		preg_match_all('/name="commands\[\]" value="(\w+)"/', $html, $found);
+		preg_match_all('/name="command" value="(\w+)"/', $html, $found);
 		static::assertSame($commands, $found[1]);
 		static::assertSame($fields, array_values(array_filter(['volume', 'rotation', 'standby_mode'], static fn(string $field): bool => str_contains($html, 'name="' . $field . '"'))));
 
-		$this->storeCommands(['player_id' => '3', 'commands' => ['reboot', 'clear_cache', 'clear_webcache']]);
+		foreach (['reboot', 'clear_cache', 'clear_webcache'] as $command)
+			$this->storeCommands(['player_id' => '3', 'command' => $command]);
 		static::assertSame(in_array('reboot', $commands, true) ? 'reboot' : '', (string) $this->playerField(3, 'commands'));
 		$this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION);
 		static::assertSame($fields !== [], str_contains((string) $this->playerField(3, 'commands'), 'update_configuration'));
@@ -654,7 +748,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->setPlayer(3, self::SUPERVISED . ", reports = 'played'");
 		$this->actingAs(1);
 
-		static::assertSame(['commands', 'configuration', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
+		static::assertSame(['general', 'commands', 'configuration', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
 		$this->assertRedirect($this->storeReports(['inventory']), '/player');
 		static::assertSame('played', $this->playerField(3, 'reports'), 'The choice is kept until the reports are on again.');
 	}

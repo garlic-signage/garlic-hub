@@ -37,9 +37,9 @@ document.addEventListener("DOMContentLoaded", function()
 	if (form !== null)
 		new ContentUrlConfirmation(form);
 
-	// a player of an unknown model gets no firmware
+	// a player of an unknown model gets no firmware, and a waiting one can not be changed
 	const firmware = document.getElementById("firmwareSelection");
-	if (firmware !== null)
+	if (firmware !== null && firmware.querySelector(".choose-firmware") !== null)
 	{
 		const mediaSelector = new MediaSelector(
 			new WunderbaumWrapper(new TreeViewElements()),

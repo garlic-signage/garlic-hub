@@ -54,11 +54,15 @@
 
 <h2 id="help-remote">Télémaintenance</h2>
 <p>
-	Réservée aux administrateurs. Une liste de lecture doit être assignée au lecteur, sinon il ne récupère ni commandes ni configuration. garlic-player a aussi besoin d'un superviseur, par exemple garlic-launcher : sans lui, il n'y a que les onglets <em>Rapports</em> et <em>Connexion</em>.
+	Réservée aux administrateurs. Une liste de lecture doit être assignée au lecteur, sinon il ne récupère ni commandes ni configuration. garlic-player a aussi besoin d'un superviseur, par exemple garlic-launcher. Sans lui, les onglets <em>Commandes</em> et <em>Configuration</em> sont absents.
+</p>
+<h3 id="help-remote-general">Général</h3>
+<p>
+	Tous les lecteurs ont cet onglet, même sans superviseur. L'intervalle d'interrogation fixe la fréquence à laquelle le lecteur demande les nouveautés. Il s'applique dès sa prochaine requête si une liste de lecture lui est assignée. L'appareil n'adopte le nom qu'avec un superviseur, sinon c'est le nom dans {PRODUCT_NAME}.
 </p>
 <h3 id="help-remote-commands">Commandes</h3>
 <p>
-	Les commandes choisies attendent que le lecteur les récupère. Pour une mise à jour du firmware, choisissez le fichier dans la bibliothèque multimédia et cochez la case. Si le téléchargement échoue, cochez la case à nouveau.
+	Chaque bouton lance sa commande immédiatement. Elle attend que le lecteur la récupère et peut être annulée jusque-là. Pour une mise à jour du firmware, choisissez d'abord le fichier dans la bibliothèque multimédia. Si le téléchargement échoue, appuyez à nouveau sur le bouton.
 </p>
 <p>
 	<strong>Attention :</strong> un firmware qui ne correspond pas à l'appareil peut le rendre inutilisable.

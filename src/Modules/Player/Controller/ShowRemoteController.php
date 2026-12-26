@@ -36,7 +36,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Slim\Flash\Messages;
 
 /**
- * The remote maintenance of a player: commands, configuration and connectivity. For the admins of the player only.
+ * The remote maintenance of a player: name and refresh, commands, configuration, reports and connectivity. For the admins of the player only.
  */
 class ShowRemoteController
 {
@@ -63,6 +63,8 @@ class ShowRemoteController
 	}
 
 	/**
+	 * A button gives its command or cancels it.
+	 *
 	 * @throws CoreException
 	 * @throws Exception
 	 * @throws FrameworkException
@@ -75,10 +77,37 @@ class ShowRemoteController
 		if ($player === [] || !$player['has_firmware'])
 			return $this->redirectWithError($response);
 
-		if (!$this->orchestrator->storeCommands($player, $input->all()))
+		$cancelled = $input->text('cancel');
+		if ($cancelled !== '')
+		{
+			$isCancelled = $this->orchestrator->cancelCommand($player, $cancelled);
+			$this->flash->addMessage($isCancelled ? 'success' : 'error', $this->translator->translate($isCancelled ? 'command_cancelled' : 'command_fetched', 'player'));
+
+			return $response->withHeader('Location', '/player/remote/' . $player['player_id'] . '#commands')->withStatus(302);
+		}
+
+		if (!$this->orchestrator->giveCommand($player, $input->text('command'), $input->text('firmware')))
 			return $this->showErrors($player, [$this->translator->translate('invalid_selection', 'player')]);
 
 		return $this->redirectWithSuccess($response, (int) $player['player_id'], 'commands');
+	}
+
+	/**
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws UserException
+	 */
+	public function storeGeneral(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+	{
+		$input  = RequestInput::of($request->getParsedBody());
+		$player = $this->orchestrator->loadPlayer($input->id('player_id'));
+		if ($player === [])
+			return $this->redirectWithError($response);
+
+		$errors = $this->orchestrator->storeGeneral($player, trim($input->text('player_name')), $input->text('refresh'));
+
+		return $errors === [] ? $this->redirectWithSuccess($response, (int) $player['player_id'], 'general') : $this->showErrors($player, $errors);
 	}
 
 	/**

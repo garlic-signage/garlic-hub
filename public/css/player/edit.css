@@ -6,10 +6,12 @@
 .remote-executions td {padding: 0.35rem 2rem 0.35rem 0; border-bottom: 1px solid var(--gh-border-color);}
 .remote-form .form-submits {margin-top: 1rem;}
 .remote-form .remote-check {display: inline-block; margin: 0.25rem 1rem 0.25rem 0;}
+.remote-command {display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: 0.5rem 0;}
+.remote-command button[name="command"] {min-width: 14rem;}
+.remote-command button:disabled {opacity: 0.5; cursor: not-allowed;}
 .remote-firmware {width: fit-content; min-width: 30rem; max-width: 100%; box-sizing: border-box; margin-top: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--gh-border-color); border-radius: var(--gh-border-radius);}
-.remote-firmware .firmware-file {display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0 1.5rem;}
+.remote-firmware .firmware-file {display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem 0;}
 .remote-firmware output {flex-grow: 1; margin-right: 1rem; overflow-wrap: anywhere;}
-.remote-firmware [hidden] {display: none;}
 .remote-firmware output:empty::before {content: "-";}
 /* the files have all the same picture, so the selector shows their names here */
 #mediaSelectorDialog .media-item {aspect-ratio: auto; height: auto;}

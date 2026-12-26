@@ -54,11 +54,15 @@
 
 <h2 id="help-remote">Remote maintenance</h2>
 <p>
-	Only for admins. The player needs an assigned playlist, otherwise it does not fetch commands and configuration. garlic-player also needs a supervisor, e.g. garlic-launcher: without it there are only the tabs <em>Reports</em> and <em>Connection</em>.
+	Only for admins. The player needs an assigned playlist, otherwise it does not fetch commands and configuration. garlic-player also needs a supervisor, e.g. garlic-launcher. Without it the tabs <em>Commands</em> and <em>Configuration</em> are missing.
+</p>
+<h3 id="help-remote-general">General</h3>
+<p>
+	Every player has this tab, also without a supervisor. The refresh interval sets how often the player asks for news. It applies from its next request on, when a playlist is assigned. The device itself takes over the name only with a supervisor, otherwise it is the name in {PRODUCT_NAME}.
 </p>
 <h3 id="help-remote-commands">Commands</h3>
 <p>
-	The chosen commands wait until the player fetches them. For a firmware update choose the file from the media library and set the check mark. If the download fails, set the check mark again.
+	Every button gives its command at once. It waits until the player fetches it and can be cancelled until then. For a firmware update choose the file from the media library first. If the download fails, press the button again.
 </p>
 <p>
 	<strong>Caution:</strong> a firmware which does not fit the device can make it unusable.

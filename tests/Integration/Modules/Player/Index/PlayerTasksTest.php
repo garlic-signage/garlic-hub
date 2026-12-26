@@ -218,6 +218,14 @@ class PlayerTasksTest extends PlayerIndexTestCase
 		static::assertSame(['info.playerName' => 'Eingang', 'schedule.reboot.days' => 'none', 'schedule.reboot.time' => ''], $this->props($this->fetchConfiguration((string) $task->contentChecksum)));
 	}
 
+	public function testANewNameAloneLeavesThePlanOfTheRestartToThePlayer(): void
+	{
+		$this->give('update_configuration', []);
+		[$task] = $this->tasks($this->fetchTasks());
+
+		static::assertSame(['info.playerName' => 'Eingang'], $this->props($this->fetchConfiguration((string) $task->contentChecksum)));
+	}
+
 	/**
 	 * @return array<string,array{PlayerModel,array<string,string>}>
 	 */
