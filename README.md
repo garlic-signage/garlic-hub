@@ -50,7 +50,7 @@ The interface is available in English, German, Spanish, French, Greek and Russia
 | **Templates**          | ✅     | Graphical editor for image templates |
 | **Players**            | ✅     | Register on first contact, a player on the same machine is connected automatically; push playlists to players in the intranet; 🧪 location and owner per player |
 | **Remote maintenance** | 🧪     | Commands, configuration and firmware updates for garlic-player with a supervisor (e.g. garlic-launcher) and for IAdea players |
-| **Player reports**     | 🧪     | Plays with statistics, events, system, connection and inventory, kept by garlic-hub or garlic-analytics, see [Player Reports](docs/player-reports.md) |
+| **Player reports**     | 🧪     | Plays with statistics per player, playlist and medium, events, system, connection and inventory, CSV download, kept by garlic-hub or garlic-analytics, see [Player Reports](docs/player-reports.md) |
 | **Users and security** | ✅     | Roles per module, sharing of units and folders, two-factor authentication, single sign-on with OpenID Connect, OAuth2 for the API, audit log |
 | **Workflow**           | ✅     | Versions of playlists and templates which can be restored, release of playlists by an admin |
 | **AI helpers**         | ✅     | Correct texts, tag media, fill playlists and generate images with a local model or a provider, see [AI Helpers](docs/ai.md) |
