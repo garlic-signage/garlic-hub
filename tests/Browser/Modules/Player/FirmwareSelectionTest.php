@@ -59,7 +59,7 @@ class FirmwareSelectionTest extends BrowserTestCase
 		$this->give('xmp-firmware', 'pkg', 'application/x-pkg');
 		$this->give('picture', 'jpg', 'image/jpeg');
 		$this->browser()->request('GET', '/smil-index?owner_id=2', ['headers' => ['User-Agent' => self::AGENT]]);
-		$page = '/player/remote/' . $this->connection->fetchOne('SELECT player_id FROM player');
+		$page = '/player/device-management/' . $this->connection->fetchOne('SELECT player_id FROM player');
 
 		$this->login('admin');
 		$this->visit($page);

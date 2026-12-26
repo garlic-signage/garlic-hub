@@ -324,7 +324,7 @@ class PlayerService
 	}
 
 	/**
-	 * The player for its remote maintenance: that is for the admins only, an editor of a shared player has no access.
+	 * The player for its device management: that is for the admins only, an editor of a shared player has no access.
 	 *
 	 * @return array<string,mixed>
 	 * @throws AccessDeniedException

@@ -2,7 +2,7 @@
 
 garlic-hub can take the reports of the players itself. Switch them on in the settings of the players with the server
 *internal*, and switch on the scheduler: without it the players get no address. Which reports a player sends is set in
-its remote maintenance.
+its device management.
 
 With the server *external* the play log, the events and the system reports go to garlic-analytics. The inventory and the
 executions of the commands always go to garlic-hub, so the scheduler is needed for them, too.
@@ -11,7 +11,7 @@ executions of the commands always go to garlic-hub, so the scheduler is needed f
 
 *Reports* in the context menu of a player has the single plays, the statistics of the plays (they read only the plays
 per hour), the events, the system, the connection and the inventory. The
-executions of the commands are in the remote maintenance. The pages are the same for both servers: garlic-hub asks its
+executions of the commands are in the device management. The pages are the same for both servers: garlic-hub asks its
 own Parquet files or the API of garlic-analytics. For the latter the settings need the address of the API and a key with
 the scopes `read` and `ingest`. Without the address only the inventory is shown.
 

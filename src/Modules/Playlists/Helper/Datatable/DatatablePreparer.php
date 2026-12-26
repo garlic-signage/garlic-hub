@@ -153,7 +153,7 @@ class DatatablePreparer extends AbstractDatatablePreparer
 		return [
 			'LANG_COMPOSE'                 => $this->translator->translate('composer', 'playlists'),
 			'LANG_SETTINGS'                => $this->translator->translate('edit_settings', 'playlists'),
-			'LANG_REPORTS'                 => $this->translator->translate('remote_reports', 'player'),
+			'LANG_REPORTS'                 => $this->translator->translate('device_management_reports', 'player'),
 			'LANG_SHARE'                   => $this->translator->translate('share_unit', 'users'),
 			'LANG_VERSIONS'                => $this->translator->translate('versions', 'main'),
 			'LANG_PLAYLIST_DELETE'         => $this->translator->translate('delete', 'main'),

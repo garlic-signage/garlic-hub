@@ -42,10 +42,10 @@ class HelpTest extends BrowserTestCase
 		$this->waitForVisible('#helpPanel h1');
 		static::assertTrue($this->client()->executeAsyncScript('const done = arguments[0]; const image = document.querySelector("#helpPanel img"); image.decode().then(() => done(true), () => done(false));'));
 
-		$this->visit('/player/remote/1#configuration');
-		$this->waitForVisible('#help-remote-configuration.current');
+		$this->visit('/player/device-management/1#configuration');
+		$this->waitForVisible('#help-device-management-configuration.current');
 		$this->click('.tab-button[data-tab="commands"]');
-		$this->waitForVisible('#help-remote-commands.current');
+		$this->waitForVisible('#help-device-management-commands.current');
 
 		$this->visit('/');
 		static::assertSame(0, $this->client()->executeScript('return document.querySelectorAll("#helpButton, #helpPanel").length'));

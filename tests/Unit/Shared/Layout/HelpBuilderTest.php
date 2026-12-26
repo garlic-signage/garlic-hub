@@ -68,8 +68,8 @@ class HelpBuilderTest extends TestCase
 	public function testTheEnglishHelpIsShownWithoutATranslation(): void
 	{
 		static::assertSame(
-			[['CONTENT' => 'english', 'LANGUAGE' => 'en', 'TOPIC' => 'remote', 'LANG_HELP' => 'menu.help', 'LANG_CLOSE' => 'main.close']],
-			$this->createBuilder('de')->build('/player/remote/5', 'Garlic-Hub')
+			[['CONTENT' => 'english', 'LANGUAGE' => 'en', 'TOPIC' => 'device-management', 'LANG_HELP' => 'menu.help', 'LANG_CLOSE' => 'main.close']],
+			$this->createBuilder('de')->build('/player/device-management/5', 'Garlic-Hub')
 		);
 	}
 

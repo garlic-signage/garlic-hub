@@ -6,6 +6,9 @@
 		<li class="playlist">
 			<i class="bi bi-list-ul"></i> {{LANG_PLAYLIST}} …
 		</li>
+		<li class="device-management">
+			<a href=""><i class="bi bi-hdd-network"></i> {{LANG_DEVICE_MANAGEMENT}}</a>
+		</li>
 		<li class="preview">
 			<i class="bi bi-eye"></i> {{LANG_PREVIEW}}
 		</li>
@@ -17,9 +20,6 @@
 		</li>
 		<li class="reports">
 			<a href=""><i class="bi bi-bar-chart"></i> {{LANG_REPORTS}}</a>
-		</li>
-		<li class="remote">
-			<a href=""><i class="bi bi-hdd-network"></i> {{LANG_REMOTE_MAINTENANCE}}</a>
 		</li>
 		<li class="share">
 			<i class="bi bi-share"></i> {{LANG_SHARE}}
@@ -45,16 +45,18 @@
 			<span>{{LANG_PLAYLIST}}: <span class="dialog-name"></span></span>
 			<button type="button" class="close-button bi bi-x" aria-label="{{LANG_CLOSE}}"></button>
 		</header>
-		<div class="playlist-choice">
+		<form>
 			<label for="player_playlist_search">{{LANG_SELECT_PLAYLIST}}</label>
 			<input type="text" id="player_playlist_search" class="autocomplete" list="player_playlist_suggestions" autocomplete="off" autofocus>
 			<datalist id="player_playlist_suggestions"></datalist>
 			<input type="hidden" id="player_playlist">
-		</div>
-		<div class="playlist-actions">
-			<button type="button" class="push-playlist"><i class="bi bi-send"></i> {{LANG_PUSH_PLAYLIST}}</button>
-			<button type="button" class="unassign-playlist"><i class="bi bi-x-circle"></i> {{LANG_UNASSIGN_PLAYLIST}}</button>
-		</div>
+			<p class="playlist-error" role="alert" hidden>{{LANG_PLAYLIST_NOT_FOUND}}</p>
+			<div class="form-submits">
+				<button type="submit">{{LANG_SAVE}}</button>
+				<button type="button" class="push-playlist"><i class="bi bi-send"></i> {{LANG_PUSH_PLAYLIST}}</button>
+				<button type="button" class="unassign-playlist"><i class="bi bi-x-circle"></i> {{LANG_UNASSIGN_PLAYLIST}}</button>
+			</div>
+		</form>
 	</dialog>
 </template>
 {{/player_actions_contextmenu}}

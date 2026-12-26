@@ -30,10 +30,10 @@ import {WunderbaumWrapper}      from "../../mediapool/treeview/WunderbaumWrapper
 
 document.addEventListener("DOMContentLoaded", function()
 {
-	PageTabs.init(document.getElementById("remoteMaintenance"));
+	PageTabs.init(document.getElementById("deviceManagement"));
 
 	// only a player which fetches its configuration from the hub has this form
-	const form = document.getElementById("remoteConfiguration");
+	const form = document.getElementById("deviceManagementConfiguration");
 	if (form !== null)
 		new ContentUrlConfirmation(form);
 

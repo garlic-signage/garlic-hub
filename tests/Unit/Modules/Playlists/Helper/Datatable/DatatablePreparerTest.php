@@ -202,7 +202,7 @@ class DatatablePreparerTest extends TestCase
 		static::assertSame([
 			'LANG_COMPOSE'                 => 'playlists.composer',
 			'LANG_SETTINGS'                => 'playlists.edit_settings',
-			'LANG_REPORTS'                 => 'player.remote_reports',
+			'LANG_REPORTS'                 => 'player.device_management_reports',
 			'LANG_SHARE'                   => 'users.share_unit',
 			'LANG_VERSIONS'                => 'main.versions',
 			'LANG_PLAYLIST_DELETE'         => 'main.delete',

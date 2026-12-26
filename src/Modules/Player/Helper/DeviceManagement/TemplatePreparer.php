@@ -19,7 +19,7 @@
 */
 declare(strict_types=1);
 
-namespace App\Modules\Player\Helper\Remote;
+namespace App\Modules\Player\Helper\DeviceManagement;
 
 use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\FrameworkException;
@@ -33,7 +33,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 
 /**
- * The page of the remote maintenance: a tab per form. What a player has depends on its model, see PlayerModel.
+ * The page of the device management: a tab per form. What a player has depends on its model, see PlayerModel.
  * garlic-player without a supervisor has no commands and no configuration, an unknown model no reports, too.
  */
 class TemplatePreparer
@@ -54,11 +54,11 @@ class TemplatePreparer
 	public function prepare(array $player): array
 	{
 		$dataSections = $this->networkFormBuilder->buildForm($player);
-		$dataSections['title']             = $this->translate('remote_maintenance') . ': ' . $player['player_name'];
+		$dataSections['title']             = $this->translate('device_management') . ': ' . $player['player_name'];
 		$dataSections['additional_css']    = ['/css/external/wunderbaum.css', '/css/mediapool/selector.css', '/css/player/edit.css'];
-		$dataSections['footer_modules']    = ['/js/player/remote/init.js'];
-		$dataSections['template_name']     = 'player/remote';
-		$dataSections['form_action']       = '/player/remote/connectivity#connectivity';
+		$dataSections['footer_modules']    = ['/js/player/device-management/init.js'];
+		$dataSections['template_name']     = 'player/device-management';
+		$dataSections['form_action']       = '/player/device-management/connectivity#connectivity';
 		$dataSections['save_button_label'] = $this->translator->translate('save', 'main');
 
 		$tabs     = ['general', ...($player['has_firmware'] ? ['commands'] : []), ...($player['has_configuration'] ? ['configuration'] : []), ...($player['selectable_reports'] !== [] ? ['reports'] : []), 'connectivity'];
@@ -67,8 +67,8 @@ class TemplatePreparer
 			'CSRF_TOKEN'    => $this->csrfToken->getToken(),
 			'PLAYER_ID'     => (int) $player['player_id'],
 			'LANG_SAVE'     => $dataSections['save_button_label'],
-			'tabs'          => array_map(fn(string $tab): array => ['MODULE' => $tab, 'LANG_MODULE' => $this->translate('remote_' . $tab)], $tabs),
-			'no_playlist'   => $player['has_firmware'] && (int) $player['playlist_id'] === 0 ? [['LANG_NO_PLAYLIST' => $this->translate('remote_no_playlist')]] : [],
+			'tabs'          => array_map(fn(string $tab): array => ['MODULE' => $tab, 'LANG_MODULE' => $this->translate('device_management_' . $tab)], $tabs),
+			'no_playlist'   => $player['has_firmware'] && (int) $player['playlist_id'] === 0 ? [['LANG_NO_PLAYLIST' => $this->translate('device_management_no_playlist')]] : [],
 			'general'       => [[
 				'LANG_PLAYER_NAME' => $this->translate('player_name'),
 				'PLAYER_NAME'      => $player['entered_name'] ?? $player['player_name'],

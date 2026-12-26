@@ -9,8 +9,8 @@
 
 <h2>Actions d'un lecteur</h2>
 <ul>
-	<li><strong>Liste de lecture … :</strong> la boîte de dialogue montre la liste assignée. Si vous en choisissez une autre dans le champ de recherche, elle est assignée immédiatement. Seule une liste de lecture exportée a quelque chose à lire.</li>
-	<li><strong>Envoyer au lecteur :</strong> le lecteur la reçoit immédiatement. Seulement pour les lecteurs que {PRODUCT_NAME} atteint directement, voir <em>Connexion</em> dans la télémaintenance.</li>
+	<li><strong>Liste de lecture … :</strong> la boîte de dialogue montre la liste assignée. Pour en assigner une autre, cherchez son nom et enregistrez. Seule une liste de lecture exportée a quelque chose à lire.</li>
+	<li><strong>Envoyer au lecteur :</strong> le lecteur la reçoit immédiatement. Seulement pour les lecteurs que {PRODUCT_NAME} atteint directement, voir <em>Connexion</em> dans la gestion de l'appareil.</li>
 	<li><strong>Aperçu :</strong> lit la liste assignée dans le navigateur.</li>
 </ul>
 <p>
@@ -29,7 +29,7 @@
 
 <h2 id="help-screen-times">Horaires d'écran</h2>
 <p>
-	Pour garlic-player et les lecteurs IAdea récents (XMP-2200, 6200, 7300 et apparentés). En dehors des horaires indiqués, le lecteur affiche une image noire, quelle que soit la liste de lecture. Avec un superviseur, garlic-player éteint aussi l'écran, selon <em>Veille</em> dans la télémaintenance.
+	Pour garlic-player et les lecteurs IAdea récents (XMP-2200, 6200, 7300 et apparentés). En dehors des horaires indiqués, le lecteur affiche une image noire, quelle que soit la liste de lecture. Avec un superviseur, garlic-player éteint aussi l'écran, selon <em>Veille</em> dans la gestion de l'appareil.
 </p>
 <p>
 	Tracez les horaires dans le tableau, par pas de 15 minutes. Un clic ajoute une heure. Lors d'une copie, les périodes occupées des autres jours restent inchangées. <strong>Un jour sans horaire, l'écran reste éteint.</strong> Si vous enregistrez sans la case cochée, les horaires sont supprimés et l'écran est toujours allumé.
@@ -37,7 +37,7 @@
 
 <h2 id="help-reports">Rapports</h2>
 <p>
-	L'entrée est présente si un administrateur a activé les rapports dans les paramètres système. De plus, chaque rapport doit être activé dans la télémaintenance du lecteur.
+	L'entrée est présente si un administrateur a activé les rapports dans les paramètres système. De plus, chaque rapport doit être activé dans la gestion de l'appareil.
 </p>
 <h3 id="help-reports-played">Lectures</h3>
 <p>Chaque lecture individuelle. Seuls les médias réglés sur <em>Journalisable</em> dans les paramètres de l'élément sont enregistrés.</p>
@@ -52,28 +52,28 @@
 <h3 id="help-reports-inventory">Inventaire</h3>
 <p>Les fichiers présents actuellement sur le lecteur et ceux qu'il charge encore.</p>
 
-<h2 id="help-remote">Télémaintenance</h2>
+<h2 id="help-device-management">Gestion de l'appareil</h2>
 <p>
 	Réservée aux administrateurs. Une liste de lecture doit être assignée au lecteur, sinon il ne récupère ni commandes ni configuration. garlic-player a aussi besoin d'un superviseur, par exemple garlic-launcher. Sans lui, les onglets <em>Commandes</em> et <em>Configuration</em> sont absents.
 </p>
-<h3 id="help-remote-general">Général</h3>
+<h3 id="help-device-management-general">Général</h3>
 <p>
 	Tous les lecteurs ont cet onglet, même sans superviseur. L'intervalle d'interrogation fixe la fréquence à laquelle le lecteur demande les nouveautés. Il s'applique dès sa prochaine requête si une liste de lecture lui est assignée. L'appareil n'adopte le nom qu'avec un superviseur, sinon c'est le nom dans {PRODUCT_NAME}.
 </p>
-<h3 id="help-remote-commands">Commandes</h3>
+<h3 id="help-device-management-commands">Commandes</h3>
 <p>
 	Chaque bouton lance sa commande immédiatement. Elle attend que le lecteur la récupère et peut être annulée jusque-là. Pour une mise à jour du firmware, choisissez d'abord le fichier dans la bibliothèque multimédia. Si le téléchargement échoue, appuyez à nouveau sur le bouton.
 </p>
 <p>
 	<strong>Attention :</strong> un firmware qui ne correspond pas à l'appareil peut le rendre inutilisable.
 </p>
-<h3 id="help-remote-configuration">Configuration</h3>
+<h3 id="help-device-management-configuration">Configuration</h3>
 <p>
 	Si un champ est vide, le lecteur garde sa propre valeur. Sans jour de la semaine, il n'y a pas de redémarrage planifié. Prudence avec l'<em>URL des contenus</em> : avec une URL fausse, le lecteur ne contacte plus {PRODUCT_NAME} et ne peut être corrigé que sur place.
 </p>
-<h3 id="help-remote-reports">Rapports</h3>
+<h3 id="help-device-management-reports">Rapports</h3>
 <p>Les rapports que ce lecteur envoie.</p>
-<h3 id="help-remote-connectivity">Connexion</h3>
+<h3 id="help-device-management-connectivity">Connexion</h3>
 <p>L'adresse à laquelle {PRODUCT_NAME} atteint le lecteur dans le même réseau. Elle est nécessaire pour envoyer une liste de lecture (Push).</p>
 
 <p><a href="https://garlic-signage.com/garlic-hub/docs/essentials/player/" target="_blank" rel="noreferrer">Plus de détails sur garlic-signage.com (en anglais)</a></p>

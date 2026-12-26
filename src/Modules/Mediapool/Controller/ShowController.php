@@ -215,7 +215,7 @@ class ShowController
 			];
 
 		if ($this->mediaReports->isAvailable())
-			$data['this_layout']['data']['media_reports'] = ['LANG_REPORTS' => $this->translator->translate('remote_reports', 'player')];
+			$data['this_layout']['data']['media_reports'] = ['LANG_REPORTS' => $this->translator->translate('device_management_reports', 'player')];
 
 		if ($this->imageGeneration->isAvailable($this->userSession->getUID()))
 			$data['this_layout']['data']['image_generation'] = $this->buildImageGeneration();

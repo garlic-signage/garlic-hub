@@ -9,8 +9,8 @@
 
 <h2>Actions of a player</h2>
 <ul>
-	<li><strong>Playlist …:</strong> the dialog shows the assigned playlist. Choose another one in the search field and it is assigned at once. Only a playlist which was exported has something to play.</li>
-	<li><strong>Send to player:</strong> the player gets it at once. Only for players which {PRODUCT_NAME} reaches directly, see <em>Connection</em> in the remote maintenance.</li>
+	<li><strong>Playlist …:</strong> the dialog shows the assigned playlist. For another one search its name and save. Only a playlist which was exported has something to play.</li>
+	<li><strong>Send to player:</strong> the player gets it at once. Only for players which {PRODUCT_NAME} reaches directly, see <em>Connection</em> in the device management.</li>
 	<li><strong>Preview:</strong> plays the assigned playlist in the browser.</li>
 </ul>
 <p>
@@ -29,7 +29,7 @@
 
 <h2 id="help-screen-times">Screen times</h2>
 <p>
-	For the garlic-player and the newer IAdea players (XMP-2200, 6200, 7300 and related). Outside of the entered times the player shows a black picture, whatever the playlist says. With a supervisor the garlic-player also switches the screen off, depending on <em>Standby</em> in the remote maintenance.
+	For the garlic-player and the newer IAdea players (XMP-2200, 6200, 7300 and related). Outside of the entered times the player shows a black picture, whatever the playlist says. With a supervisor the garlic-player also switches the screen off, depending on <em>Standby</em> in the device management.
 </p>
 <p>
 	Draw the times in the table, in steps of 15 minutes. A click enters one hour. Copying leaves occupied times of the other days as they are. <strong>On a day without a time the screen stays off.</strong> Saving without the check mark deletes the times, and the screen is always on.
@@ -37,7 +37,7 @@
 
 <h2 id="help-reports">Reports</h2>
 <p>
-	The entry is there when an admin has switched on the reports in the system settings. In addition each report has to be switched on for the player in its remote maintenance.
+	The entry is there when an admin has switched on the reports in the system settings. In addition each report has to be switched on for the player in its device management.
 </p>
 <h3 id="help-reports-played">Plays</h3>
 <p>Every single play. Only media which are set to <em>loggable</em> in the settings of the playlist item are recorded.</p>
@@ -52,28 +52,28 @@
 <h3 id="help-reports-inventory">Inventory</h3>
 <p>The files which are on the player now, and those it still loads.</p>
 
-<h2 id="help-remote">Remote maintenance</h2>
+<h2 id="help-device-management">Device management</h2>
 <p>
 	Only for admins. The player needs an assigned playlist, otherwise it does not fetch commands and configuration. garlic-player also needs a supervisor, e.g. garlic-launcher. Without it the tabs <em>Commands</em> and <em>Configuration</em> are missing.
 </p>
-<h3 id="help-remote-general">General</h3>
+<h3 id="help-device-management-general">General</h3>
 <p>
 	Every player has this tab, also without a supervisor. The refresh interval sets how often the player asks for news. It applies from its next request on, when a playlist is assigned. The device itself takes over the name only with a supervisor, otherwise it is the name in {PRODUCT_NAME}.
 </p>
-<h3 id="help-remote-commands">Commands</h3>
+<h3 id="help-device-management-commands">Commands</h3>
 <p>
 	Every button gives its command at once. It waits until the player fetches it and can be cancelled until then. For a firmware update choose the file from the media library first. If the download fails, press the button again.
 </p>
 <p>
 	<strong>Caution:</strong> a firmware which does not fit the device can make it unusable.
 </p>
-<h3 id="help-remote-configuration">Configuration</h3>
+<h3 id="help-device-management-configuration">Configuration</h3>
 <p>
 	The player keeps its own value for an empty field. Without a weekday there is no scheduled restart. Take care with the <em>content URL</em>: with a wrong one the player does not contact {PRODUCT_NAME} any more and can only be corrected on site.
 </p>
-<h3 id="help-remote-reports">Reports</h3>
+<h3 id="help-device-management-reports">Reports</h3>
 <p>Which reports this player sends.</p>
-<h3 id="help-remote-connectivity">Connection</h3>
+<h3 id="help-device-management-connectivity">Connection</h3>
 <p>The address under which {PRODUCT_NAME} reaches the player in the same network. It is needed to push a playlist.</p>
 
 <p><a href="https://garlic-signage.com/garlic-hub/docs/essentials/player/" target="_blank" rel="noreferrer">More details on garlic-signage.com</a></p>

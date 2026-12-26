@@ -77,7 +77,7 @@ class StoredNamesTest extends BlackboxTestCase
 	private static function pages(): array
 	{
 		return [
-			'/', '/users', '/users/edit/2', '/player', '/player/remote/1', '/player/master-data/1', '/playlists', '/playlists/settings/1',
+			'/', '/users', '/users/edit/2', '/player', '/player/device-management/1', '/player/master-data/1', '/playlists', '/playlists/settings/1',
 			'/playlists/compose/1', '/templates', '/templates/settings/2', '/templates/composer/2', '/mediapool',
 		];
 	}
@@ -279,7 +279,7 @@ class StoredNamesTest extends BlackboxTestCase
 		$name = str_replace(["\r", "\n"], '', $payload);
 		$this->browser()->request('GET', '/smil-index?owner_id=2', ['headers' => ['User-Agent' => 'GAPI/1.0 (UUID:' . self::UUID . '; NAME:' . $name . ') garlic-macOS/v0.6.0.679 (MODEL:Garlic)']]);
 
-		foreach (['/player', '/player/remote/5', '/player/master-data/5', '/'] as $page)
+		foreach (['/player', '/player/device-management/5', '/player/master-data/5', '/'] as $page)
 		{
 			$response = $this->admin->get($page);
 			static::assertLessThan(500, $response->getStatusCode(), $page);

@@ -32,6 +32,15 @@ export class PlayerService extends BaseService
         return await this._sendRequest(url, "PATCH", data);
     }
 
+	/**
+	 * The playlists for a player whose name has this text.
+	 */
+	findPlaylists(name)
+	{
+		const url = PlayerApiConfig.FIND_PLAYLIST_URI + encodeURIComponent(name);
+		return this._sendRequest(url, "GET");
+	}
+
 	determineRights(playerId)
 	{
 		const url = PlayerApiConfig.ACLS_URI + "/" + playerId;

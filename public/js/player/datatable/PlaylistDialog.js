@@ -17,11 +17,12 @@
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 "use strict";
-import {PushHandler} from "./ActionHandler/PushHandler.js";
+import {PlayerApiConfig} from "../PlayerApiConfig.js";
+import {PushHandler}     from "./ActionHandler/PushHandler.js";
 
 /**
- * The playlist of a player: choose another one, push it to the player, take it away. A chosen playlist is
- * assigned at once. The dialog closes with every action, so the row and the messages can be seen.
+ * The playlist of a player: choose another one and save, push it to the player, take it away. The dialog
+ * closes with every action, so the row and the messages can be seen.
  */
 export class PlaylistDialog
 {
@@ -54,38 +55,79 @@ export class PlaylistDialog
 		dialog.querySelector(".dialog-name").textContent = rights.player_name;
 		document.body.append(dialog);
 
-		this.#addSearch(dialog, playerId, rights, cell);
-		this.#addActions(dialog, playerId, rights, cell);
+		const field = this.#createSearch(cell.textContent.trim());
+		this.#addSave(dialog, field, playerId, cell);
+		this.#addActions(dialog, field, playerId, rights, cell);
 		dialog.showModal();
 	}
 
-	#addSearch(dialog, playerId, rights, cell)
+	#createSearch(name)
 	{
-		const autocomplete = this.#autocompleteFactory.create(PlaylistDialog.#FIELD, "/async/playlists/find/for-player/");
+		const autocomplete = this.#autocompleteFactory.create(PlaylistDialog.#FIELD, PlayerApiConfig.FIND_PLAYLIST_URI);
 		autocomplete.initWithExistingFields();
 
 		const field = autocomplete.getEditFieldElement();
-		field.value = cell.textContent.trim();
+		field.value = name;
 		field.addEventListener("focus", () => field.select(), {once: true});
 		// the first suggestions come without typing
 		field.dispatchEvent(new Event("input"));
 
-		autocomplete.getHiddenIdElement().addEventListener("selectedFromDataList", (event) =>
+		return field;
+	}
+
+	/**
+	 * The name in the field counts: the browsers do not always tell that a suggestion was chosen.
+	 */
+	#addSave(dialog, field, playerId, cell)
+	{
+		const stored = field.value;
+		const save   = dialog.querySelector("button[type=submit]");
+		const error  = dialog.querySelector(".playlist-error");
+
+		field.addEventListener("input", () => error.hidden = true);
+		dialog.querySelector("form").addEventListener("submit", async (event) =>
 		{
-			// the field also reports its text when it loses the focus
-			if (dialog.hasAttribute("open") && Number(event.target.value) !== Number(rights.playlist_id))
-				this.#replace(dialog, playerId, event.target.value, cell);
+			event.preventDefault();
+			const name = field.value.trim();
+			if (name !== "" && name === stored)
+			{
+				dialog.close();
+				return;
+			}
+
+			save.disabled   = true;
+			const playlists = name === "" ? [] : await this.#playerService.findPlaylists(name);
+			save.disabled   = false;
+			// closed in the meantime: nothing is changed
+			if (!dialog.hasAttribute("open"))
+				return;
+
+			if (playlists.success === false)
+			{
+				dialog.close();
+				this.#flashMessageHandler.showError(playlists.error_message);
+				return;
+			}
+
+			const playlist = playlists.find(playlist => playlist.name === name);
+			if (playlist === undefined)
+				error.hidden = false;
+			else
+				await this.#replace(dialog, playerId, playlist.id, cell);
 		});
 	}
 
-	#addActions(dialog, playerId, rights, cell)
+	#addActions(dialog, field, playerId, rights, cell)
 	{
+		const stored   = field.value;
 		const push     = dialog.querySelector(".push-playlist");
 		const unassign = dialog.querySelector(".unassign-playlist");
 
 		push.hidden     = !rights.has_playlist || !rights.is_intranet;
 		unassign.hidden = !rights.has_playlist;
 
+		// the player would get the stored playlist, not the one in the field
+		field.addEventListener("input", () => push.disabled = field.value.trim() !== stored);
 		unassign.addEventListener("click", () => this.#replace(dialog, playerId, 0, cell));
 		push.addEventListener("click", () => dialog.close());
 		new PushHandler(this.#flashMessageHandler, this.#playerService, this.#waitOverlay, playerId).addPushPlaylistListener(push);

@@ -19,7 +19,7 @@
 */
 declare(strict_types=1);
 
-namespace App\Modules\Player\Helper\Remote;
+namespace App\Modules\Player\Helper\DeviceManagement;
 
 use App\Framework\Http\Session;
 use App\Framework\Utils\FormParameters\BaseEditParameters;

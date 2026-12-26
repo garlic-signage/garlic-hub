@@ -25,8 +25,8 @@ const PAGE = `
 	<template id="playerPlaylistDialogTemplate">
 		<dialog class="player-playlist" data-link-title="Go to playlist">
 			<header><span class="dialog-name"></span><button class="close-button"></button></header>
-			<input id="player_playlist_search"><input type="hidden" id="player_playlist">
-			<button class="push-playlist"></button><button class="unassign-playlist"></button>
+			<form><input id="player_playlist_search"><p class="playlist-error" hidden></p>
+				<button type="submit"></button><button class="push-playlist"></button><button class="unassign-playlist"></button></form>
 		</dialog>
 	</template>
 	<ul><li class="playlist_id"> <a href="/playlists/compose/5">Lobby</a> </li></ul>`;
@@ -41,6 +41,8 @@ function openDialog(rights = {})
 	const waiting  = [];
 	const service  = {
 		replaced: {success: true, playlist_name: "Neue Liste"},
+		found:    [{id: 8, name: "Neue Liste 2"}, {id: 9, name: "Neue Liste"}],
+		async findPlaylists(name) { calls.push(["findPlaylists", name]); return this.found; },
 		async replacePlaylist(playerId, playlistId) { calls.push(["replacePlaylist", playerId, playlistId]); return this.replaced; },
 		async pushPlaylist(playerId) { calls.push(["pushPlaylist", playerId]); return {success: true, message: "Sent"}; }
 	};
@@ -52,8 +54,7 @@ function openDialog(rights = {})
 		created.push([name, url]);
 		return {
 			initWithExistingFields: () => byId(name + "_search").addEventListener("input", (event) => inputs.push(event.target.value)),
-			getEditFieldElement:    () => byId(name + "_search"),
-			getHiddenIdElement:     () => byId(name)
+			getEditFieldElement:    () => byId(name + "_search")
 		};
 	}};
 	const flash = {showError: (text) => messages.push("error: " + text), showSuccess: (text) => messages.push("success: " + text), clearAllMessages: () => {}};
@@ -66,12 +67,12 @@ function openDialog(rights = {})
 		find:   (css) => dialog.querySelector(css),
 		isOpen: () => dom.document.querySelector("body > dialog") !== null,
 		click:  async (css) => { dialog.querySelector(css).dispatchEvent(new Event("click")); await new Promise(resolve => setTimeout(resolve, 0)); },
-		choose: async (playlistId) =>
+		type:   (name) =>
 		{
-			dialog.querySelector("#player_playlist").value = playlistId;
-			dialog.querySelector("#player_playlist").dispatchEvent(new Event("selectedFromDataList"));
-			await new Promise(resolve => setTimeout(resolve, 0));
+			dialog.querySelector("#player_playlist_search").value = name;
+			dialog.querySelector("#player_playlist_search").dispatchEvent(new Event("input"));
 		},
+		save:   async () => { dialog.querySelector("form").dispatchEvent(new Event("submit", {cancelable: true})); await new Promise(resolve => setTimeout(resolve, 0)); },
 		[Symbol.dispose]: () => dom[Symbol.dispose]()
 	};
 }
@@ -99,28 +100,80 @@ for (const [name, rights, hidden] of [
 	});
 }
 
-Deno.test("a chosen playlist is assigned, the link to it is in the row", async () =>
+Deno.test("save assigns the playlist with this name, the link to it is in the row", async () =>
 {
 	using page = openDialog();
 
-	await page.choose("9");
+	page.type(" Neue Liste ");
+	assertEquals(page.calls, []);
+	await page.save();
 
-	assertEquals(page.calls, [["replacePlaylist", 7, "9"]]);
+	assertEquals(page.calls, [["findPlaylists", "Neue Liste"], ["replacePlaylist", 7, 9]]);
 	const link = page.cell.querySelector("a");
 	assertEquals([link.getAttribute("href"), link.title], ["/playlists/compose/9", "Go to playlist"]);
 	assertEquals([page.cell.textContent, page.isOpen(), page.messages], ["Neue Liste", false, []]);
 });
 
-Deno.test("the playlist of the player is not assigned again, nothing happens after the close", async () =>
+for (const name of ["Neue", ""])
+{
+	Deno.test(`without a playlist "${name}" the dialog stays and says it until the next input`, async () =>
+	{
+		using page = openDialog();
+
+		page.type(name);
+		await page.save();
+
+		assertEquals([page.isOpen(), page.find(".playlist-error").hidden, page.find("button[type=submit]").disabled], [true, false, false]);
+		assertEquals(page.calls.filter(([call]) => call === "replacePlaylist"), []);
+
+		page.type("Neue Liste");
+		assertEquals(page.find(".playlist-error").hidden, true);
+	});
+}
+
+Deno.test("a save without a change only closes", async () =>
 {
 	using page = openDialog();
 
-	await page.choose("5");
-	assertEquals([page.calls, page.isOpen()], [[], true]);
+	await page.save();
 
-	await page.click(".close-button");
-	await page.choose("9");
 	assertEquals([page.calls, page.isOpen()], [[], false]);
+});
+
+Deno.test("the close button changes nothing, also while the playlist is searched", async () =>
+{
+	using page = openDialog();
+	page.type("Neue Liste");
+
+	const saved = page.save();
+	page.find(".close-button").dispatchEvent(new Event("click"));
+	await saved;
+
+	assertEquals([page.calls, page.isOpen()], [[["findPlaylists", "Neue Liste"]], false]);
+	assertEquals(page.cell.textContent, " Lobby ");
+});
+
+Deno.test("a failed search shows its error", async () =>
+{
+	using page = openDialog();
+	page.service.found = {success: false, error_message: "Timeout"};
+
+	page.type("Neue Liste");
+	await page.save();
+
+	assertEquals([page.messages, page.isOpen()], [["error: Timeout"], false]);
+});
+
+Deno.test("the push waits for the save of another playlist", () =>
+{
+	using page = openDialog();
+	assertEquals(page.find(".push-playlist").disabled, false);
+
+	page.type("Neue Liste");
+	assertEquals(page.find(".push-playlist").disabled, true);
+
+	page.type("Lobby");
+	assertEquals(page.find(".push-playlist").disabled, false);
 });
 
 Deno.test("the playlist is taken away", async () =>
@@ -138,7 +191,8 @@ Deno.test("a refused change shows the error and keeps the row", async () =>
 	using page = openDialog();
 	page.service.replaced = {success: false, error_message: "Not allowed"};
 
-	await page.choose("9");
+	page.type("Neue Liste");
+	await page.save();
 
 	assertEquals([page.messages, page.cell.textContent], [["error: Not allowed"], " Lobby "]);
 });

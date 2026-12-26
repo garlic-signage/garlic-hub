@@ -112,7 +112,7 @@ readonly class TemplatePreparer
 	 */
 	private function preparePage(string $page, string $name, array $tabs, string $openTab, ReportPeriod $period, array $select, array $content): array
 	{
-		$title = $this->translate('remote_reports') . ': ' . $name;
+		$title = $this->translate('device_management_reports') . ': ' . $name;
 		$days  = ['from' => $period->firstDay(), 'until' => $period->lastDay()];
 
 		return [

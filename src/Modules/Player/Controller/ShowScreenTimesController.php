@@ -28,7 +28,7 @@ use App\Framework\Exceptions\UserException;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\Security\CsrfToken;
 use App\Framework\TemplateEngine\PageResponse;
-use App\Modules\Player\Helper\Remote\Parameters;
+use App\Modules\Player\Helper\DeviceManagement\Parameters;
 use App\Modules\Player\Helper\ScreenTimes\ScreenTimes;
 use App\Modules\Player\Services\PlayerScreenTimesService;
 use Doctrine\DBAL\Exception;

@@ -9,8 +9,8 @@
 
 <h2>Aktionen eines Players</h2>
 <ul>
-	<li><strong>Playliste …:</strong> Der Dialog zeigt die zugeordnete Playliste. Wählen Sie im Suchfeld eine andere, wird sie sofort zugeordnet. Nur eine exportierte Playliste hat etwas zum Abspielen.</li>
-	<li><strong>An Player senden:</strong> Der Player bekommt sie sofort. Nur für Player, die {PRODUCT_NAME} direkt erreicht, siehe <em>Verbindung</em> in der Fernwartung.</li>
+	<li><strong>Playliste …:</strong> Der Dialog zeigt die zugeordnete Playliste. Für eine andere suchen Sie ihren Namen und speichern. Nur eine exportierte Playliste hat etwas zum Abspielen.</li>
+	<li><strong>An Player senden:</strong> Der Player bekommt sie sofort. Nur für Player, die {PRODUCT_NAME} direkt erreicht, siehe <em>Verbindung</em> in der Geräteverwaltung.</li>
 	<li><strong>Vorschau:</strong> spielt die zugeordnete Playliste im Browser ab.</li>
 </ul>
 <p>
@@ -29,7 +29,7 @@
 
 <h2 id="help-screen-times">Bildschirmzeiten</h2>
 <p>
-	Für den garlic-player und die neueren IAdea-Player (XMP-2200, 6200, 7300 und verwandte). Außerhalb der eingetragenen Zeiten zeigt der Player ein schwarzes Bild, egal was in der Playliste steht. Mit einem Supervisor schaltet der garlic-player den Bildschirm auch ab, je nach <em>Standby</em> in der Fernwartung.
+	Für den garlic-player und die neueren IAdea-Player (XMP-2200, 6200, 7300 und verwandte). Außerhalb der eingetragenen Zeiten zeigt der Player ein schwarzes Bild, egal was in der Playliste steht. Mit einem Supervisor schaltet der garlic-player den Bildschirm auch ab, je nach <em>Standby</em> in der Geräteverwaltung.
 </p>
 <p>
 	Ziehen Sie die Zeiten in der Tabelle auf, im Raster von 15 Minuten. Ein Klick trägt eine Stunde ein. Beim Kopieren bleiben belegte Zeiten der anderen Tage, wie sie sind. <strong>An einem Tag ohne Zeit bleibt der Bildschirm aus.</strong> Speichern Sie ohne das Häkchen, werden die Zeiten gelöscht, und der Bildschirm ist immer an.
@@ -37,7 +37,7 @@
 
 <h2 id="help-reports">Reporte</h2>
 <p>
-	Der Eintrag ist da, wenn ein Admin die Reporte in den Systemeinstellungen eingeschaltet hat. Zusätzlich muss jeder Report in der Fernwartung des Players eingeschaltet sein.
+	Der Eintrag ist da, wenn ein Admin die Reporte in den Systemeinstellungen eingeschaltet hat. Zusätzlich muss jeder Report in der Geräteverwaltung des Players eingeschaltet sein.
 </p>
 <h3 id="help-reports-played">Abspielungen</h3>
 <p>Jede einzelne Abspielung. Aufgezeichnet werden nur Medien, die in den Einstellungen des Playlisteneintrags auf <em>Protokollierbar</em> gestellt sind.</p>
@@ -52,28 +52,28 @@
 <h3 id="help-reports-inventory">Inventar</h3>
 <p>Die Dateien, die jetzt auf dem Player sind, und die, die er noch lädt.</p>
 
-<h2 id="help-remote">Fernwartung</h2>
+<h2 id="help-device-management">Geräteverwaltung</h2>
 <p>
 	Nur für Admins. Dem Player muss eine Playliste zugeordnet sein, sonst holt er Kommandos und Konfiguration nicht ab. Der garlic-player braucht außerdem einen Supervisor, zum Beispiel den garlic-launcher. Ohne ihn fehlen die Tabs <em>Kommandos</em> und <em>Konfiguration</em>.
 </p>
-<h3 id="help-remote-general">Allgemein</h3>
+<h3 id="help-device-management-general">Allgemein</h3>
 <p>
 	Diesen Tab hat jeder Player, auch ohne Supervisor. Das Abfrageintervall bestimmt, wie oft der Player nach Neuem fragt. Es gilt ab seiner nächsten Abfrage, wenn ihm eine Playliste zugeordnet ist. Den Namen übernimmt das Gerät selbst nur mit Supervisor, sonst gilt er in {PRODUCT_NAME}.
 </p>
-<h3 id="help-remote-commands">Kommandos</h3>
+<h3 id="help-device-management-commands">Kommandos</h3>
 <p>
 	Jeder Knopf gibt sein Kommando sofort in Auftrag. Es wartet, bis der Player es abholt, und lässt sich bis dahin abbrechen. Für ein Firmware-Update wählen Sie zuerst die Datei aus dem Medienpool. Schlägt der Download fehl, drücken Sie den Knopf noch einmal.
 </p>
 <p>
 	<strong>Achtung:</strong> Eine Firmware, die nicht zum Gerät passt, kann es unbrauchbar machen.
 </p>
-<h3 id="help-remote-configuration">Konfiguration</h3>
+<h3 id="help-device-management-configuration">Konfiguration</h3>
 <p>
 	Bei einem leeren Feld behält der Player seinen eigenen Wert. Ohne Wochentag gibt es keinen geplanten Neustart. Vorsicht mit der <em>URL zu den Inhalten</em>: Mit einer falschen meldet sich der Player nicht mehr bei {PRODUCT_NAME} und lässt sich nur noch vor Ort korrigieren.
 </p>
-<h3 id="help-remote-reports">Reporte</h3>
+<h3 id="help-device-management-reports">Reporte</h3>
 <p>Welche Reporte dieser Player sendet.</p>
-<h3 id="help-remote-connectivity">Verbindung</h3>
+<h3 id="help-device-management-connectivity">Verbindung</h3>
 <p>Die Adresse, unter der {PRODUCT_NAME} den Player im selben Netzwerk erreicht. Sie wird gebraucht, um eine Playliste zu senden (Push).</p>
 
 <p><a href="https://garlic-signage.com/garlic-hub/docs/essentials/player/" target="_blank" rel="noreferrer">Mehr Details auf garlic-signage.com (englisch)</a></p>

@@ -32,6 +32,10 @@ const REQUESTS = [
 		url: '/async/player/playlist', method: 'PATCH', body: {player_id: 7, playlist_id: 12}
 	},
 	{
+		name: 'findPlaylists', call: (service) => service.findPlaylists('Lobby & Bar'),
+		url: '/async/playlists/find/for-player/Lobby%20%26%20Bar', method: 'GET', body: null
+	},
+	{
 		name: 'determineRights', call: (service) => service.determineRights(7),
 		url: '/async/player/acls/7', method: 'GET', body: null
 	},

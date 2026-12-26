@@ -46,8 +46,8 @@ Modules differ in the details:
   Only the admin of a playlist locks its items. All others can only view and move a locked item, and cannot restore an
   older version of the playlist as long as it has one (`Playlists\Services\ItemsService`).
 - **Players**: the owner edits his own players without a role or a share, but does not delete them
-  (`Player\Services\AclValidator`). Who may edit a player sees its reports. The remote maintenance (commands, configuration, firmware and
-  the choice of the reports) is only for the admin of the player (`Player\Services\PlayerRemoteService`).
+  (`Player\Services\AclValidator`). Who may edit a player sees its reports. The device management (commands, configuration, firmware and
+  the choice of the reports) is only for the admin of the player (`Player\Services\PlayerDeviceManagementService`).
 - **Mediapool**: folders are shared one by one, a sub folder does not inherit the rights of its parent.
   The owner of a folder has all rights on it. An editor may upload into a shared folder but not change the
   folder. A viewer and everybody for a public folder may read it (`Mediapool\Services\AclValidator`).

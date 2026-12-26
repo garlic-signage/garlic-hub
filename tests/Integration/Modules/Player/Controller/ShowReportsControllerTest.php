@@ -24,7 +24,7 @@ namespace Tests\Integration\Modules\Player\Controller;
 use App\Framework\Exceptions\CoreException;
 use App\Framework\TemplateEngine\AdapterInterface;
 use App\Framework\TemplateEngine\PageResponse;
-use App\Modules\Player\Controller\ShowRemoteController;
+use App\Modules\Player\Controller\ShowDeviceManagementController;
 use App\Modules\Player\Controller\ShowReportsController;
 use App\Modules\Player\Reports\ReportIngestService;
 use App\Modules\Player\Scheduler\ConnectLogTask;
@@ -392,12 +392,12 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 		static::assertSame('1.0 MB', $data['inventory'][0]['row'][0]['SIZE']);
 	}
 
-	public function testTheRemoteMaintenanceShowsWhatBecameOfTheCommands(): void
+	public function testTheDeviceManagementShowsWhatBecameOfTheCommands(): void
 	{
 		$task = static fn(string $id, string $time, string $state): string => '<task id="' . $id . '"><lastUpdateTime>' . $time . '</lastUpdateTime><state>' . $state . '</state></task>';
 		$this->takeIn('task_execution-' . self::UUID, '<taskState>' . $task('reboot123abc', '2026-12-24T09:00:00Z', 'COMPLETED') . $task('clearcache123abc', '2026-12-24T09:05:00Z', 'ABORTED') . $task('4711', '2026-12-24T09:00:00Z', 'COMPLETED') . '</taskState>');
 
-		$response = $this->container->get(ShowRemoteController::class)->show($this->request('GET', '/player/remote/1'), $this->newResponse(), ['player_id' => '1']);
+		$response = $this->container->get(ShowDeviceManagementController::class)->show($this->request('GET', '/player/device-management/1'), $this->newResponse(), ['player_id' => '1']);
 
 		static::assertInstanceOf(PageResponse::class, $response);
 		static::assertSame([

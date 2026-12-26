@@ -62,9 +62,9 @@ export class PlayerActionsContextMenu extends ActionsContextMenu
 		else
 			this.view.remove("reports");
 		if (rights.can_maintain)
-			this.view.setLink("remote", "/player/remote/" + this.unitId);
+			this.view.setLink("device-management", "/player/device-management/" + this.unitId);
 		else
-			this.view.remove("remote");
+			this.view.remove("device-management");
 		this.#shareDialog.attachTo(this.view.item("share"), this.unitId, rights.can_share);
 	}
 }

@@ -1,3 +1,4 @@
+WAS MAXCHST DU GEARDE UND WARUM ERSTELLST DU SO VIELE DATEIEN?
 <?php
 /*
  garlic-hub: Digital Signage Management Platform
@@ -19,7 +20,7 @@
 */
 declare(strict_types=1);
 
-namespace App\Modules\Player\Helper\Remote;
+namespace App\Modules\Player\Helper\DeviceManagement;
 
 use App\Framework\Exceptions\AccessDeniedException;
 use App\Framework\Exceptions\CoreException;
@@ -28,18 +29,18 @@ use App\Framework\Exceptions\ModuleException;
 use App\Framework\Exceptions\NotFoundException;
 use App\Framework\Exceptions\UserException;
 use App\Modules\Player\Helper\NetworkSettings\FormInputHandler;
-use App\Modules\Player\Services\PlayerRemoteService;
+use App\Modules\Player\Services\PlayerDeviceManagementService;
 use App\Modules\Player\Services\PlayerService;
 use Doctrine\DBAL\Exception;
 
 /**
- * The forms of the remote maintenance. The stores give the errors of the input, empty when it is stored, and
+ * The forms of the device management. The stores give the errors of the input, empty when it is stored, and
  * put the input into the player: the page shows it again after a mistake.
  */
 class Orchestrator
 {
 	public function __construct(
-		private readonly PlayerRemoteService $playerRemoteService,
+		private readonly PlayerDeviceManagementService $playerDeviceManagementService,
 		private readonly PlayerService       $playerService,
 		private readonly Parameters          $parameters,
 		private readonly Validator           $validator,
@@ -62,7 +63,7 @@ class Orchestrator
 
 		try
 		{
-			return $this->playerRemoteService->fetchPlayer($playerId);
+			return $this->playerDeviceManagementService->fetchPlayer($playerId);
 		}
 		catch (NotFoundException|AccessDeniedException)
 		{
@@ -81,7 +82,7 @@ class Orchestrator
 	 */
 	public function giveCommand(array $player, string $command, string $firmwareId): bool
 	{
-		return $this->playerRemoteService->giveCommand((int) $player['player_id'], $command, $firmwareId);
+		return $this->playerDeviceManagementService->giveCommand((int) $player['player_id'], $command, $firmwareId);
 	}
 
 	/**
@@ -94,7 +95,7 @@ class Orchestrator
 	 */
 	public function cancelCommand(array $player, string $command): bool
 	{
-		return $this->playerRemoteService->cancelCommand((int) $player['player_id'], $command);
+		return $this->playerDeviceManagementService->cancelCommand((int) $player['player_id'], $command);
 	}
 
 	/**
@@ -110,7 +111,7 @@ class Orchestrator
 		$errors = $this->validator->validateGeneral($playerName, $refresh);
 
 		if ($errors === [])
-			$this->playerRemoteService->updateGeneral((int) $player['player_id'], $playerName, (int) $refresh);
+			$this->playerDeviceManagementService->updateGeneral((int) $player['player_id'], $playerName, (int) $refresh);
 		else
 			$player = ['entered_name' => $playerName, 'refresh' => $refresh] + $player;
 
@@ -134,7 +135,7 @@ class Orchestrator
 		$configuration = array_combine($this->parameters->getInputParametersKeys(), $this->parameters->getInputValuesArray());
 
 		if ($errors === [])
-			$this->playerRemoteService->updateConfiguration((int) $player['player_id'], $configuration);
+			$this->playerDeviceManagementService->updateConfiguration((int) $player['player_id'], $configuration);
 		else
 			$player = ['configuration' => $configuration, 'stored_content_url' => $player['configuration'][Parameters::PARAMETER_CONTENT_URL] ?? ''] + $player;
 
@@ -151,7 +152,7 @@ class Orchestrator
 	 */
 	public function storeReports(array $player, array $post): void
 	{
-		$this->playerRemoteService->updateReports((int) $player['player_id'], $this->textsOf($post, 'reports'));
+		$this->playerDeviceManagementService->updateReports((int) $player['player_id'], $this->textsOf($post, 'reports'));
 	}
 
 	/**

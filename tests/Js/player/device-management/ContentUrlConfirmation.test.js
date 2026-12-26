@@ -19,7 +19,7 @@
 import {assertEquals}            from "@std/assert";
 import {createDom}               from "@support/dom.js";
 import {replaceGlobals}          from "@support/globals.js";
-import {ContentUrlConfirmation}  from "@js/player/remote/ContentUrlConfirmation.js";
+import {ContentUrlConfirmation}  from "@js/player/device-management/ContentUrlConfirmation.js";
 
 const STORED = 'https://hub.example.com/smil-index';
 

@@ -9,8 +9,8 @@
 
 <h2>Acciones de un reproductor</h2>
 <ul>
-	<li><strong>Lista de reproducción …:</strong> el diálogo muestra la lista asignada. Si elige otra en el campo de búsqueda, se asigna de inmediato. Solo una lista exportada tiene algo que reproducir.</li>
-	<li><strong>Enviar al reproductor:</strong> el reproductor la recibe de inmediato. Solo para reproductores a los que {PRODUCT_NAME} llega directamente, véase <em>Conexión</em> en el mantenimiento remoto.</li>
+	<li><strong>Lista de reproducción …:</strong> el diálogo muestra la lista asignada. Para asignar otra, busque su nombre y guarde. Solo una lista exportada tiene algo que reproducir.</li>
+	<li><strong>Enviar al reproductor:</strong> el reproductor la recibe de inmediato. Solo para reproductores a los que {PRODUCT_NAME} llega directamente, véase <em>Conexión</em> en la gestión del dispositivo.</li>
 	<li><strong>Vista previa:</strong> reproduce la lista asignada en el navegador.</li>
 </ul>
 <p>
@@ -29,7 +29,7 @@
 
 <h2 id="help-screen-times">Horarios de pantalla</h2>
 <p>
-	Para garlic-player y los reproductores IAdea más recientes (XMP-2200, 6200, 7300 y similares). Fuera de los horarios indicados, el reproductor muestra una imagen negra, sin importar la lista de reproducción. Con un supervisor, garlic-player también apaga la pantalla, según <em>Reposo</em> en el mantenimiento remoto.
+	Para garlic-player y los reproductores IAdea más recientes (XMP-2200, 6200, 7300 y similares). Fuera de los horarios indicados, el reproductor muestra una imagen negra, sin importar la lista de reproducción. Con un supervisor, garlic-player también apaga la pantalla, según <em>Reposo</em> en la gestión del dispositivo.
 </p>
 <p>
 	Trace los horarios en la tabla, en pasos de 15 minutos. Un clic añade una hora. Al copiar, los periodos ocupados de los demás días no cambian. <strong>En un día sin horario la pantalla permanece apagada.</strong> Si guarda sin la casilla marcada, los horarios se borran y la pantalla está siempre encendida.
@@ -37,7 +37,7 @@
 
 <h2 id="help-reports">Informes</h2>
 <p>
-	La entrada aparece si un administrador ha activado los informes en los ajustes del sistema. Además, cada informe debe estar activado en el mantenimiento remoto del reproductor.
+	La entrada aparece si un administrador ha activado los informes en los ajustes del sistema. Además, cada informe debe estar activado en la gestión del dispositivo.
 </p>
 <h3 id="help-reports-played">Reproducciones</h3>
 <p>Cada reproducción por separado. Solo se registran los medios marcados como <em>Registrable</em> en los ajustes del elemento de la lista.</p>
@@ -52,28 +52,28 @@
 <h3 id="help-reports-inventory">Inventario</h3>
 <p>Los archivos que están ahora en el reproductor y los que todavía está cargando.</p>
 
-<h2 id="help-remote">Mantenimiento remoto</h2>
+<h2 id="help-device-management">Gestión del dispositivo</h2>
 <p>
 	Solo para administradores. El reproductor necesita una lista asignada; si no, no recoge comandos ni configuración. garlic-player necesita además un supervisor, por ejemplo garlic-launcher. Sin él faltan las pestañas <em>Comandos</em> y <em>Configuración</em>.
 </p>
-<h3 id="help-remote-general">General</h3>
+<h3 id="help-device-management-general">General</h3>
 <p>
 	Todos los reproductores tienen esta pestaña, también sin supervisor. El intervalo de consulta indica cada cuánto pregunta el reproductor por novedades. Se aplica desde su próxima consulta si tiene asignada una lista. El dispositivo solo adopta el nombre con un supervisor; si no, es el nombre en {PRODUCT_NAME}.
 </p>
-<h3 id="help-remote-commands">Comandos</h3>
+<h3 id="help-device-management-commands">Comandos</h3>
 <p>
 	Cada botón envía su comando de inmediato. El comando espera hasta que el reproductor lo recoge y hasta entonces se puede cancelar. Para actualizar el firmware, elija primero el archivo de la biblioteca de medios. Si la descarga falla, pulse el botón de nuevo.
 </p>
 <p>
 	<strong>Atención:</strong> un firmware que no corresponde al dispositivo puede dejarlo inservible.
 </p>
-<h3 id="help-remote-configuration">Configuración</h3>
+<h3 id="help-device-management-configuration">Configuración</h3>
 <p>
 	Si un campo está vacío, el reproductor conserva su propio valor. Sin día de la semana no hay reinicio programado. Cuidado con la <em>URL de los contenidos</em>: con una incorrecta el reproductor deja de contactar con {PRODUCT_NAME} y solo se puede corregir en el lugar.
 </p>
-<h3 id="help-remote-reports">Informes</h3>
+<h3 id="help-device-management-reports">Informes</h3>
 <p>Qué informes envía este reproductor.</p>
-<h3 id="help-remote-connectivity">Conexión</h3>
+<h3 id="help-device-management-connectivity">Conexión</h3>
 <p>La dirección con la que {PRODUCT_NAME} llega al reproductor en la misma red. Se necesita para enviar una lista de reproducción (Push).</p>
 
 <p><a href="https://garlic-signage.com/garlic-hub/docs/essentials/player/" target="_blank" rel="noreferrer">Más detalles en garlic-signage.com (en inglés)</a></p>

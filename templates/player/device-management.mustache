@@ -1,17 +1,17 @@
 <h1>{{LANG_PAGE_HEADER}}</h1>
-<section id="remoteMaintenance" class="main-element-group page-tabs">
+<section id="deviceManagement" class="main-element-group page-tabs">
 	{{#no_playlist}}
-	<p class="remote-notice">{{LANG_NO_PLAYLIST}}</p>
+	<p class="device-management-notice">{{LANG_NO_PLAYLIST}}</p>
 	{{/no_playlist}}
 
 	{{> page_tabs_header}}
 
 	{{#general}}
 	<section class="tab-content" data-module="general">
-		<form action="/player/remote/general#general" method="post" class="remote-form">
+		<form action="/player/device-management/general#general" method="post" class="device-management-form">
 			<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
 			<input type="hidden" name="player_id" value="{{PLAYER_ID}}">
-			<div class="remote-fields">
+			<div class="device-management-fields">
 				<label class="wide">{{LANG_PLAYER_NAME}} <input type="text" name="player_name" value="{{PLAYER_NAME}}" maxlength="100" required></label>
 				<label>{{LANG_REFRESH}} <input type="number" name="refresh" value="{{REFRESH}}" min="{{MIN_REFRESH}}" max="{{MAX_REFRESH}}" required></label>
 			</div>
@@ -24,11 +24,11 @@
 
 	{{#commands}}
 	<section class="tab-content" data-module="commands">
-		<form action="/player/remote/commands#commands" method="post" class="remote-form">
+		<form action="/player/device-management/commands#commands" method="post" class="device-management-form">
 			<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
 			<input type="hidden" name="player_id" value="{{PLAYER_ID}}">
 			{{#command}}
-			<div class="remote-command">
+			<div class="device-management-command">
 				<button type="submit" name="command" value="{{COMMAND}}" {{DISABLED}}>{{LANG_COMMAND}}</button>
 				<span>{{STATE}}</span>
 				{{#cancel}}
@@ -37,7 +37,7 @@
 			</div>
 			{{/command}}
 			{{#firmware}}
-			<div id="firmwareSelection" class="remote-firmware">
+			<div id="firmwareSelection" class="device-management-firmware">
 				<input type="hidden" name="firmware" value="{{FIRMWARE_ID}}">
 				<div class="firmware-file">
 					<output>{{FIRMWARE_NAME}}</output>
@@ -45,7 +45,7 @@
 					<button type="button" class="choose-firmware">{{LANG_CHOOSE_FIRMWARE}}</button>
 					{{/choose}}
 				</div>
-				<div class="remote-command">
+				<div class="device-management-command">
 					<button type="submit" name="command" value="{{COMMAND}}" class="update-firmware" {{DISABLED}}>{{LANG_COMMAND}}</button>
 					<span>{{STATE}}</span>
 					{{#cancel}}
@@ -57,7 +57,7 @@
 		</form>
 		{{#executions}}
 		<h2>{{LANG_EXECUTIONS}}</h2>
-		<table class="remote-executions">
+		<table class="device-management-executions">
 			{{#execution}}
 			<tr><td>{{TIME}}</td><td>{{LANG_COMMAND}}</td><td>{{LANG_STATE}}</td></tr>
 			{{/execution}}
@@ -80,13 +80,13 @@
 
 	{{#configuration}}
 	<section class="tab-content" data-module="configuration">
-		<form action="/player/remote/configuration#configuration" method="post" id="remoteConfiguration" class="remote-form" data-content-url="{{STORED_CONTENT_URL}}" data-confirm="{{LANG_CONFIRM_CONTENT_URL}}">
+		<form action="/player/device-management/configuration#configuration" method="post" id="deviceManagementConfiguration" class="device-management-form" data-content-url="{{STORED_CONTENT_URL}}" data-confirm="{{LANG_CONFIRM_CONTENT_URL}}">
 			<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
 			<input type="hidden" name="player_id" value="{{PLAYER_ID}}">
 			{{#pending}}
-			<p class="remote-notice">{{LANG_PENDING}}</p>
+			<p class="device-management-notice">{{LANG_PENDING}}</p>
 			{{/pending}}
-			<div class="remote-fields">
+			<div class="device-management-fields">
 				<label class="wide">{{LANG_CONTENT_URL}} <input type="url" name="content_url" value="{{CONTENT_URL}}" maxlength="2000" pattern="https?://.*"></label>
 				<label>{{LANG_VOLUME}} <input type="number" name="volume" value="{{VOLUME}}" min="0" max="100"></label>
 				<label>{{LANG_BRIGHTNESS}} <input type="number" name="brightness" value="{{BRIGHTNESS}}" min="0" max="100"></label>
@@ -114,7 +114,7 @@
 				<fieldset class="wide">
 					<legend>{{LANG_REBOOT_DAYS}}</legend>
 					{{#reboot_day}}
-					<label class="remote-check"><input type="checkbox" name="reboot_days[]" value="{{DAY}}" {{CHECKED}}> {{LANG_DAY}}</label>
+					<label class="device-management-check"><input type="checkbox" name="reboot_days[]" value="{{DAY}}" {{CHECKED}}> {{LANG_DAY}}</label>
 					{{/reboot_day}}
 				</fieldset>
 			</div>
@@ -127,11 +127,11 @@
 
 	{{#reports}}
 	<section class="tab-content" data-module="reports">
-		<form action="/player/remote/reports#reports" method="post" class="remote-form">
+		<form action="/player/device-management/reports#reports" method="post" class="device-management-form">
 			<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
 			<input type="hidden" name="player_id" value="{{PLAYER_ID}}">
 			{{#report}}
-			<label class="remote-check"><input type="checkbox" name="reports[]" value="{{REPORT}}" {{CHECKED}}> {{LANG_REPORT}}</label>
+			<label class="device-management-check"><input type="checkbox" name="reports[]" value="{{REPORT}}" {{CHECKED}}> {{LANG_REPORT}}</label>
 			{{/report}}
 			<div class="form-submits">
 				<button type="submit">{{LANG_SAVE}}</button>

@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Tests\Browser\Modules\Player;
 
+use Facebook\WebDriver\WebDriverBy;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Browser\Support\BrowserTestCase;
 
@@ -56,9 +57,14 @@ class PlaylistDialogTest extends BrowserTestCase
 		$this->openDialog();
 		$this->waitForGone('.unassign-playlist');
 		$driver = $this->client()->getWebDriver();
-		// the browser shows the suggestions in a window of its own, so the name is typed
 		$this->client()->waitFor('#player_playlist_suggestions option[data-value="1"]', 10);
-		$driver->switchTo()->activeElement()->sendKeys($name . "\t");
+		// the browser shows the suggestions in a window of its own, so the name is typed
+		$driver->switchTo()->activeElement()->sendKeys('No such');
+		$this->click('.player-playlist button[type="submit"]');
+		$this->waitForVisible('.playlist-error');
+		static::assertSame(0, $this->playlistOfThePlayer());
+		$driver->findElement(WebDriverBy::id('player_playlist_search'))->clear()->sendKeys($name);
+		$this->click('.player-playlist button[type="submit"]');
 		$driver->wait(10)->until(fn() => $this->playlistOfThePlayer() === 1);
 		$this->client()->waitForInvisibility('.player-playlist', 10);
 		static::assertSame($name, $this->text('ul.results-body[data-id="1"] li.playlist_id a[href="/playlists/compose/1"]'));

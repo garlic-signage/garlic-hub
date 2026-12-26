@@ -24,7 +24,9 @@
 
 /* the playlist of a player */
 dialog.player-playlist {width: min(32rem, 92vw);}
-.player-playlist .playlist-choice {padding: 1rem;}
-.player-playlist .playlist-choice :is(label, input) {display: block; width: 100%; box-sizing: border-box;}
-.player-playlist .playlist-actions {display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0 1rem 1rem 1rem;}
-.player-playlist .playlist-actions [hidden] {display: none;}
+.player-playlist form {padding: 1rem;}
+.player-playlist form :is(label, input) {display: block; width: 100%; box-sizing: border-box;}
+.player-playlist .playlist-error {margin: 0.5rem 0 0 0; color: var(--gh-danger-color);}
+.player-playlist .form-submits {display: flex; flex-wrap: wrap; gap: 0.5rem;}
+.player-playlist button:disabled {opacity: 0.5; cursor: not-allowed;}
+.player-playlist [hidden] {display: none;}

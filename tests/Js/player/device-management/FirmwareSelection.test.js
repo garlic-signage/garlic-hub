@@ -19,7 +19,7 @@
 import {assertEquals}      from "@std/assert";
 import {createDom}         from "@support/dom.js";
 import {EventEmitter}      from "@js/core/EventEmitter.js";
-import {FirmwareSelection} from "@js/player/remote/FirmwareSelection.js";
+import {FirmwareSelection} from "@js/player/device-management/FirmwareSelection.js";
 
 const page = (id, name) => `
 	<div id="firmwareSelection">

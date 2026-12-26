@@ -24,9 +24,9 @@ namespace Tests\Integration\Modules\Player\Controller;
 use App\Framework\Helper\Serialization;
 use App\Framework\TemplateEngine\AdapterInterface;
 use App\Framework\TemplateEngine\PageResponse;
-use App\Modules\Player\Controller\ShowRemoteController;
-use App\Modules\Player\Helper\Remote\Orchestrator;
-use App\Modules\Player\Services\PlayerRemoteService;
+use App\Modules\Player\Controller\ShowDeviceManagementController;
+use App\Modules\Player\Helper\DeviceManagement\Orchestrator;
+use App\Modules\Player\Services\PlayerDeviceManagementService;
 use App\Shared\Firmware\FirmwareProvider;
 use App\Shared\Settings\SettingsService;
 use DI\Container;
@@ -37,11 +37,11 @@ use App\Shared\Acl\AclGrantService;
 use App\Shared\Acl\AclSections;
 
 /**
- * The page /player/remote/{id} with the name and the refresh, the commands, the configuration, the reports and the connectivity of a player. The forms are
+ * The page /player/device-management/{id} with the name and the refresh, the commands, the configuration, the reports and the connectivity of a player. The forms are
  * shown and stored through the real validation and the database.
  */
 #[Group('acl')]
-class ShowRemoteControllerTest extends PlayerControllerTestCase
+class ShowDeviceManagementControllerTest extends PlayerControllerTestCase
 {
 	private const string SUPERVISED = "model = 6, firmware = 'garlic-android/v2.0.0-devLphilips-FB01.09'";
 	private const array CONFIGURATION = [
@@ -54,18 +54,18 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		'reboot_days'  => ['monday', 'sunday'],
 	];
 
-	private ShowRemoteController $controller;
+	private ShowDeviceManagementController $controller;
 
 	protected function setUp(): void
 	{
 		parent::setUp();
 		$this->container->get(SettingsService::class)->save(1, 'player', ['Reports.enabled' => '1', 'Reports.server' => 'internal']);
-		$this->controller = $this->container->get(ShowRemoteController::class);
+		$this->controller = $this->container->get(ShowDeviceManagementController::class);
 	}
 
 	private function show(int|string $playerId): ResponseInterface
 	{
-		return $this->controller->show($this->request('GET', '/player/remote/' . $playerId), $this->newResponse(), ['player_id' => (string) $playerId]);
+		return $this->controller->show($this->request('GET', '/player/device-management/' . $playerId), $this->newResponse(), ['player_id' => (string) $playerId]);
 	}
 
 	/**
@@ -73,7 +73,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 	 */
 	private function store(array $body): ResponseInterface
 	{
-		return $this->controller->storeConnectivity($this->request('POST', '/player/remote/connectivity', $body), $this->newResponse());
+		return $this->controller->storeConnectivity($this->request('POST', '/player/device-management/connectivity', $body), $this->newResponse());
 	}
 
 	/**
@@ -123,8 +123,8 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 
 		$page = $this->page($this->show(3));
 
-		static::assertSame('player/remote', $page->getTemplate());
-		static::assertSame('/player/remote/connectivity#connectivity', $page->getTemplateData()['FORM_ACTION']);
+		static::assertSame('player/device-management', $page->getTemplate());
+		static::assertSame('/player/device-management/connectivity#connectivity', $page->getTemplateData()['FORM_ACTION']);
 		static::assertStringContainsString('Bernds Player', $page->getTemplateData()['LANG_PAGE_HEADER']);
 		$fields = $this->fields($page);
 		static::assertEqualsCanonicalizing(['api_endpoint', 'is_intranet', 'player_id', 'csrf_token'], array_keys($fields));
@@ -168,14 +168,14 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 
 		$response = $this->store(['player_id' => '3', 'is_intranet' => '1', 'api_endpoint' => 'http://10.0.0.7:8080/v2']);
 
-		$this->assertRedirect($response, '/player/remote/3#connectivity');
+		$this->assertRedirect($response, '/player/device-management/3#connectivity');
 		static::assertSame('http://10.0.0.7:8080/v2', $this->playerField(3, 'api_endpoint'));
 		static::assertSame(1, (int) $this->playerField(3, 'is_intranet'));
 		static::assertSame([$this->text('connectivity_saved')], $this->flash('success'));
 	}
 
 	/**
-	 * The remote maintenance is for the admins: an editor of a shared player changes none of the forms.
+	 * The device management is for the admins: an editor of a shared player changes none of the forms.
 	 */
 	public function testAnEditorOfASharedPlayerHasNoAccess(): void
 	{
@@ -210,7 +210,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 	{
 		$this->actingAs(1);
 
-		$this->assertRedirect($this->store(['player_id' => '3']), '/player/remote/3#connectivity');
+		$this->assertRedirect($this->store(['player_id' => '3']), '/player/device-management/3#connectivity');
 		static::assertSame([], $this->flash('error'));
 	}
 
@@ -240,7 +240,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$response = $this->store(['player_id' => '3'] + $settings);
 
 		$page = $this->page($response);
-		static::assertSame('player/remote', $page->getTemplate());
+		static::assertSame('player/device-management', $page->getTemplate());
 		static::assertSame($before, $this->connection->fetchAssociative('SELECT api_endpoint, is_intranet FROM player WHERE player_id = 3'));
 		static::assertStringContainsString('value="3"', $this->fields($page)['player_id']);
 		static::assertSame([], $this->flash('success'));
@@ -309,7 +309,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 	public function testARequestWithoutABodyLeadsBackToTheList(): void
 	{
 		$this->actingAs(1);
-		$request = new \Slim\Psr7\Factory\ServerRequestFactory()->createServerRequest('POST', '/player/remote/connectivity');
+		$request = new \Slim\Psr7\Factory\ServerRequestFactory()->createServerRequest('POST', '/player/device-management/connectivity');
 
 		$this->assertRedirect($this->controller->storeConnectivity($request, $this->newResponse()), '/player');
 	}
@@ -319,7 +319,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 	 */
 	private function storeCommands(array $body): ResponseInterface
 	{
-		return $this->controller->storeCommands($this->request('POST', '/player/remote/commands', $body), $this->newResponse());
+		return $this->controller->storeCommands($this->request('POST', '/player/device-management/commands', $body), $this->newResponse());
 	}
 
 	/**
@@ -327,7 +327,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 	 */
 	private function storeConfiguration(array $body): ResponseInterface
 	{
-		return $this->controller->storeConfiguration($this->request('POST', '/player/remote/configuration', $body), $this->newResponse());
+		return $this->controller->storeConfiguration($this->request('POST', '/player/device-management/configuration', $body), $this->newResponse());
 	}
 
 	private function html(ResponseInterface $response): string
@@ -362,7 +362,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->setPlayer(3, self::SUPERVISED . ", commands = 'update_configuration'");
 		$this->actingAs(1);
 
-		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'command' => 'reboot']), '/player/remote/3#commands');
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'command' => 'reboot']), '/player/device-management/3#commands');
 		static::assertSame([$this->text('commands_saved')], $this->flash('success'));
 		$this->storeCommands(['player_id' => '3', 'command' => 'reboot']);
 		$this->storeCommands(['player_id' => '3', 'command' => 'clear_cache']);
@@ -373,7 +373,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		static::assertStringNotContainsString('name="cancel" value="clear_webcache"', $html);
 
 		$_SESSION['slimFlash'] = [];
-		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'cancel' => 'reboot']), '/player/remote/3#commands');
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'cancel' => 'reboot']), '/player/device-management/3#commands');
 		static::assertSame('update_configuration,clear_cache', $this->playerField(3, 'commands'));
 		static::assertSame([$this->text('command_cancelled')], $this->flash('success'));
 	}
@@ -386,7 +386,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		foreach (['reboot', 'update_configuration'] as $command)
 		{
 			$_SESSION['slimFlash'] = [];
-			$this->assertRedirect($this->storeCommands(['player_id' => '3', 'cancel' => $command]), '/player/remote/3#commands');
+			$this->assertRedirect($this->storeCommands(['player_id' => '3', 'cancel' => $command]), '/player/device-management/3#commands');
 			static::assertSame([$this->text('command_fetched')], $this->flash('error'));
 		}
 		static::assertSame('update_configuration', $this->playerField(3, 'commands'));
@@ -414,7 +414,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 
 	private function storeGeneral(string $name, string $refresh): ResponseInterface
 	{
-		return $this->controller->storeGeneral($this->request('POST', '/player/remote/general', ['player_id' => '3', 'player_name' => $name, 'refresh' => $refresh]), $this->newResponse());
+		return $this->controller->storeGeneral($this->request('POST', '/player/device-management/general', ['player_id' => '3', 'player_name' => $name, 'refresh' => $refresh]), $this->newResponse());
 	}
 
 	public function testNameAndRefreshAreForEveryPlayerAlsoWithoutASupervisor(): void
@@ -422,7 +422,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->setPlayer(3, "model = 6, firmware = 'garlic-macOS/v2.0.0-dev.1052'");
 		$this->actingAs(1);
 
-		$this->assertRedirect($this->storeGeneral(' Kasse & Eingang ', '600'), '/player/remote/3#general');
+		$this->assertRedirect($this->storeGeneral(' Kasse & Eingang ', '600'), '/player/device-management/3#general');
 
 		static::assertSame(['Kasse & Eingang', 600, ''], [$this->playerField(3, 'player_name'), (int) $this->playerField(3, 'refresh'), (string) $this->playerField(3, 'commands')]);
 		static::assertSame([$this->text('general_saved')], $this->flash('success'));
@@ -477,7 +477,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->setPlayer(3, self::SUPERVISED . ", commands = 'reboot', properties = ?", serialize(['width' => 1920]));
 		$this->actingAs(1);
 
-		$this->assertRedirect($this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION), '/player/remote/3#configuration');
+		$this->assertRedirect($this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION), '/player/device-management/3#configuration');
 		$this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION);
 
 		static::assertSame('reboot,update_configuration', $this->playerField(3, 'commands'));
@@ -485,7 +485,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 
 		$html = $this->html($this->show(3));
 		static::assertStringContainsString($this->text('configuration_pending'), $html);
-		static::assertStringContainsString($this->text('remote_no_playlist'), $html);
+		static::assertStringContainsString($this->text('device_management_no_playlist'), $html);
 		static::assertStringContainsString('name="volume" value="0"', $html);
 		static::assertStringContainsString('value="90" selected', $html);
 		static::assertStringContainsString('value="deep" selected', $html);
@@ -535,7 +535,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->setPlayer(3, self::SUPERVISED);
 		$this->actingAs(1);
 
-		$this->assertRedirect($this->storeConfiguration(['player_id' => '3']), '/player/remote/3#configuration');
+		$this->assertRedirect($this->storeConfiguration(['player_id' => '3']), '/player/device-management/3#configuration');
 
 		static::assertSame('', $this->storedConfiguration()['volume']);
 		static::assertSame([], $this->storedConfiguration()['reboot_days']);
@@ -555,8 +555,8 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 				return $mediaId === 'fw' ? ['media_id' => 'fw', 'filename' => 'xmp & co.pkg', 'checksum' => 'abc', 'extension' => 'pkg', 'size' => 7, 'md5' => 'def'] : null;
 			}
 		});
-		$this->controller = $container->make(ShowRemoteController::class, [
-			'orchestrator' => $container->make(Orchestrator::class, ['playerRemoteService' => $container->make(PlayerRemoteService::class)])
+		$this->controller = $container->make(ShowDeviceManagementController::class, [
+			'orchestrator' => $container->make(Orchestrator::class, ['playerDeviceManagementService' => $container->make(PlayerDeviceManagementService::class)])
 		]);
 	}
 
@@ -566,7 +566,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->setPlayer(3, 'model = 5');
 		$this->actingAs(1);
 
-		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'command' => 'update_firmware', 'firmware' => 'fw']), '/player/remote/3#commands');
+		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'command' => 'update_firmware', 'firmware' => 'fw']), '/player/device-management/3#commands');
 		static::assertSame('update_firmware', $this->playerField(3, 'commands'));
 		static::assertSame('abc', $this->storedConfiguration()['firmware']['checksum']);
 		$html = $this->html($this->show(3));
@@ -604,7 +604,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 
 		$this->storeCommands(['player_id' => '3', 'command' => 'reboot']);
 		$this->storeCommands(['player_id' => '3', 'command' => 'update_firmware', 'firmware' => 'fw']);
-		$this->assertRedirect($this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION), '/player/remote/3#configuration');
+		$this->assertRedirect($this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION), '/player/device-management/3#configuration');
 
 		static::assertSame('reboot,update_firmware,update_configuration', $this->playerField(3, 'commands'));
 		static::assertSame('abc', $this->storedConfiguration()['firmware']['checksum']);
@@ -712,7 +712,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 
 	private function storeReports(mixed $reports): ResponseInterface
 	{
-		return $this->controller->storeReports($this->request('POST', '/player/remote/reports', ['player_id' => '3', 'reports' => $reports]), $this->newResponse());
+		return $this->controller->storeReports($this->request('POST', '/player/device-management/reports', ['player_id' => '3', 'reports' => $reports]), $this->newResponse());
 	}
 
 	/**
@@ -733,7 +733,7 @@ class ShowRemoteControllerTest extends PlayerControllerTestCase
 		$this->setPlayer(3, 'model = ?', $model);
 		$this->actingAs(1);
 
-		$this->assertRedirect($this->storeReports(['executions', 'configuration', 'events', 'played', 'inventory', 'screenshot', ['x']]), '/player/remote/3#reports');
+		$this->assertRedirect($this->storeReports(['executions', 'configuration', 'events', 'played', 'inventory', 'screenshot', ['x']]), '/player/device-management/3#reports');
 		static::assertSame($stored, $this->playerField(3, 'reports'));
 		preg_match_all('/name="reports\[\]" value="(\w+)" checked/', $this->html($this->show(3)), $found);
 		static::assertSame($stored, implode(',', $found[1]));

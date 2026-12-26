@@ -28,7 +28,7 @@ use App\Shared\Settings\SettingType;
 /**
  * The reports are off by default. An admin decides where all players send them: to garlic-hub or to garlic-analytics, whose
  * API garlic-hub reads them from then.
- * Which ones a player sends is set in its remote maintenance.
+ * Which ones a player sends is set in its device management.
  */
 final readonly class PlayerSettingsSchema implements SettingsSchema
 {

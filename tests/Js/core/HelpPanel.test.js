@@ -40,19 +40,19 @@ const PAGE = `
 	<button id="helpButton" aria-expanded="false"></button>
 	<button class="tab-button active" data-tab="commands"></button>
 	<button class="tab-button" data-tab="unknown"><i id="icon"></i></button>
-	<aside id="helpPanel" data-topic="remote" hidden>
+	<aside id="helpPanel" data-topic="device-management" hidden>
 		<button class="close-button"></button>
-		<h2 id="help-remote"></h2>
-		<h3 id="help-remote-commands"></h3>
-		<h3 id="help-remote-area"></h3>
-		<h3 id="help-remote-trigger"></h3>
-		<h3 id="help-remote-link"></h3>
+		<h2 id="help-device-management"></h2>
+		<h3 id="help-device-management-commands"></h3>
+		<h3 id="help-device-management-area"></h3>
+		<h3 id="help-device-management-trigger"></h3>
+		<h3 id="help-device-management-link"></h3>
 	</aside>
 	<dialog id="withHelp"><header><button class="close-button"></button></header><p data-help="trigger"></p></dialog>
 	<dialog id="withTabs" data-help="trigger"><header><button class="close-button"></button></header><button class="tab-button active" data-tab="link"></button></dialog>
 	<dialog id="withoutHelp" data-help="missing"><header><button class="close-button"></button></header></dialog>`;
 
-function createPage({topic = "remote", isStored = false} = {})
+function createPage({topic = "device-management", isStored = false} = {})
 {
 	const dom      = createDom(PAGE);
 	const storage  = new MemoryStorage();
@@ -102,7 +102,7 @@ Deno.test("it opens at the section of the open tab", () =>
 	using page = createPage();
 	page.button.click();
 
-	assertEquals([page.scrolled, page.current()], [["help-remote-commands"], ["help-remote-commands"]]);
+	assertEquals([page.scrolled, page.current()], [["help-device-management-commands"], ["help-device-management-commands"]]);
 });
 
 Deno.test("a tab without a section shows the one of the page", () =>
@@ -112,7 +112,7 @@ Deno.test("a tab without a section shows the one of the page", () =>
 	page.openTab("unknown");
 	page.document.getElementById("icon").click();
 
-	assertEquals([page.scrolled, page.current()], [["help-remote-commands", "help-remote"], ["help-remote"]]);
+	assertEquals([page.scrolled, page.current()], [["help-device-management-commands", "help-device-management"], ["help-device-management"]]);
 });
 
 Deno.test("a page without a section shows the top", () =>
@@ -137,7 +137,7 @@ Deno.test("a click beside the tabs does not move the help", () =>
 	page.button.click();
 	page.document.body.click();
 
-	assertEquals(page.scrolled, ["help-remote-commands"]);
+	assertEquals(page.scrolled, ["help-device-management-commands"]);
 });
 
 for (const [name, selector] of [["the button", "#helpButton"], ["the cross", ".close-button"]])
@@ -157,7 +157,7 @@ Deno.test("an open help is open on the next page, too", () =>
 {
 	using page = createPage({isStored: true});
 
-	assertEquals([page.panel.hidden, page.scrolled], [false, ["help-remote-commands"]]);
+	assertEquals([page.panel.hidden, page.scrolled], [false, ["help-device-management-commands"]]);
 });
 
 Deno.test("a part of the page with data-help comes before the page", () =>
@@ -167,7 +167,7 @@ Deno.test("a part of the page with data-help comes before the page", () =>
 	page.document.getElementById("icon").dataset.help = "area";
 	page.button.click();
 
-	assertEquals(page.scrolled, ["help-remote-area"]);
+	assertEquals(page.scrolled, ["help-device-management-area"]);
 });
 
 Deno.test("a dialog gets a button, and the help until it closes", async () =>
@@ -178,10 +178,10 @@ Deno.test("a dialog gets a button, and the help until it closes", async () =>
 
 	assertEquals([button.id, button.nextElementSibling.className, page.panel.hidden], ["", "close-button", true]);
 	button.click();
-	assertEquals([page.panel.hidden, button.getAttribute("aria-expanded"), page.panel.parentNode.id, page.scrolled], [false, "true", "withHelp", ["help-remote-trigger"]]);
+	assertEquals([page.panel.hidden, button.getAttribute("aria-expanded"), page.panel.parentNode.id, page.scrolled], [false, "true", "withHelp", ["help-device-management-trigger"]]);
 
 	dialog.close();
-	assertEquals([dialog.querySelectorAll(".help-button").length, page.panel.parentNode.tagName, page.current()], [0, "BODY", ["help-remote-commands"]]);
+	assertEquals([dialog.querySelectorAll(".help-button").length, page.panel.parentNode.tagName, page.current()], [0, "BODY", ["help-device-management-commands"]]);
 });
 
 Deno.test("an open help goes with the dialog to its open tab", async () =>
@@ -190,10 +190,10 @@ Deno.test("an open help goes with the dialog to its open tab", async () =>
 	page.button.click();
 	const dialog = await page.dialog("withTabs");
 
-	assertEquals([page.panel.parentNode.id, page.current()], ["withTabs", ["help-remote-link"]]);
+	assertEquals([page.panel.parentNode.id, page.current()], ["withTabs", ["help-device-management-link"]]);
 	dialog.querySelector(".help-button").click();
 	dialog.close();
-	assertEquals([page.panel.hidden, page.scrolled], [true, ["help-remote-commands", "help-remote-link"]]);
+	assertEquals([page.panel.hidden, page.scrolled], [true, ["help-device-management-commands", "help-device-management-link"]]);
 });
 
 Deno.test("a dialog without a section has no button, a second dialog does not take the help", async () =>

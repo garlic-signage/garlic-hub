@@ -35,10 +35,10 @@ use App\Shared\Firmware\FirmwareProvider;
 use Doctrine\DBAL\Exception;
 
 /**
- * The remote maintenance of a player, for admins: the commands and the configuration wait in the database until the
+ * The device management of a player, for admins: the commands and the configuration wait in the database until the
  * player fetches them (PlayerTaskService).
  */
-class PlayerRemoteService
+class PlayerDeviceManagementService
 {
 	public function __construct(private readonly PlayerService $playerService,
 								private readonly PlayerRepository $playerRepository,

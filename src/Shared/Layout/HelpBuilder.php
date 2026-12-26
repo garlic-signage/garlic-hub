@@ -27,8 +27,8 @@ use App\Framework\Localization\Locales\Locales;
 use App\Framework\Localization\Translate\Translator;
 
 /**
- * The online help of a page: /player/remote/5 has the file translations/<language>/help/player.html and opens it at
- * the section help-remote. A page without a file has no help. See docs/online-help.md.
+ * The online help of a page: /player/device-management/5 has the file translations/<language>/help/player.html and opens it at
+ * the section help-device-management. A page without a file has no help. See docs/online-help.md.
  */
 readonly class HelpBuilder
 {

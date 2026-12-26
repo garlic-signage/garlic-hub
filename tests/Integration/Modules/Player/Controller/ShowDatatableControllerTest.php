@@ -95,7 +95,7 @@ class ShowDatatableControllerTest extends PlayerControllerTestCase
 
 		static::assertSame('player/datatable', $this->list()->getTemplate());
 		static::assertSame(['last_access', 'player_name', 'model', 'playlist_id'], array_column($data['elements_result_header'], 'CONTROL_NAME'));
-		static::assertSame(['LANG_PLAYLIST', 'LANG_SELECT_PLAYLIST', 'LANG_UNASSIGN_PLAYLIST', 'LANG_CLOSE', 'LANG_GOTO_PLAYLIST', 'LANG_PUSH_PLAYLIST', 'LANG_PREVIEW', 'LANG_MASTER_DATA', 'LANG_SCREEN_TIMES', 'LANG_REPORTS', 'LANG_REMOTE_MAINTENANCE', 'LANG_SHARE', 'LANG_PLAYER_DELETE', 'LANG_PLAYER_DELETE_CONFIRM'], array_keys($data['player_actions_contextmenu']));
+		static::assertSame(['LANG_PLAYLIST', 'LANG_SELECT_PLAYLIST', 'LANG_PLAYLIST_NOT_FOUND', 'LANG_SAVE', 'LANG_UNASSIGN_PLAYLIST', 'LANG_CLOSE', 'LANG_GOTO_PLAYLIST', 'LANG_PUSH_PLAYLIST', 'LANG_PREVIEW', 'LANG_MASTER_DATA', 'LANG_SCREEN_TIMES', 'LANG_REPORTS', 'LANG_DEVICE_MANAGEMENT', 'LANG_SHARE', 'LANG_PLAYER_DELETE', 'LANG_PLAYER_DELETE_CONFIRM'], array_keys($data['player_actions_contextmenu']));
 		foreach ($data['player_actions_contextmenu'] as $key => $text)
 			static::assertNotSame('', $text, $key);
 	}

@@ -28,17 +28,17 @@ use App\Framework\Exceptions\ModuleException;
 use App\Framework\Exceptions\UserException;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\TemplateEngine\PageResponse;
-use App\Modules\Player\Helper\Remote\Orchestrator;
-use App\Modules\Player\Helper\Remote\TemplatePreparer;
+use App\Modules\Player\Helper\DeviceManagement\Orchestrator;
+use App\Modules\Player\Helper\DeviceManagement\TemplatePreparer;
 use Doctrine\DBAL\Exception;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Flash\Messages;
 
 /**
- * The remote maintenance of a player: name and refresh, commands, configuration, reports and connectivity. For the admins of the player only.
+ * The device management of a player: name and refresh, commands, configuration, reports and connectivity. For the admins of the player only.
  */
-class ShowRemoteController
+class ShowDeviceManagementController
 {
 	public function __construct(private readonly Orchestrator $orchestrator,
 								private readonly TemplatePreparer $templatePreparer,
@@ -83,7 +83,7 @@ class ShowRemoteController
 			$isCancelled = $this->orchestrator->cancelCommand($player, $cancelled);
 			$this->flash->addMessage($isCancelled ? 'success' : 'error', $this->translator->translate($isCancelled ? 'command_cancelled' : 'command_fetched', 'player'));
 
-			return $response->withHeader('Location', '/player/remote/' . $player['player_id'] . '#commands')->withStatus(302);
+			return $response->withHeader('Location', '/player/device-management/' . $player['player_id'] . '#commands')->withStatus(302);
 		}
 
 		if (!$this->orchestrator->giveCommand($player, $input->text('command'), $input->text('firmware')))
@@ -189,7 +189,7 @@ class ShowRemoteController
 	private function redirectWithSuccess(ResponseInterface $response, int $playerId, string $tab): ResponseInterface
 	{
 		$this->flash->addMessage('success', $this->translator->translate($tab . '_saved', 'player'));
-		return $response->withHeader('Location', '/player/remote/' . $playerId . '#' . $tab)->withStatus(302);
+		return $response->withHeader('Location', '/player/device-management/' . $playerId . '#' . $tab)->withStatus(302);
 	}
 
 	private function redirectWithError(ResponseInterface $response): ResponseInterface

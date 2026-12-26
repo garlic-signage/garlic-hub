@@ -168,6 +168,8 @@ class DatatablePreparer extends AbstractDatatablePreparer
 		return [
 			'LANG_PLAYLIST' => $this->translator->translate('playlist_id', 'player'),
 			'LANG_SELECT_PLAYLIST' => $this->translator->translate('select_playlist', 'player'),
+			'LANG_PLAYLIST_NOT_FOUND' => $this->translator->translate('playlist_not_found', 'player'),
+			'LANG_SAVE' => $this->translator->translate('save', 'main'),
 			'LANG_UNASSIGN_PLAYLIST' => $this->translator->translate('remove', 'main'),
 			'LANG_CLOSE' => $this->translator->translate('close', 'main'),
 			'LANG_GOTO_PLAYLIST' => $this->translator->translate('goto_playlist', 'player'),
@@ -175,8 +177,8 @@ class DatatablePreparer extends AbstractDatatablePreparer
 			'LANG_PREVIEW' => $this->translator->translate('preview', 'player'),
 			'LANG_MASTER_DATA' => $this->translator->translate('master_data', 'player'),
 			'LANG_SCREEN_TIMES' => $this->translator->translate('screen_times', 'player'),
-			'LANG_REPORTS' => $this->translator->translate('remote_reports', 'player'),
-			'LANG_REMOTE_MAINTENANCE' => $this->translator->translate('remote_maintenance', 'player'),
+			'LANG_REPORTS' => $this->translator->translate('device_management_reports', 'player'),
+			'LANG_DEVICE_MANAGEMENT' => $this->translator->translate('device_management', 'player'),
 			'LANG_SHARE' => $this->translator->translate('share_unit', 'users'),
 			'LANG_PLAYER_DELETE' => $this->translator->translate('delete', 'main'),
 			'LANG_PLAYER_DELETE_CONFIRM' => $this->translator->translate('delete_confirm', 'player')

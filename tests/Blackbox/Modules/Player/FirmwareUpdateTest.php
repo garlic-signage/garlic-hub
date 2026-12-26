@@ -54,10 +54,10 @@ class FirmwareUpdateTest extends MediapoolTestCase
 		$answer = $this->json($this->upload('firmware.pkg', $content, 6, $admin, mime: 'application/octet-stream'));
 		static::assertTrue($answer['success'] ?? false, json_encode($answer, JSON_THROW_ON_ERROR));
 
-		$page = '/player/remote/' . $playerId;
+		$page = '/player/device-management/' . $playerId;
 		$list = $this->json($admin->get('/async/mediapool/media/list/6?filter=firmware'));
 		static::assertSame([$answer['media_id']], array_column($list['media_list'], 'media_id'));
-		$stored = $admin->post('/player/remote/commands', ['csrf_token' => $admin->csrfToken($page), 'player_id' => $playerId, 'command' => 'update_firmware', 'firmware' => $answer['media_id']]);
+		$stored = $admin->post('/player/device-management/commands', ['csrf_token' => $admin->csrfToken($page), 'player_id' => $playerId, 'command' => 'update_firmware', 'firmware' => $answer['media_id']]);
 		static::assertSame($page . '#commands', $stored->getHeaderLine('Location'));
 
 		$list = $this->browser()->request('GET', '/smil-index/' . self::UUID . '/task_scheduler.xml', $player);

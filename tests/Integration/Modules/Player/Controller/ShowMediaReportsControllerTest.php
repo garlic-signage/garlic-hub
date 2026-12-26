@@ -142,7 +142,7 @@ class ShowMediaReportsControllerTest extends PlayerControllerTestCase
 		$this->takeInPlays();
 
 		$data = $this->data();
-		static::assertSame($this->text('remote_reports') . ': urlaub.jpg', $data['LANG_PAGE_HEADER']);
+		static::assertSame($this->text('device_management_reports') . ': urlaub.jpg', $data['LANG_PAGE_HEADER']);
 		static::assertSame(['Annas Player 1' => 4, 'Bernds Player' => 1], array_column($data['players'][0]['row'], 'PLAYS', 'NAME'));
 		static::assertSame('Zentrale, Berlin', $data['players'][0]['row'][0]['LOCATION']);
 		static::assertSame('/player/reports/1?tab=statistics&from=2026-12-23&until=2026-12-24', $data['players'][0]['row'][0]['LINK']);

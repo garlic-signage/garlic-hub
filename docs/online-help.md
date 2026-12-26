@@ -4,7 +4,7 @@ The question mark in the head of a page opens the help beside the page. It is on
 
 ## Files
 
-`translations/<language>/help/<page>.html`, where the page is the first part of the URL: `/player/remote/5` has the file
+`translations/<language>/help/<page>.html`, where the page is the first part of the URL: `/player/device-management/5` has the file
 `translations/en/help/player.html`. If the file is missing in the language of the user, the English one is shown.
 `/playlist-item/composer/5` is the editor of the templates and takes `templates.html` (`HelpBuilder::SHARED_FILES`).
 
@@ -24,13 +24,13 @@ every file links to its page there.
 The help opens at the first section which exists: the one of the open tab, of the part of the page with `data-help`, of the page.
 Else it opens at the top:
 
-| Page                             | id                           |
-|----------------------------------|------------------------------|
-| `/player`                        | none, the top                |
-| `/player/remote/5`               | `help-remote`                |
-| its tab `data-tab="commands"`    | `help-remote-commands`       |
-| `/playlists/compose/5` with an element `data-help="multizone"` | `help-compose-multizone` |
-| the dialog of `/mediapool` with `data-help="upload"` | `help-upload`, its tabs `help-linkTab` |
+| Page                                                           | id                                     |
+|----------------------------------------------------------------|----------------------------------------|
+| `/player`                                                      | none, the top                          |
+| `/player/device-management/5`                                  | `help-device-management`               |
+| its tab `data-tab="commands"`                                  | `help-device-management-commands`      |
+| `/playlists/compose/5` with an element `data-help="multizone"` | `help-compose-multizone`               |
+| the dialog of `/mediapool` with `data-help="upload"`           | `help-upload`, its tabs `help-linkTab` |
 
 A modal dialog gets its own question mark when it, or an element in it, has `data-help` and the section exists. It needs a
 `<header>` with a `.close-button`. The share dialog has `help-share` and the versions `help-versions` in the file of every module.
