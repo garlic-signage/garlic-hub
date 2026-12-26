@@ -26,9 +26,11 @@ const row = (key, type, checked = '') => `<tr class="transition-row">
 	<td><input type="radio" name="default" value="${key}" ${checked}></td>
 	<td><input type="hidden" name="transitions[${key}][id]" value=""><input type="text" name="transitions[${key}][name]" value=""></td>
 	<td><select class="transition-type" name="transitions[${key}][type]">
-		${['fade', 'fadeColor', 'barWipe'].map(option => `<option value="${option}" ${option === type ? 'selected' : ''}></option>`).join('')}
+		${['fade', 'fadeColor', 'barWipe', 'irisWipe'].map(option => `<option value="${option}" ${option === type ? 'selected' : ''}></option>`).join('')}
 	</select></td>
-	<td><select name="transitions[${key}][direction]" data-type="barWipe"><option value="leftToRight"></option></select></td>
+	<td><select name="transitions[${key}][variant]" data-type="barWipe"><option value="leftToRight"></option></select>
+		<select name="transitions[${key}][variant]" data-type="irisWipe"><option value="rectangle"></option></select></td>
+	<td><input type="checkbox" name="transitions[${key}][reverse]" value="1" data-type="irisWipe clockWipe"></td>
 	<td><input type="color" name="transitions[${key}][color]" data-type="fadeColor"></td>
 	<td><button type="button" class="remove-transition"></button></td></tr>`;
 
@@ -44,20 +46,26 @@ function createPage(rows = '')
 	return {
 		form,
 		rows:     () => [...form.querySelectorAll('#transitionRows .transition-row')],
-		disabled: (element) => [...element.querySelectorAll('[data-type]')].map(field => field.disabled),
+		// a hidden field is not sent either
+		fields:   (element) => [...element.querySelectorAll('[data-type]')].filter(field => !field.disabled && !field.hasAttribute('hidden')).map(field => field.getAttribute('name') + ' ' + field.dataset.type),
 		[Symbol.dispose]: () => dom[Symbol.dispose]()
 	};
 }
 
-Deno.test('only a wipe has a direction and only a fade through a color has a color', () =>
+Deno.test('every type has only its own fields', () =>
 {
-	using page = createPage(row('1', 'fade') + row('2', 'fadeColor') + row('3', 'barWipe'));
-	assertEquals(page.rows().map(page.disabled), [[true, true], [true, false], [false, true]]);
+	using page = createPage(row('1', 'fade') + row('2', 'fadeColor') + row('3', 'barWipe') + row('4', 'irisWipe'));
+	assertEquals(page.rows().map(page.fields), [
+		[],
+		['transitions[2][color] fadeColor'],
+		['transitions[3][variant] barWipe'],
+		['transitions[4][variant] irisWipe', 'transitions[4][reverse] irisWipe clockWipe']
+	]);
 
 	const type = page.rows()[0].querySelector('.transition-type');
 	type.value = 'barWipe';
 	type.dispatchEvent(new Event('change'));
-	assertEquals(page.disabled(page.rows()[0]), [false, true]);
+	assertEquals(page.fields(page.rows()[0]), ['transitions[1][variant] barWipe']);
 });
 
 Deno.test('every new transition has names of its own', () =>
@@ -68,7 +76,7 @@ Deno.test('every new transition has names of its own', () =>
 
 	assertEquals(page.rows().map(element => element.querySelector('[type="text"]').getAttribute('name')), ['transitions[1][name]', 'transitions[new1][name]', 'transitions[new2][name]']);
 	assertEquals(page.rows().map(element => element.querySelector('[name="default"]').getAttribute('value')), ['1', 'new1', 'new2']);
-	assertEquals(page.disabled(page.rows()[1]), [true, true]);
+	assertEquals(page.fields(page.rows()[1]), []);
 });
 
 Deno.test('a removed default leaves none as default', () =>

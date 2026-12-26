@@ -12,4 +12,5 @@
 #transitionsForm th, #transitionsForm td {padding: 0.4rem 0.75rem 0.4rem 0; text-align: left;}
 #transitionsForm input[type="text"] {width: 14rem;}
 #transitionsForm input[type="number"] {width: 6rem;}
-#transitionsForm :disabled {opacity: 0.3;}
+#transitionsForm .transition-variant {min-width: 15rem;}
+#transitionsForm [hidden] {display: none;}

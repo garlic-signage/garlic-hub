@@ -34,7 +34,7 @@ use App\Shared\Settings\SettingType;
 use App\Shared\Transitions\Transition;
 use App\Shared\Transitions\TransitionService;
 use App\Shared\Transitions\TransitionType;
-use App\Shared\Transitions\WipeDirection;
+use App\Shared\Transitions\TransitionVariant;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Flash\Messages;
@@ -163,7 +163,7 @@ readonly class ShowSettingsController
 	{
 		$list  = $this->transitionService->load();
 		$texts = [];
-		foreach (['name', 'type', 'direction', 'color', 'duration', 'default', 'none', 'add', 'hint'] as $key)
+		foreach (['name', 'type', 'variant', 'reverse', 'color', 'duration', 'default', 'none', 'add', 'hint'] as $key)
 			$texts['LANG_TRANSITION_' . strtoupper($key)] = $this->translator->translate('transition_' . $key, self::MODULE_NAME);
 		$texts['LANG_REMOVE'] = $this->translator->translate('remove', 'main');
 
@@ -188,11 +188,19 @@ readonly class ShowSettingsController
 	 */
 	private function prepareTransitionRow(string $key, ?Transition $transition, bool $isDefault): array
 	{
-		$options = fn(string $name, array $cases, ?string $selected): array => array_map(fn(TransitionType|WipeDirection $case): array => [
+		$options = fn(string $name, array $cases, ?string $selected): array => array_map(fn(TransitionType|TransitionVariant $case): array => [
 			'OPTION'      => $case->value,
 			'LANG_OPTION' => $this->translator->translate('transition_' . $name . '_' . $case->value, self::MODULE_NAME),
 			'SELECTED'    => $case->value === $selected ? 'selected' : ''
 		], $cases);
+
+		// a select for each type, the script shows the one of the chosen type
+		$variants = [];
+		foreach (TransitionType::cases() as $type)
+		{
+			if ($type->variants() !== [])
+				$variants[] = ['TYPE' => $type->value, 'options' => $options('variant', $type->variants(), $transition?->variant?->value)];
+		}
 
 		return [
 			'ROW'        => $key,
@@ -200,9 +208,11 @@ readonly class ShowSettingsController
 			'NAME'       => $transition->name ?? '',
 			'COLOR'      => $transition->color ?? Transition::DEFAULT_COLOR,
 			'DURATION'   => $transition->duration ?? 1,
+			'REVERSE'    => $transition?->isReverse === true ? 'checked' : '',
+			'REVERSIBLE' => implode(' ', array_map(static fn(TransitionType $type): string => $type->value, array_filter(TransitionType::cases(), static fn(TransitionType $type): bool => $type->isReversible()))),
 			'CHECKED'    => $isDefault ? 'checked' : '',
 			'types'      => $options('type', TransitionType::cases(), $transition?->type->value),
-			'directions' => $options('direction', WipeDirection::cases(), $transition?->direction->value)
+			'variants'   => $variants
 		];
 	}
 

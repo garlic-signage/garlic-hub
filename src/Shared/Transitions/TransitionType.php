@@ -35,4 +35,30 @@ enum TransitionType: string
 	case CLOCK_WIPE = 'clockWipe';
 	/** squares fill the rows from the top left, back and forth */
 	case SNAKE_WIPE = 'snakeWipe';
+
+	/**
+	 * @return list<TransitionVariant> the first one is the one which SMIL demands of every player
+	 */
+	public function variants(): array
+	{
+		return match ($this)
+		{
+			self::FADE, self::FADE_COLOR => [],
+			self::BAR_WIPE   => [TransitionVariant::LEFT_TO_RIGHT, TransitionVariant::RIGHT_TO_LEFT, TransitionVariant::TOP_TO_BOTTOM, TransitionVariant::BOTTOM_TO_TOP],
+			self::IRIS_WIPE  => [TransitionVariant::RECTANGLE, TransitionVariant::DIAMOND],
+			self::CLOCK_WIPE => [TransitionVariant::CLOCKWISE_TWELVE, TransitionVariant::CLOCKWISE_THREE, TransitionVariant::CLOCKWISE_SIX, TransitionVariant::CLOCKWISE_NINE],
+			self::SNAKE_WIPE => [
+				TransitionVariant::TOP_LEFT_HORIZONTAL, TransitionVariant::TOP_LEFT_VERTICAL, TransitionVariant::TOP_LEFT_DIAGONAL,
+				TransitionVariant::TOP_RIGHT_DIAGONAL, TransitionVariant::BOTTOM_RIGHT_DIAGONAL, TransitionVariant::BOTTOM_LEFT_DIAGONAL
+			]
+		};
+	}
+
+	/**
+	 * The directions of a barWipe are variants of their own.
+	 */
+	public function isReversible(): bool
+	{
+		return $this !== self::BAR_WIPE && $this->variants() !== [];
+	}
 }

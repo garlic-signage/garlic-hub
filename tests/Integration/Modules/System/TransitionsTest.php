@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Modules\System;
 
+use App\Framework\Config\Config;
 use App\Framework\Exceptions\AccessDeniedException;
 use App\Framework\TemplateEngine\AdapterInterface;
 use App\Framework\TemplateEngine\PageResponse;
@@ -28,6 +29,7 @@ use App\Modules\System\Controller\ShowSettingsController;
 use App\Shared\Transitions\Transition;
 use App\Shared\Transitions\TransitionService;
 use App\Shared\Transitions\TransitionStore;
+use App\Shared\Transitions\TransitionVariant;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Http\Message\ResponseInterface;
 use Slim\Psr7\Factory\ServerRequestFactory;
@@ -41,7 +43,7 @@ use Tests\Integration\Support\ContainerTestCase;
 class TransitionsTest extends ContainerTestCase
 {
 	private const array SOFT = ['id' => '', 'name' => 'Soft', 'type' => 'fade', 'duration' => '1.5'];
-	private const array WIPE = ['id' => '', 'name' => 'Wipe <b>', 'type' => 'barWipe', 'direction' => 'topToBottom', 'duration' => '0.8'];
+	private const array WIPE = ['id' => '', 'name' => 'Wipe <b>', 'type' => 'barWipe', 'variant' => 'topToBottom', 'duration' => '0.8'];
 	private const array BLACK = ['id' => '', 'name' => 'Black', 'type' => 'fadeColor', 'color' => '#000000', 'duration' => '2'];
 
 	protected function setUp(): void
@@ -108,9 +110,21 @@ class TransitionsTest extends ContainerTestCase
 		$this->container->get(TransitionService::class)->save(2, ['new1' => self::SOFT], '');
 	}
 
+	public function testTheDirectionOfAStoredWipeIsItsVariant(): void
+	{
+		$file = $this->container->get(Config::class)->getPaths('settingsOverrideDir') . '/transitions.json';
+		@mkdir(dirname($file), 0775, true);
+		file_put_contents($file, '{"default":1,"next_id":3,"transitions":[
+			{"id":1,"name":"Wipe","type":"barWipe","direction":"rightToLeft","color":"#000000","duration":0.5},
+			{"id":2,"name":"Clock","type":"clockWipe","direction":"leftToRight","color":"#000000","duration":0.5}]}');
+
+		$list = $this->container->get(TransitionStore::class)->load();
+		static::assertSame([TransitionVariant::RIGHT_TO_LEFT, TransitionVariant::CLOCKWISE_TWELVE], array_map(static fn(Transition $transition): ?TransitionVariant => $transition->variant, $list->transitions));
+	}
+
 	public function testThePageShowsTheTransitionsAfterThePlaylists(): void
 	{
-		$this->store(['new1' => self::SOFT, 'new2' => self::WIPE], 'new2');
+		$this->store(['new1' => self::SOFT, 'new2' => self::WIPE, 'new3' => ['type' => 'clockWipe', 'variant' => 'clockwiseNine', 'reverse' => '1'] + self::SOFT], 'new2');
 
 		$response = $this->container->get(ShowSettingsController::class)->show(new ServerRequestFactory()->createServerRequest('GET', '/system/settings'), new Response());
 		static::assertInstanceOf(PageResponse::class, $response);
@@ -121,6 +135,8 @@ class TransitionsTest extends ContainerTestCase
 		static::assertStringContainsString('name="transitions[2][name]" value="Wipe &lt;b&gt;"', $html);
 		static::assertStringContainsString('<input type="radio" name="default" value="2" checked', $html);
 		static::assertStringContainsString('<option value="topToBottom" selected>', $html);
+		static::assertStringContainsString('<option value="clockwiseNine" selected>', $html);
+		static::assertStringContainsString('name="transitions[3][reverse]" value="1" checked data-type="irisWipe clockWipe snakeWipe"', $html);
 		static::assertStringContainsString('name="transitions[new][name]" value=""', $html);
 	}
 }

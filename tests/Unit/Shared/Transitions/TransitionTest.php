@@ -35,13 +35,17 @@ class TransitionTest extends TestCase
 	{
 		return [
 			'fade'          => [['type' => 'fade', 'duration' => '1.5'], ['<transition xml:id="x" type="fade" dur="1.5s" />']],
-			'left to right' => [['type' => 'barWipe', 'direction' => 'leftToRight', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="leftToRight" dur="1s" />']],
-			'right to left' => [['type' => 'barWipe', 'direction' => 'rightToLeft', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="leftToRight" direction="reverse" dur="1s" />']],
-			'top to bottom' => [['type' => 'barWipe', 'direction' => 'topToBottom', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="topToBottom" dur="1s" />']],
-			'bottom to top' => [['type' => 'barWipe', 'direction' => 'bottomToTop', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="topToBottom" direction="reverse" dur="1s" />']],
+			'left to right' => [['type' => 'barWipe', 'variant' => 'leftToRight', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="leftToRight" dur="1s" />']],
+			'right to left' => [['type' => 'barWipe', 'variant' => 'rightToLeft', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="leftToRight" direction="reverse" dur="1s" />']],
+			'top to bottom' => [['type' => 'barWipe', 'variant' => 'topToBottom', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="topToBottom" dur="1s" />']],
+			'bottom to top' => [['type' => 'barWipe', 'variant' => 'bottomToTop', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="topToBottom" direction="reverse" dur="1s" />']],
 			'iris'          => [['type' => 'irisWipe', 'duration' => 1], ['<transition xml:id="x" type="irisWipe" subtype="rectangle" dur="1s" />']],
 			'clock'         => [['type' => 'clockWipe', 'duration' => 1], ['<transition xml:id="x" type="clockWipe" subtype="clockwiseTwelve" dur="1s" />']],
 			'snake'         => [['type' => 'snakeWipe', 'duration' => 1], ['<transition xml:id="x" type="snakeWipe" subtype="topLeftHorizontal" dur="1s" />']],
+			'iris closes'   => [['type' => 'irisWipe', 'variant' => 'diamond', 'reverse' => '1', 'duration' => 1], ['<transition xml:id="x" type="irisWipe" subtype="diamond" direction="reverse" dur="1s" />']],
+			'counterclockwise' => [['type' => 'clockWipe', 'variant' => 'clockwiseSix', 'reverse' => true, 'duration' => 1], ['<transition xml:id="x" type="clockWipe" subtype="clockwiseSix" direction="reverse" dur="1s" />']],
+			'diagonal snake' => [['type' => 'snakeWipe', 'variant' => 'bottomLeftDiagonal', 'duration' => 1], ['<transition xml:id="x" type="snakeWipe" subtype="bottomLeftDiagonal" dur="1s" />']],
+			'a bar has no reverse' => [['type' => 'barWipe', 'variant' => 'rightToLeft', 'reverse' => '1', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="leftToRight" direction="reverse" dur="1s" />']],
 			'color'         => [['type' => 'fadeColor', 'color' => '#FF0000', 'duration' => 0.1], [
 				'<transition xml:id="x" type="fade" subtype="fadeFromColor" fadeColor="#ff0000" dur="0.1s" />',
 				'<transition xml:id="x-out" type="fade" subtype="fadeToColor" fadeColor="#ff0000" dur="0.1s" />'
@@ -70,8 +74,9 @@ class TransitionTest extends TestCase
 			'a long name'       => [['name' => str_repeat('a', 51)]],
 			'a line break'      => [['name' => "a\nb"]],
 			'an unknown type'   => [['type' => 'dissolve']],
-			'no direction'      => [['type' => 'barWipe']],
-			'an unknown direction' => [['type' => 'barWipe', 'direction' => 'diagonal']],
+			'an unknown variant' => [['type' => 'barWipe', 'variant' => 'diagonal']],
+			'the variant of another type' => [['type' => 'clockWipe', 'variant' => 'diamond']],
+			'a variant as list' => [['type' => 'clockWipe', 'variant' => ['clockwiseSix']]],
 			'no color'          => [['type' => 'fadeColor']],
 			'a color as name'   => [['type' => 'fadeColor', 'color' => 'red']],
 			'too short'         => [['duration' => 0]],

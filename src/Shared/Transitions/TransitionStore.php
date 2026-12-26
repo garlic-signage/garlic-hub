@@ -48,6 +48,10 @@ readonly class TransitionStore
 		$transitions = [];
 		foreach (is_array($values['transitions'] ?? null) ? $values['transitions'] : [] as $row)
 		{
+			// the variant of a barWipe was called direction
+			if (is_array($row) && ($row['type'] ?? null) === TransitionType::BAR_WIPE->value)
+				$row += ['variant' => $row['direction'] ?? null];
+
 			$transition = is_array($row) && is_int($row['id'] ?? null) ? Transition::create($row['id'], $row) : null;
 			if ($transition !== null)
 				$transitions[] = $transition;

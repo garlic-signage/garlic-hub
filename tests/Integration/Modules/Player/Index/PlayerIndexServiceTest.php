@@ -166,7 +166,7 @@ class PlayerIndexServiceTest extends PlayerIndexTestCase
 		static::assertStringContainsString('<body fillDefault="remove">', $index);
 
 		$slow = Transition::create(3, ['name' => 'Slow', 'type' => 'fade', 'duration' => 3]);
-		$wipe = Transition::create(4, ['name' => 'Up', 'type' => 'barWipe', 'direction' => 'bottomToTop', 'duration' => 0.8]);
+		$wipe = Transition::create(4, ['name' => 'Up', 'type' => 'barWipe', 'variant' => 'bottomToTop', 'duration' => 0.8]);
 		static::assertNotNull($slow);
 		static::assertNotNull($wipe);
 		new TransitionStore($this->directory . '/settings')->save(new TransitionList([$slow, $wipe], 3, 5));

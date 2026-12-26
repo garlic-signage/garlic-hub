@@ -19,8 +19,8 @@
 'use strict';
 
 /**
- * The table with the transitions: rows are added and removed, all are sent together. A direction belongs to a wipe,
- * a color to a fade through it.
+ * The table with the transitions: rows are added and removed, all are sent together. The fields with data-type
+ * belong to some types only: the variant and the reverse to the wipes, the color to the fade through it.
  */
 export class TransitionRows
 {
@@ -61,7 +61,10 @@ export class TransitionRows
 		const update = () =>
 		{
 			for (const field of row.querySelectorAll("[data-type]"))
-				field.disabled = field.dataset.type !== type.value;
+			{
+				field.disabled = !field.dataset.type.split(" ").includes(type.value);
+				field.toggleAttribute("hidden", field.disabled);
+			}
 		};
 		type.addEventListener("change", update);
 		update();

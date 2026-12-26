@@ -54,11 +54,11 @@ class TransitionsTest extends BrowserTestCase
 			new WebDriverSelect($driver->findElement(WebDriverBy::cssSelector($this->selector($row, 'type'))))->selectByValue($type);
 			$driver->findElement(WebDriverBy::cssSelector($this->selector($row, 'duration')))->clear()->sendKeys($duration);
 		}
-		new WebDriverSelect($driver->findElement(WebDriverBy::cssSelector($this->selector(2, 'direction'))))->selectByValue('bottomToTop');
+		new WebDriverSelect($driver->findElement(WebDriverBy::cssSelector($this->selector(2, 'variant') . '[data-type="barWipe"]')))->selectByValue('bottomToTop');
 		$this->click('#transitionRows .transition-row:nth-of-type(2) [name="default"]');
 		$this->click('#transitionsForm button[type="submit"]');
 		$this->waitForVisible('#transitionRows [name="transitions[2][name]"]');
-		static::assertSame('bottomToTop', $driver->findElement(WebDriverBy::cssSelector($this->selector(2, 'direction')))->getAttribute('value'));
+		static::assertSame('bottomToTop', $driver->findElement(WebDriverBy::cssSelector($this->selector(2, 'variant') . '[data-type="barWipe"]'))->getAttribute('value'));
 		static::assertTrue($driver->findElement(WebDriverBy::cssSelector('#transitionRows [name="default"][value="1"]'))->isSelected());
 
 		$this->visit('/playlists/compose/1');
