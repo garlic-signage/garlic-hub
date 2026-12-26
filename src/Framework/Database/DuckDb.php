@@ -58,6 +58,31 @@ readonly class DuckDb
 	}
 
 	/**
+	 * The answer as a CSV file with the names of the columns, for more rows than fit into the memory.
+	 *
+	 * @return resource the open file, it is gone when it is closed
+	 * @throws CoreException
+	 */
+	public function export(string $sql)
+	{
+		$fileName = $this->temporaryDirectory . '/export-' . bin2hex(random_bytes(8)) . '.csv';
+		try
+		{
+			$this->run('COPY (' . $sql . ') TO ' . self::quote($fileName) . ' (FORMAT csv, HEADER);');
+			$file = @fopen($fileName, 'r');
+		}
+		finally
+		{
+			if (is_file($fileName))
+				unlink($fileName);
+		}
+		if ($file === false)
+			throw new CoreException($fileName . ' can not be read.');
+
+		return $file;
+	}
+
+	/**
 	 * @throws CoreException
 	 */
 	private function execute(string $sql, string $option): string

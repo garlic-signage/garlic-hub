@@ -6,9 +6,9 @@
 		{{/tabs}}
 	</nav>
 
-	{{#filter}}
 	<form action="{{PAGE}}" method="get" class="report-filter">
 		<input type="hidden" name="tab" value="{{TAB}}">
+		{{#filter}}
 		<label>{{LANG_FROM}} <input type="date" name="from" value="{{FROM}}" required></label>
 		<label>{{LANG_UNTIL}} <input type="date" name="until" value="{{UNTIL}}" required></label>
 		{{#min_type}}
@@ -22,8 +22,9 @@
 		</label>
 		{{/min_type}}
 		<button type="submit">{{LANG_FILTER}}</button>
+		{{/filter}}
+		<button type="submit" formaction="{{PAGE}}/csv"><i class="bi bi-download"></i> CSV</button>
 	</form>
-	{{/filter}}
 
 	{{#empty}}
 	<p class="report-empty">{{LANG_EMPTY}}</p>

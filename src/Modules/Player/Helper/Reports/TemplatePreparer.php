@@ -78,10 +78,10 @@ readonly class TemplatePreparer
 						'LANG_MODULE' => $this->translate('reports_' . $tab),
 						'ACTIVE'      => $tab === $openTab ? 'active' : ''
 					], $tabs),
+					'PAGE'             => $page,
+					'TAB'              => $openTab,
 					// the inventory is the one of now
 					'filter' => $openTab === 'inventory' ? [] : [[
-						'PAGE'        => $page,
-						'TAB'         => $openTab,
 						'FROM'        => $days['from'],
 						'UNTIL'       => $days['until'],
 						'LANG_FROM'   => $this->translator->translate('from', 'main'),
@@ -122,7 +122,7 @@ readonly class TemplatePreparer
 	}
 
 	/**
-	 * @param array{contents: list<array{name: string, checksum: string, thumb_extension: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>} $statistics
+	 * @param array{contents: list<array{content_id: string, name: string, checksum: string, thumb_extension: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>} $statistics
 	 * @return array<string,mixed>
 	 * @throws CoreException
 	 * @throws FrameworkException

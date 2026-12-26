@@ -46,6 +46,21 @@ final readonly class AnalyticsReportSource implements ReportSource
 		return ['total' => $page['total'], 'items' => array_map($this->toPlay(...), $page['items'])];
 	}
 
+	public function exportPlayLog(string $uuid, ReportPeriod $period): iterable
+	{
+		return $this->readCsv($this->download('/v1/playlog/export', $uuid, $period), $this->toPlay(...));
+	}
+
+	public function exportEvents(string $uuid, ReportPeriod $period, string $minType): iterable
+	{
+		return $this->readCsv($this->download('/v1/eventlog/export', $uuid, $period, $minType === '' ? [] : ['min_type' => $minType]), $this->toEvent(...));
+	}
+
+	public function exportSystemReports(string $uuid, ReportPeriod $period): iterable
+	{
+		return $this->readCsv($this->download('/v1/systemlog/export', $uuid, $period), $this->toSystemReport(...));
+	}
+
 	public function findPlays(string $uuid, ReportPeriod $period): array
 	{
 		$page = $this->request('/v1/playlog/stats', $uuid, $period, ['sort' => 'plays', 'order' => 'desc', 'limit' => self::MAX_CONTENTS]);
@@ -193,6 +208,16 @@ final readonly class AnalyticsReportSource implements ReportSource
 		}
 
 		return false;
+	}
+
+	/**
+	 * @param array<string,string> $parameters
+	 * @return resource
+	 * @throws CoreException
+	 */
+	private function download(string $path, string $uuid, ReportPeriod $period, array $parameters = [])
+	{
+		return $this->client->download($path, $parameters + ['player_id' => $uuid, 'from' => $period->from->format(DateTimeInterface::ATOM), 'to' => $period->to->format(DateTimeInterface::ATOM), 'order' => 'desc']);
 	}
 
 	/**

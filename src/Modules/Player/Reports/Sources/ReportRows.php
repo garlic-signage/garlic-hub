@@ -21,6 +21,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Player\Reports\Sources;
 
+use Generator;
+
 /**
  * Brings the rows of both sources to the same shape.
  */
@@ -81,6 +83,32 @@ trait ReportRows
 			'memory_total'    => $this->number($row, 'memory_total'),
 			'memory_used'     => $this->number($row, 'memory_used')
 		];
+	}
+
+	/**
+	 * @template T
+	 * @param resource $file CSV with the names of the columns in the first line
+	 * @param callable(array<string,mixed>): T $toRow
+	 * @return Generator<int,T>
+	 */
+	private function readCsv($file, callable $toRow): Generator
+	{
+		$names = fgetcsv($file, escape: '') ?: [];
+		while (is_array($values = fgetcsv($file, escape: '')))
+		{
+			if (count($values) !== count($names))
+				continue;
+
+			$row = [];
+			foreach ($names as $index => $name)
+				$row[(string) $name] = $values[$index];
+			// a JSON object in the only column which is no text or number
+			if (is_string($row['metadata'] ?? null))
+				$row['metadata'] = json_decode($row['metadata'], true);
+
+			yield $toRow($row);
+		}
+		fclose($file);
 	}
 
 	private function isGap(int $connect, int $refresh, int $next): bool

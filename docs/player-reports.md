@@ -24,6 +24,17 @@ It counts per medium: the export of a playlist writes `logContentId` for a logga
 in the mediapool, `item<item_id>` for templates and external media. A playlist which was exported before that has to be
 exported again.
 
+### CSV files
+
+The button *CSV* of a tab (`GET /player/reports/<id>/csv`) gives all rows of the chosen period and not only the page. Plays,
+events and system reports are the raw records, the other tabs their table. The separator is a semicolon, the times are in
+the time zone of garlic-hub, durations are seconds and sizes bytes. A text which a spreadsheet would run as a formula gets
+an apostrophe.
+
+DuckDB writes the rows to a temporary file, garlic-analytics sends them in one answer (`GET /v1/playlog/export`,
+`/v1/eventlog/export`, `/v1/systemlog/export`, so it needs a version with these). garlic-hub adds the names of the media
+while it sends the file.
+
 ## Way of a report
 
 1. The player puts an XML file to `/device-logs` (Apache with `mod_dav`), it lands in `var/devicelogs`. Only the

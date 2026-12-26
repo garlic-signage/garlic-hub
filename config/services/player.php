@@ -79,6 +79,7 @@ use App\Modules\Player\Reports\Sources\AnalyticsReportSource;
 use App\Modules\Player\Reports\Sources\DuckDbReportSource;
 use App\Modules\Player\Reports\Sources\ReportSource;
 use App\Modules\Player\Repositories\ReportContentRepository;
+use App\Modules\Player\Helper\Reports\CsvPreparer;
 use App\Modules\Player\Helper\Reports\TemplatePreparer as ReportsTemplatePreparer;
 use App\Modules\Player\Services\PlayerReportService;
 use App\Modules\Player\Controller\ShowReportsController;
@@ -204,6 +205,7 @@ $dependencies[ShowReportsController::class] = DI\factory(function (ContainerInte
 		$container->get(PlayerService::class),
 		$container->get(PlayerReportService::class),
 		new ReportsTemplatePreparer($container->get(Translator::class), $container->get(MediaUrlSigner::class)),
+		new CsvPreparer($container->get(Translator::class)),
 		$container->get(Translator::class),
 		$container->get(Messages::class),
 		$container->get('ModuleLogger')

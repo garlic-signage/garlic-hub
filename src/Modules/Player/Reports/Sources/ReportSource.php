@@ -48,6 +48,15 @@ interface ReportSource
 	public function findPlayLog(string $uuid, ReportPeriod $period, int $limit, int $offset): array;
 
 	/**
+	 * All plays, the newest first. The rows of the exports are read one by one, whether the source answers is known
+	 * before the first one.
+	 *
+	 * @return iterable<array{content_id: string, start_time: string, end_time: string, duration_s: int}>
+	 * @throws CoreException
+	 */
+	public function exportPlayLog(string $uuid, ReportPeriod $period): iterable;
+
+	/**
 	 * How often and how long the player played a content, the most played first.
 	 *
 	 * @return list<array{content_id: string, plays: int, duration_s: int}>
@@ -71,6 +80,23 @@ interface ReportSource
 	 * @throws CoreException
 	 */
 	public function findEvents(string $uuid, ReportPeriod $period, string $minType, int $limit, int $offset): array;
+
+	/**
+	 * All events, the newest first.
+	 *
+	 * @param string $minType one of EVENT_TYPES, empty for all
+	 * @return iterable<array{event_time: string, event_type: string, event_source: string, event_name: string, metadata: array<string,string>}>
+	 * @throws CoreException
+	 */
+	public function exportEvents(string $uuid, ReportPeriod $period, string $minType): iterable;
+
+	/**
+	 * All system reports, the newest first.
+	 *
+	 * @return iterable<array{reported_at: string, system_start: string, time_zone: string, hdmi_output: string, disk_total: ?int, disk_free: ?int, cpu_usage: ?int, cpu_temperature: ?int, memory_total: ?int, memory_used: ?int}>
+	 * @throws CoreException
+	 */
+	public function exportSystemReports(string $uuid, ReportPeriod $period): iterable;
 
 	/**
 	 * The oldest first. What the player does not tell is null.

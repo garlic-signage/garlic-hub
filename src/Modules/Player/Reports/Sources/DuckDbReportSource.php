@@ -38,6 +38,12 @@ final readonly class DuckDbReportSource implements ReportSource
 
 	private const string ISO_FORMAT = "'%Y-%m-%dT%H:%M:%SZ'";
 
+	private const string PLAY_COLUMNS   = 'content_id, strftime(start_time, ' . self::ISO_FORMAT . ') AS start_time, strftime(end_time, ' . self::ISO_FORMAT . ") AS end_time, greatest(date_diff('second', r.start_time, r.end_time), 0) AS duration_s";
+	private const string PLAY_ORDER     = ' ORDER BY r.start_time DESC, content_id, r.end_time';
+	private const string EVENT_COLUMNS  = 'strftime(event_time, ' . self::ISO_FORMAT . ') AS event_time, event_type, event_source, event_name';
+	private const string EVENT_ORDER    = ' ORDER BY r.event_time DESC, event_type, event_source, event_name';
+	private const string SYSTEM_COLUMNS = 'strftime(reported_at, ' . self::ISO_FORMAT . ') AS reported_at, strftime(system_start, ' . self::ISO_FORMAT . ') AS system_start, * EXCLUDE (player_id, reported_at, system_start)';
+
 	public function __construct(private DuckDb $duckDb, private ReportStore $store) {}
 
 	public function findPlayLog(string $uuid, ReportPeriod $period, int $limit, int $offset): array
@@ -45,11 +51,26 @@ final readonly class DuckDbReportSource implements ReportSource
 		$count = $this->select(ReportType::PLAYLOG, $uuid, $period, 'count(*) AS total', '');
 		$rows  = $this->select(
 			ReportType::PLAYLOG, $uuid, $period,
-			'content_id, strftime(start_time, ' . self::ISO_FORMAT . ') AS start_time, strftime(end_time, ' . self::ISO_FORMAT . ") AS end_time, greatest(date_diff('second', r.start_time, r.end_time), 0) AS duration_s",
-			' ORDER BY r.start_time DESC, content_id, r.end_time LIMIT ' . $limit . ' OFFSET ' . $offset
+			self::PLAY_COLUMNS,
+			self::PLAY_ORDER . ' LIMIT ' . $limit . ' OFFSET ' . $offset
 		);
 
 		return ['total' => $this->number($count[0] ?? [], 'total') ?? 0, 'items' => array_map($this->toPlay(...), $rows)];
+	}
+
+	public function exportPlayLog(string $uuid, ReportPeriod $period): iterable
+	{
+		return $this->export(ReportType::PLAYLOG, $uuid, $period, self::PLAY_COLUMNS, self::PLAY_ORDER, $this->toPlay(...));
+	}
+
+	public function exportEvents(string $uuid, ReportPeriod $period, string $minType): iterable
+	{
+		return $this->export(ReportType::EVENT, $uuid, $period, self::EVENT_COLUMNS . ', to_json(metadata) AS metadata', $this->severityCondition($minType) . self::EVENT_ORDER, $this->toEvent(...));
+	}
+
+	public function exportSystemReports(string $uuid, ReportPeriod $period): iterable
+	{
+		return $this->export(ReportType::SYSTEM, $uuid, $period, self::SYSTEM_COLUMNS, ' ORDER BY r.reported_at DESC', $this->toSystemReport(...));
 	}
 
 	public function findPlays(string $uuid, ReportPeriod $period): array
@@ -82,16 +103,13 @@ final readonly class DuckDbReportSource implements ReportSource
 
 	public function findEvents(string $uuid, ReportPeriod $period, string $minType, int $limit, int $offset): array
 	{
-		$condition = '';
-		$position  = array_search($minType, self::EVENT_TYPES, true);
-		if ($position !== false)
-			$condition = ' AND event_type IN (' . implode(', ', array_map(DuckDb::quote(...), array_slice(self::EVENT_TYPES, $position))) . ')';
+		$condition = $this->severityCondition($minType);
 
 		$count = $this->select(ReportType::EVENT, $uuid, $period, 'count(*) AS total', $condition);
 		$rows  = $this->select(
 			ReportType::EVENT, $uuid, $period,
-			'strftime(event_time, ' . self::ISO_FORMAT . ') AS event_time, event_type, event_source, event_name, metadata',
-			$condition . ' ORDER BY r.event_time DESC, event_type, event_source, event_name LIMIT ' . $limit . ' OFFSET ' . $offset
+			self::EVENT_COLUMNS . ', metadata',
+			$condition . self::EVENT_ORDER . ' LIMIT ' . $limit . ' OFFSET ' . $offset
 		);
 
 		return ['total' => $this->number($count[0] ?? [], 'total') ?? 0, 'items' => array_map($this->toEvent(...), $rows)];
@@ -101,7 +119,7 @@ final readonly class DuckDbReportSource implements ReportSource
 	{
 		$rows = $this->select(
 			ReportType::SYSTEM, $uuid, $period,
-			'strftime(reported_at, ' . self::ISO_FORMAT . ') AS reported_at, strftime(system_start, ' . self::ISO_FORMAT . ') AS system_start, * EXCLUDE (player_id, reported_at, system_start)',
+			self::SYSTEM_COLUMNS,
 			' ORDER BY r.reported_at'
 		);
 
@@ -148,43 +166,81 @@ final readonly class DuckDbReportSource implements ReportSource
 		return $this->selectBetween($type, $uuid, $period->from, $period->to, $columns, $end);
 	}
 
+	private function severityCondition(string $minType): string
+	{
+		$position = array_search($minType, self::EVENT_TYPES, true);
+
+		return $position === false ? '' : ' AND event_type IN (' . implode(', ', array_map(DuckDb::quote(...), array_slice(self::EVENT_TYPES, $position))) . ')';
+	}
+
 	/**
-	 * A day is replaced at night by one file: a query which had the old names is asked again.
-	 *
-	 * @return list<array<string,mixed>>
+	 * @template T
+	 * @param callable(array<string,mixed>): T $toRow
+	 * @return iterable<T>
 	 * @throws CoreException
 	 */
-	private function selectBetween(ReportType $type, string $uuid, DateTimeImmutable $from, DateTimeImmutable $to, string $columns, string $end): array
+	private function export(ReportType $type, string $uuid, ReportPeriod $period, string $columns, string $end, callable $toRow): iterable
 	{
-		try
+		$file = $this->ask(function () use ($type, $uuid, $period, $columns, $end)
 		{
-			return $this->query($type, $uuid, $from, $to, $columns, $end);
-		}
-		catch (CoreException)
-		{
-			return $this->query($type, $uuid, $from, $to, $columns, $end);
-		}
+			$sql = $this->sql($type, $uuid, $period->from, $period->to, $columns, $end);
+
+			return $sql === '' ? null : $this->duckDb->export($sql);
+		});
+
+		return $file === null ? [] : $this->readCsv($file, $toRow);
 	}
 
 	/**
 	 * @return list<array<string,mixed>>
 	 * @throws CoreException
 	 */
-	private function query(ReportType $type, string $uuid, DateTimeImmutable $from, DateTimeImmutable $to, string $columns, string $end): array
+	private function selectBetween(ReportType $type, string $uuid, DateTimeImmutable $from, DateTimeImmutable $to, string $columns, string $end): array
+	{
+		return $this->ask(function () use ($type, $uuid, $from, $to, $columns, $end): array
+		{
+			$sql = $this->sql($type, $uuid, $from, $to, $columns, $end);
+
+			return $sql === '' ? [] : $this->duckDb->query($sql);
+		});
+	}
+
+	/**
+	 * A day is replaced at night by one file: a query which had the old names is asked again.
+	 *
+	 * @template T
+	 * @param callable(): T $query
+	 * @return T
+	 * @throws CoreException
+	 */
+	private function ask(callable $query): mixed
+	{
+		try
+		{
+			return $query();
+		}
+		catch (CoreException)
+		{
+			return $query();
+		}
+	}
+
+	/**
+	 * @return string empty without any file
+	 */
+	private function sql(ReportType $type, string $uuid, DateTimeImmutable $from, DateTimeImmutable $to, string $columns, string $end): string
 	{
 		$utc   = new DateTimeZone('UTC');
 		$from  = $from->setTimezone($utc);
 		// a report can not arrive before its time, but the clock of the player may be a bit ahead
 		$files = $this->store->findFiles($type, $from->modify('-1 day')->format('Y-m-d'));
 		if ($files === [])
-			return [];
+			return '';
 
-		return $this->duckDb->query(
-			'SELECT ' . $columns . ' FROM read_parquet([' . implode(', ', array_map(DuckDb::quote(...), $files)) . ']) AS r'
+		return 'SELECT ' . $columns . ' FROM read_parquet([' . implode(', ', array_map(DuckDb::quote(...), $files)) . ']) AS r'
 			. ' WHERE player_id = ' . DuckDb::quote($uuid)
 			. ' AND r.' . $type->timeColumn() . ' >= TIMESTAMP ' . DuckDb::quote($from->format('Y-m-d H:i:s'))
 			. ' AND r.' . $type->timeColumn() . ' < TIMESTAMP ' . DuckDb::quote($to->setTimezone($utc)->format('Y-m-d H:i:s'))
-			. $end
-		);
+			. $end;
 	}
 }

@@ -116,6 +116,43 @@ class AnalyticsReportSourceTest extends TestCase
 		static::assertEquals(['player_id' => self::UUID, 'from' => '2026-12-01T00:00:00+01:00', 'to' => '2026-12-03T00:00:00+01:00', 'order' => 'desc', 'limit' => '100', 'offset' => '200'], $this->query());
 	}
 
+	/**
+	 * @param iterable<mixed> $rows
+	 * @return list<mixed>
+	 */
+	private function rows(iterable $rows): array
+	{
+		return array_values(iterator_to_array($rows, false));
+	}
+
+	public function testTheExportsAreReadFromOneFile(): void
+	{
+		$csv    = static fn(string $content): Response => new Response(200, ['Content-Type' => 'text/csv; charset=utf-8'], $content);
+		$source = $this->source(
+			$csv("\"content_id\",\"start_time\",\"end_time\",\"duration_s\"\n\"a\"\"b,c\",\"2026-12-01T10:00:00Z\",\"2026-12-01T10:00:10Z\",10\n"),
+			$csv("\"event_time\",\"event_type\",\"event_source\",\"event_name\",\"metadata\"\n\"2026-12-01T10:00:00Z\",\"error\",\"core\",\"load\",\"{\"\"file\"\":\"\"a.jpg\"\"}\"\n"),
+			$csv("\"reported_at\",\"cpu_usage\",\"memory_used\"\n\"2026-12-01T10:00:00Z\",31,\n")
+		);
+
+		static::assertSame([['content_id' => 'a"b,c', 'start_time' => '2026-12-01T10:00:00Z', 'end_time' => '2026-12-01T10:00:10Z', 'duration_s' => 10]], $this->rows($source->exportPlayLog(self::UUID, $this->period)));
+		static::assertSame('/v1/playlog/export', $this->sent()->getUri()->getPath());
+		static::assertEquals(['player_id' => self::UUID, 'from' => '2026-12-01T00:00:00+01:00', 'to' => '2026-12-03T00:00:00+01:00', 'order' => 'desc'], $this->query());
+
+		static::assertSame([['event_time' => '2026-12-01T10:00:00Z', 'event_type' => 'error', 'event_source' => 'core', 'event_name' => 'load', 'metadata' => ['file' => 'a.jpg']]], $this->rows($source->exportEvents(self::UUID, $this->period, 'error')));
+		static::assertSame(['/v1/eventlog/export', 'error'], [$this->sent(1)->getUri()->getPath(), $this->query(1)['min_type']]);
+
+		$report = $this->rows($source->exportSystemReports(self::UUID, $this->period))[0];
+		static::assertIsArray($report);
+		static::assertSame([31, null], [$report['cpu_usage'], $report['memory_used']]);
+	}
+
+	#[DataProvider('failures')]
+	public function testAnExportFailsBeforeTheFirstRow(Response|Throwable $answer): void
+	{
+		$this->expectException(CoreException::class);
+		$this->source($answer)->exportPlayLog(self::UUID, $this->period);
+	}
+
 	public function testThePlaysPerDayAreInTheTimeZoneOfTheHub(): void
 	{
 		static::assertSame(['2026-12-01' => 5], $this->source($this->page([['period' => '2026-12-01', 'plays' => 5, 'duration_s' => 50]]))->findPlaysPerPeriod(self::UUID, $this->period));

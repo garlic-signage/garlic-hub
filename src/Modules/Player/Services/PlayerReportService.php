@@ -29,6 +29,7 @@ use App\Modules\Player\Repositories\PlayerInventoryRepository;
 use App\Modules\Player\Repositories\ReportContentRepository;
 use DateTimeImmutable;
 use Doctrine\DBAL\Exception;
+use Generator;
 
 /**
  * What the pages show of the reports of a player. The play log, the events and the system reports come from the
@@ -83,7 +84,33 @@ readonly class PlayerReportService
 	}
 
 	/**
-	 * @return array{contents: list<array{name: string, checksum: string, thumb_extension: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>}
+	 * @return iterable<array{name: string, content_id: string, start_time: string, end_time: string, duration_s: int}>
+	 * @throws CoreException
+	 */
+	public function exportPlayed(string $uuid, ReportPeriod $period): iterable
+	{
+		return $this->addNames($this->source->exportPlayLog($uuid, $period));
+	}
+
+	/**
+	 * @param iterable<array{content_id: string, start_time: string, end_time: string, duration_s: int}> $plays
+	 * @return Generator<int,array{name: string, content_id: string, start_time: string, end_time: string, duration_s: int}>
+	 * @throws Exception
+	 */
+	private function addNames(iterable $plays): Generator
+	{
+		$names = [];
+		foreach ($plays as $play)
+		{
+			$contentId           = $play['content_id'];
+			$names[$contentId] ??= $this->describe([$contentId])[$contentId]['name'];
+
+			yield ['name' => $names[$contentId]] + $play;
+		}
+	}
+
+	/**
+	 * @return array{contents: list<array{content_id: string, name: string, checksum: string, thumb_extension: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>}
 	 * @throws CoreException
 	 * @throws Exception
 	 */
@@ -95,7 +122,7 @@ readonly class PlayerReportService
 
 		$contents = [];
 		foreach ($plays as $play)
-			$contents[] = $names[$play['content_id']] + ['plays' => $play['plays'], 'duration_s' => $play['duration_s'], 'percent' => 100 * $play['plays'] / $total];
+			$contents[] = ['content_id' => $play['content_id']] + $names[$play['content_id']] + ['plays' => $play['plays'], 'duration_s' => $play['duration_s'], 'percent' => 100 * $play['plays'] / $total];
 
 		$counts  = $plays === [] ? [] : $this->source->findPlaysPerPeriod($uuid, $period);
 		$periods = [];
@@ -112,6 +139,24 @@ readonly class PlayerReportService
 	public function findEvents(string $uuid, ReportPeriod $period, string $minType, int $page): array
 	{
 		return $this->source->findEvents($uuid, $period, $minType, self::ROWS_PER_PAGE, ($page - 1) * self::ROWS_PER_PAGE);
+	}
+
+	/**
+	 * @return iterable<array{event_time: string, event_type: string, event_source: string, event_name: string, metadata: array<string,string>}>
+	 * @throws CoreException
+	 */
+	public function exportEvents(string $uuid, ReportPeriod $period, string $minType): iterable
+	{
+		return $this->source->exportEvents($uuid, $period, $minType);
+	}
+
+	/**
+	 * @return iterable<array{reported_at: string, system_start: string, time_zone: string, hdmi_output: string, disk_total: ?int, disk_free: ?int, cpu_usage: ?int, cpu_temperature: ?int, memory_total: ?int, memory_used: ?int}>
+	 * @throws CoreException
+	 */
+	public function exportSystem(string $uuid, ReportPeriod $period): iterable
+	{
+		return $this->source->exportSystemReports($uuid, $period);
 	}
 
 	/**

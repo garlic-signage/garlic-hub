@@ -35,6 +35,9 @@ readonly class AnalyticsClient
 	/** the request is wrong: it would be refused again. A wrong key or an overloaded server can be repaired. */
 	private const array REFUSED = [400, 413, 415, 422];
 
+	/** seconds, garlic-analytics answers when the file is complete */
+	private const int DOWNLOAD_TIMEOUT = 320;
+
 	public function __construct(private Client $client, private string $apiUrl, private string $apiKey) {}
 
 	/**
@@ -50,6 +53,29 @@ readonly class AnalyticsClient
 			throw new CoreException('garlic-analytics answers ' . $path . ' with the status ' . $response->getStatusCode() . '.');
 
 		return ['total' => is_int($body['total'] ?? null) ? $body['total'] : 0, 'items' => array_values(array_filter($body['items'], is_array(...)))];
+	}
+
+	/**
+	 * The answer goes to a file: it can have more rows than fit into the memory.
+	 *
+	 * @param array<string,int|string> $parameters
+	 * @return resource the open file, it is gone when it is closed
+	 * @throws CoreException
+	 */
+	public function download(string $path, array $parameters)
+	{
+		$file = tmpfile();
+		if ($file === false)
+			throw new CoreException('There is no temporary file for the answer of garlic-analytics.');
+
+		$response = $this->request('GET', $path, [RequestOptions::QUERY => $parameters, RequestOptions::SINK => $file, RequestOptions::TIMEOUT => self::DOWNLOAD_TIMEOUT]);
+		$answer   = $response->getBody()->detach();
+		if ($response->getStatusCode() !== 200 || !str_starts_with($response->getHeaderLine('Content-Type'), 'text/csv') || $answer === null)
+			throw new CoreException('garlic-analytics answers ' . $path . ' with the status ' . $response->getStatusCode() . '.');
+
+		rewind($answer);
+
+		return $answer;
 	}
 
 	/**

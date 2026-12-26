@@ -187,6 +187,90 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 		static::assertStringContainsString('2 / 2', $this->html($response));
 	}
 
+	/**
+	 * @param array<string,string> $query
+	 */
+	private function download(array $query, int $playerId = 1): ResponseInterface
+	{
+		$request = $this->request('GET', '/player/reports/' . $playerId . '/csv')->withQueryParams($query + ['from' => '2026-12-23', 'until' => '2026-12-24']);
+
+		return $this->container->get(ShowReportsController::class)->download($request, $this->newResponse(), ['player_id' => (string) $playerId]);
+	}
+
+	/**
+	 * @param array<string,string> $query
+	 * @return list<list<string|null>> the rows without the titles
+	 */
+	private function csv(array $query): array
+	{
+		$response = $this->download($query);
+		static::assertSame(200, $response->getStatusCode());
+		static::assertSame('text/csv; charset=utf-8', $response->getHeaderLine('Content-Type'));
+
+		$content = $response->getBody()->getContents();
+		static::assertStringStartsWith("\xEF\xBB\xBF", $content);
+		$file = fopen('php://memory', 'w+');
+		static::assertIsResource($file);
+		fwrite($file, substr($content, 3));
+		rewind($file);
+		$rows = [];
+		while (is_array($row = fgetcsv($file, separator: ';', escape: '')))
+			$rows[] = $row;
+		static::assertSame([count($rows[0])], array_values(array_unique(array_map(count(...), $rows))));
+
+		return array_slice($rows, 1);
+	}
+
+	public function testTheFileHasAllPlaysOfThePeriod(): void
+	{
+		$log = $this->played('=1+1', '2026-12-24T09:00:05Z', '2026-12-24T09:01:20Z') . $this->played('a;"b', '2026-12-24T09:00:00Z', '2026-12-24T09:00:05Z') . $this->played('before', '2026-12-22T22:59:59Z', '2026-12-22T23:00:20Z');
+		for ($second = 0; $second < 450; $second++)
+			$log .= $this->played('item1', gmdate('Y-m-d\TH:i:s\Z', 1798059600 + $second), gmdate('Y-m-d\TH:i:s\Z', 1798059601 + $second));
+		$this->takeIn('playlog-a', '<contentPlayLog>' . $log . '</contentPlayLog>');
+		$this->connection->update('player', ['player_name' => 'Köln "1"/x'], ['player_id' => 1]);
+
+		$rows = $this->csv(['tab' => 'played', 'page' => '2']);
+		static::assertCount(452, $rows);
+		// a spreadsheet must not run the name of a player's content
+		static::assertSame(['2026-12-24 10:00:05', '2026-12-24 10:01:20', '75', "'=1+1", "'=1+1"], $rows[0]);
+		static::assertSame('a;"b', $rows[1][4]);
+		static::assertSame('attachment; filename="K-ln-1-x-played-2026-12-23-2026-12-24.csv"', $this->download([])->getHeaderLine('Content-Disposition'));
+
+		static::assertSame([['item1', '450', '450', '99,6'], ["'=1+1", '1', '75', '0,2']], array_map(static fn(array $row): array => [$row[1], $row[2], $row[3], $row[4]], array_slice($this->csv(['tab' => 'statistics']), 0, 2)));
+	}
+
+	public function testTheFilesOfTheOtherTabs(): void
+	{
+		$event = static fn(string $type, string $name): string => '<event><eventType>' . $type . '</eventType><eventTime>2026-12-24T09:00:00Z</eventTime><eventSource>core</eventSource><eventName>' . $name . '</eventName><metadata><meta name="file" content="a.jpg"/><meta name="code" content="7"/></metadata></event>';
+		$this->takeIn('event-a', '<playerEventLog>' . $event('INFORMATIONAL', 'start') . $event('ERROR', 'load') . '</playerEventLog>');
+		static::assertCount(2, $this->csv(['tab' => 'events']));
+		static::assertSame([['2026-12-24 10:00:00', 'error', 'core', 'load', 'file: a.jpg, code: 7']], $this->csv(['tab' => 'events', 'min_type' => 'error']));
+
+		$this->takeIn('system-' . self::UUID, '<systemInfo><systemStartTime>2026-12-24T08:00:00Z</systemStartTime><systemTimeZone>UTC</systemTimeZone><cpuUsage>31%</cpuUsage></systemInfo>');
+		static::assertSame([['2026-12-24 11:00:00', '2026-12-24 09:00:00', 'UTC', '31', '', '', '', '0', '0', '']], $this->csv(['tab' => 'system']));
+
+		$this->takeIn('inventory-' . self::UUID, '<contentDirectory><objectInfo><object id="a"><resourceURI>http://hub/a.jpg</resourceURI><state>TRANSFER</state><contentLength>1048576</contentLength><transferLength>262144</transferLength></object></objectInfo></contentDirectory>');
+		static::assertSame([['a.jpg', $this->text('inventory_transfer'), '1048576', '262144']], $this->csv(['tab' => 'inventory']));
+
+		$this->connect([['2026-12-01 05:00', '2026-12-01 06:00'], ['2026-12-01 08:00', '2026-12-01 23:00']]);
+		static::assertSame([['2026-12-01 07:00:00', '2026-12-01 09:00:00', '7200']], $this->csv(['tab' => 'connection', 'from' => '2026-12-01', 'until' => '2026-12-01']));
+	}
+
+	#[DataProvider('tabs')]
+	public function testAPlayerWithoutReportsHasAFileWithTheTitles(string $tab): void
+	{
+		static::assertSame([], $this->csv(['tab' => $tab]));
+	}
+
+	public function testThereIsNoFileWithoutTheRightsOrAnAnswer(): void
+	{
+		$this->useReports(['Reports.server' => 'external', 'Reports.report_server_url' => 'https://reports.example.com', 'Reports.report_api_url' => 'http://127.0.0.1:1', 'Reports.report_api_key' => 'key']);
+		static::assertSame('/player/reports/1?tab=events&from=2026-12-23&until=2026-12-24&min_type=error', $this->download(['tab' => 'events', 'min_type' => 'error'])->getHeaderLine('Location'));
+
+		$this->actingAs(2);
+		static::assertSame('/player', $this->download([], 3)->getHeaderLine('Location'));
+	}
+
 	public function testMoreContentsThanColoursAreTheRest(): void
 	{
 		$log = '';

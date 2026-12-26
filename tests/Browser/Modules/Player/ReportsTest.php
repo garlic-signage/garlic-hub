@@ -72,5 +72,8 @@ class ReportsTest extends BrowserTestCase
 			static::assertSame($charts, $drawn);
 		}
 		$this->assertNoErrors();
+
+		$lines = $this->client()->executeAsyncScript('const done = arguments[0]; fetch(document.querySelector(".report-filter button[formaction]").formAction + "?tab=played").then((answer) => answer.text()).then((text) => done(text.trim().split("\\r\\n").length));');
+		static::assertSame(601, $lines, 'The titles and all 600 plays.');
 	}
 }

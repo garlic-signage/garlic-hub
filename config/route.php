@@ -168,6 +168,7 @@ $app->group('', function (RouteCollectorProxy $group) use ($container)
 	$group->post('/player/remote/reports', resolve([ShowRemoteController::class, 'storeReports'], $container));
 	$group->post('/player/remote/connectivity', resolve([ShowRemoteController::class, 'storeConnectivity'], $container));
 	$group->get('/player/reports/{player_id:\d+}', resolve([ShowReportsController::class, 'show'], $container));
+	$group->get('/player/reports/{player_id:\d+}/csv', resolve([ShowReportsController::class, 'download'], $container));
 	$group->get('/player/master-data/{player_id}', resolve([ShowMasterDataController::class, 'show'], $container));
 	$group->post('/player/master-data', resolve([ShowMasterDataController::class, 'store'], $container));
 
