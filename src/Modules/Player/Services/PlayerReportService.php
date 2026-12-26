@@ -177,14 +177,14 @@ readonly class PlayerReportService
 	}
 
 	/**
-	 * The device as the player told it last, whatever the period is. An external server gets the system reports itself.
+	 * The device as the player told it last, whatever the period is.
 	 *
 	 * @return array{reported_at: string, device: array<string,string>, player: array<string,string>, settings: array<string,string>, network: list<array<string,list<string>>>}|array{}
 	 * @throws CoreException
 	 */
 	public function findDevice(string $uuid): array
 	{
-		return $this->config->getConfigValue('server', 'player', 'Reports') === 'external' ? [] : $this->deviceState->find($uuid);
+		return $this->deviceState->find($uuid);
 	}
 
 	/**

@@ -211,7 +211,7 @@ $dependencies[ReportContentRepository::class] = DI\factory(fn(ContainerInterface
 $dependencies[PlayStatistics::class] = DI\factory(fn(ContainerInterface $container) => new PlayStatistics($container->get(ReportContentRepository::class), $container->get(ItemThumbnailResolver::class)));
 $dependencies[DeviceState::class] = DI\factory(function (ContainerInterface $container)
 {
-	return new DeviceState(new ReportParser(), $container->get(Config::class)->getPaths('varDir') . '/reports/current');
+	return new DeviceState(new ReportParser(), $container->get(Config::class), $container->get(Config::class)->getPaths('varDir') . '/reports/current');
 });
 $dependencies[PlayerReportService::class] = DI\factory(function (ContainerInterface $container)
 {

@@ -17,7 +17,7 @@ the scopes `read` and `ingest`. Without the address only the inventory is shown.
 
 The tab of the system shows below the charts what the last system report has beside the history: device, player, settings
 and network. It is read from `var/reports/current`, so it is missing with the server *external*. Passwords and keys are
-never shown.
+never shown. The device management shows the values of the same report beside the fields of the configuration.
 
 ```bash
 bin/console apikey:create garlic-hub --scope=ingest --scope=read

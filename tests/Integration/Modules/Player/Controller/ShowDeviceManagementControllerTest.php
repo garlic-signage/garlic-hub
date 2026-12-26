@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Modules\Player\Controller;
 
 use App\Framework\Helper\Serialization;
+use App\Framework\Localization\Translate\Translator;
 use App\Framework\TemplateEngine\AdapterInterface;
 use App\Framework\TemplateEngine\PageResponse;
 use App\Modules\Player\Controller\ShowDeviceManagementController;
@@ -328,6 +329,63 @@ class ShowDeviceManagementControllerTest extends PlayerControllerTestCase
 	private function storeConfiguration(array $body): ResponseInterface
 	{
 		return $this->controller->storeConfiguration($this->request('POST', '/player/device-management/configuration', $body), $this->newResponse());
+	}
+
+	/**
+	 * @param array<string,string> $settings
+	 * @return list<string> the values on the device which the page shows
+	 */
+	private function valuesOnDevice(array $settings): array
+	{
+		$uuid = '33333333-3333-4333-8333-333333333333';
+		$this->setPlayer(3, self::SUPERVISED . ', uuid = ?', $uuid);
+		$this->actingAs(1);
+
+		$directory = self::runtimeDir() . '/reports/current';
+		if (!is_dir($directory))
+			mkdir($directory, 0775, true);
+		$file       = $directory . '/system-' . $uuid . '.xml';
+		$properties = '';
+		foreach ($settings as $name => $value)
+			$properties .= '<prop name="' . $name . '" value="' . $value . '"/>';
+		file_put_contents($file, '<report><date>2026-12-24T10:00:00Z</date><player id="' . $uuid . '"><systemInfo><configuration><userPref>' . $properties . '</userPref></configuration></systemInfo></player></report>');
+
+		try
+		{
+			preg_match_all('/<small>[^:]+: ([^<]+)<\/small>/', $this->html($this->show(3)), $found);
+
+			return $found[1];
+		}
+		finally
+		{
+			unlink($file);
+		}
+	}
+
+	public function testTheFieldsShowWhatIsSetOnTheDevice(): void
+	{
+		$days = $this->container->get(Translator::class)->translateArrayForOptions('weekday_selects', 'main');
+
+		static::assertSame(['https://old.example.com/smil-index', '35%', '80%', '90°', '04:15', $days[2] . ', ' . $days[1]], $this->valuesOnDevice([
+			'content.serverUrl' => 'https://old.example.com/smil-index', 'hardware.audioOut.0.masterSoundLevel' => '0.35', 'display.brightness' => '80%',
+			'hardware.videoOut.0.rotation' => '90', 'schedule.reboot.time' => '04:15', 'schedule.reboot.days' => 'monday sunday'
+		]));
+		static::assertSame(['100%', '–'], $this->valuesOnDevice(['hardware.audioOut.0.masterSoundLevel' => '1', 'schedule.reboot.days' => 'none']));
+	}
+
+	public function testAnOldReportIsNotShownWithAnExternalServer(): void
+	{
+		$this->container->get(SettingsService::class)->save(1, 'player', ['Reports.enabled' => '1', 'Reports.server' => 'external', 'Reports.report_server_url' => 'https://reports.example.com', 'Reports.report_api_url' => 'https://reports.example.com', 'Reports.report_api_key' => 'key']);
+
+		static::assertSame([], $this->valuesOnDevice(['display.brightness' => '80%']));
+	}
+
+	public function testTheRunningFirmwareIsBesideTheUpdate(): void
+	{
+		$this->setPlayer(3, self::SUPERVISED);
+		$this->actingAs(1);
+
+		static::assertStringContainsString(': garlic-android/v2.0.0-devLphilips-FB01.09</p>', $this->html($this->show(3)));
 	}
 
 	private function html(ResponseInterface $response): string

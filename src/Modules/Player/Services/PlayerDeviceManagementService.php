@@ -74,6 +74,8 @@ class PlayerDeviceManagementService
 		$player['has_standby_mode']    = $model->hasStandbyMode();
 		// the same task for every player: what is in the file is a matter of the player and its supervisor
 		$player['has_firmware']        = $isMaintainable && $model !== PlayerModel::UNKNOWN;
+		// what the player told with its last request
+		$player['running_firmware']    = (string) $player['firmware'];
 		// the chosen file stays after the update: a failed download only needs the command again
 		$player['firmware'] = $player['configuration']['firmware'] ?? null;
 

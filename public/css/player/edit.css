@@ -23,6 +23,7 @@
 .device-management-fields .wide {grid-column: 1 / -1;}
 .device-management-fields fieldset {border: 0; margin: 0; padding: 0;}
 .device-management-fields > label :is(input, select) {display: block; width: 100%; box-sizing: border-box;}
+.device-management-fields small {display: block; overflow-wrap: anywhere;}
 @media (max-width: 40rem)
 {
 	.device-management-fields {grid-template-columns: repeat(2, 1fr);}

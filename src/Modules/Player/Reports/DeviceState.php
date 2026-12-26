@@ -21,6 +21,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Player\Reports;
 
+use App\Framework\Config\Config;
+use App\Framework\Exceptions\CoreException;
 use App\Framework\Xml\XmlParsingException;
 
 /**
@@ -28,23 +30,37 @@ use App\Framework\Xml\XmlParsingException;
  */
 readonly class DeviceState
 {
+	private const string VOLUME = 'hardware.audioOut.0.masterSoundLevel';
+
 	/**
 	 * @param string $directory of the last reports of every player
 	 */
-	public function __construct(private ReportParser $parser, private string $directory) {}
+	public function __construct(private ReportParser $parser, private Config $config, private string $directory) {}
 
 	/**
+	 * An external server gets the system reports itself, what is still here is old then.
+	 *
 	 * @return array{reported_at: string, device: array<string,string>, player: array<string,string>, settings: array<string,string>, network: list<array<string,list<string>>>}|array{} empty without a report
+	 * @throws CoreException
 	 */
 	public function find(string $uuid): array
 	{
+		if (!$this->config->isSwitchOn('enabled', 'player', 'Reports') || $this->config->getConfigValue('server', 'player', 'Reports') === 'external')
+			return [];
+
 		$file = $this->directory . '/' . ReportType::SYSTEM->value . '-' . $uuid . '.xml';
 		if (!is_file($file))
 			return [];
 
 		try
 		{
-			return $this->parser->parseDevice($file);
+			$device = $this->parser->parseDevice($file);
+			// garlic-player tells the volume from 0 to 1
+			$volume = $device['settings'][self::VOLUME] ?? '';
+			if (preg_match('/^(0(\.\d+)?|1(\.0+)?)$/D', $volume) === 1)
+				$device['settings'][self::VOLUME] = round(100 * (float) $volume) . '%';
+
+			return $device;
 		}
 		catch (XmlParsingException)
 		{

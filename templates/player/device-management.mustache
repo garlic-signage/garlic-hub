@@ -39,6 +39,9 @@
 			{{#firmware}}
 			<div id="firmwareSelection" class="device-management-firmware">
 				<input type="hidden" name="firmware" value="{{FIRMWARE_ID}}">
+				{{#running}}
+				<p>{{LANG_RUNNING}}: {{RUNNING}}</p>
+				{{/running}}
 				<div class="firmware-file">
 					<output>{{FIRMWARE_NAME}}</output>
 					{{#choose}}
@@ -86,10 +89,13 @@
 			{{#pending}}
 			<p class="device-management-notice">{{LANG_PENDING}}</p>
 			{{/pending}}
+			{{#reported}}
+			<p>{{LANG_REPORTED_AT}}: {{REPORTED_AT}}</p>
+			{{/reported}}
 			<div class="device-management-fields">
-				<label class="wide">{{LANG_CONTENT_URL}} <input type="url" name="content_url" value="{{CONTENT_URL}}" maxlength="2000" pattern="https?://.*"></label>
-				<label>{{LANG_VOLUME}} <input type="number" name="volume" value="{{VOLUME}}" min="0" max="100"></label>
-				<label>{{LANG_BRIGHTNESS}} <input type="number" name="brightness" value="{{BRIGHTNESS}}" min="0" max="100"></label>
+				<label class="wide">{{LANG_CONTENT_URL}} <input type="url" name="content_url" value="{{CONTENT_URL}}" maxlength="2000" pattern="https?://.*">{{#content_url_on_device}}<small>{{LANG_ON_DEVICE}}: {{VALUE}}</small>{{/content_url_on_device}}</label>
+				<label>{{LANG_VOLUME}} <input type="number" name="volume" value="{{VOLUME}}" min="0" max="100">{{#volume_on_device}}<small>{{LANG_ON_DEVICE}}: {{VALUE}}</small>{{/volume_on_device}}</label>
+				<label>{{LANG_BRIGHTNESS}} <input type="number" name="brightness" value="{{BRIGHTNESS}}" min="0" max="100">{{#brightness_on_device}}<small>{{LANG_ON_DEVICE}}: {{VALUE}}</small>{{/brightness_on_device}}</label>
 				{{#rotation}}
 				<label>{{LANG_ROTATION}}
 					<select name="rotation">
@@ -98,6 +104,7 @@
 						<option value="{{OPTION}}" {{SELECTED}}>{{LANG_OPTION}}</option>
 						{{/rotation_option}}
 					</select>
+					{{#rotation_on_device}}<small>{{LANG_ON_DEVICE}}: {{VALUE}}</small>{{/rotation_on_device}}
 				</label>
 				{{/rotation}}
 				{{#standby_mode}}
@@ -110,12 +117,13 @@
 					</select>
 				</label>
 				{{/standby_mode}}
-				<label>{{LANG_REBOOT_TIME}} <input type="time" name="reboot_time" value="{{REBOOT_TIME}}"></label>
+				<label>{{LANG_REBOOT_TIME}} <input type="time" name="reboot_time" value="{{REBOOT_TIME}}">{{#reboot_time_on_device}}<small>{{LANG_ON_DEVICE}}: {{VALUE}}</small>{{/reboot_time_on_device}}</label>
 				<fieldset class="wide">
 					<legend>{{LANG_REBOOT_DAYS}}</legend>
 					{{#reboot_day}}
 					<label class="device-management-check"><input type="checkbox" name="reboot_days[]" value="{{DAY}}" {{CHECKED}}> {{LANG_DAY}}</label>
 					{{/reboot_day}}
+					{{#reboot_days_on_device}}<small>{{LANG_ON_DEVICE}}: {{VALUE}}</small>{{/reboot_days_on_device}}
 				</fieldset>
 			</div>
 			<div class="form-submits">

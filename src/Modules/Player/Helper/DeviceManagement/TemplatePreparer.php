@@ -29,6 +29,7 @@ use App\Framework\Utils\Forms\FormTemplatePreparer;
 use App\Modules\Player\Enums\PlayerCommands;
 use App\Modules\Player\Helper\NetworkSettings\SettingsFormBuilder;
 use App\Modules\Player\Reports\CommandExecutions;
+use App\Modules\Player\Reports\DeviceState;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -38,11 +39,22 @@ use DateTimeZone;
  */
 class TemplatePreparer
 {
+	/** field of the configuration => property in the system report */
+	private const array DEVICE_PROPERTIES = [
+		Parameters::PARAMETER_CONTENT_URL => 'content.serverUrl',
+		Parameters::PARAMETER_VOLUME      => 'hardware.audioOut.0.masterSoundLevel',
+		Parameters::PARAMETER_BRIGHTNESS  => 'display.brightness',
+		Parameters::PARAMETER_ROTATION    => 'hardware.videoOut.0.rotation',
+		Parameters::PARAMETER_REBOOT_TIME => 'schedule.reboot.time',
+		Parameters::PARAMETER_REBOOT_DAYS => 'schedule.reboot.days'
+	];
+
 	public function __construct(private readonly Translator $translator,
 								private readonly CsrfToken $csrfToken,
 								private readonly SettingsFormBuilder $networkFormBuilder,
 								private readonly FormTemplatePreparer $formTemplatePreparer,
-								private readonly CommandExecutions    $commandExecutions)
+								private readonly CommandExecutions    $commandExecutions,
+								private readonly DeviceState          $deviceState)
 	{}
 
 	/**
@@ -105,6 +117,7 @@ class TemplatePreparer
 			'executions'      => $executions === [] ? [] : [['LANG_EXECUTIONS' => $this->translate('report_executions'), 'execution' => $executions]],
 			'firmware'        => [[
 				'choose'        => $firmware['cancel'] === [] ? [['LANG_CHOOSE_FIRMWARE' => $this->translate('choose_from_mediapool')]] : [],
+				'running'       => $player['running_firmware'] === '' ? [] : [['LANG_RUNNING' => $this->translate('firmware_running'), 'RUNNING' => $player['running_firmware']]],
 				'FIRMWARE_ID'   => $player['firmware']['media_id'] ?? '',
 				'FIRMWARE_NAME' => $player['firmware']['filename'] ?? '',
 				'DISABLED'      => $player['firmware'] === null ? 'disabled' : $firmware['DISABLED']
@@ -153,7 +166,7 @@ class TemplatePreparer
 		{
 			$rows[] = [
 				'COMMAND'      => $execution['command']->value,
-				'TIME'         => new DateTimeImmutable($execution['updated_at'], new DateTimeZone('UTC'))->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i'),
+				'TIME'         => $this->formatTime($execution['updated_at']),
 				'LANG_COMMAND' => $this->translate('command_' . $execution['command']->value),
 				'LANG_STATE'   => in_array($execution['state'], ['pending', 'completed', 'aborted'], true) ? $this->translate('execution_' . $execution['state']) : $execution['state']
 			];
@@ -185,7 +198,7 @@ class TemplatePreparer
 		foreach (Parameters::STANDBY_MODES as $mode)
 			$standbyModes[$mode] = $this->translate('standby_' . $mode);
 
-		return [
+		return $this->prepareDevice((string) $player['uuid'], $weekdays) + [
 			'pending'                  => in_array(PlayerCommands::UPDATE_CONFIGURATION->value, $player['commands'], true) ? [['LANG_PENDING' => $this->translate('configuration_pending')]] : [],
 			'LANG_CONTENT_URL'         => $this->translate('content_url'),
 			'CONTENT_URL'              => $text(Parameters::PARAMETER_CONTENT_URL),
@@ -202,6 +215,63 @@ class TemplatePreparer
 			'LANG_REBOOT_DAYS'         => $this->translate('reboot_days'),
 			'reboot_day'               => $days
 		];
+	}
+
+	/**
+	 * What is set on the device, as its last system report tells it: a change is there with the next report only.
+	 *
+	 * @param array<int|string,string> $weekdays
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function prepareDevice(string $uuid, array $weekdays): array
+	{
+		$device = $this->deviceState->find($uuid);
+		if ($device === [])
+			return [];
+
+		$values = [];
+		foreach (self::DEVICE_PROPERTIES as $field => $property)
+		{
+			$value = $device['settings'][$property] ?? '';
+			if ($value === '')
+				continue;
+
+			$values[$field . '_on_device'] = [['VALUE' => match ($field)
+			{
+				Parameters::PARAMETER_ROTATION    => ctype_digit($value) ? $value . '°' : $value,
+				Parameters::PARAMETER_REBOOT_DAYS => $this->formatWeekdays($value, $weekdays),
+				default                           => $value
+			}]];
+		}
+		if ($values === [])
+			return [];
+
+		return $values + [
+			'LANG_ON_DEVICE' => $this->translate('on_device'),
+			'reported'       => [['LANG_REPORTED_AT' => $this->translate('system_reported_at'), 'REPORTED_AT' => $this->formatTime($device['reported_at'])]]
+		];
+	}
+
+	/**
+	 * @param array<int|string,string> $weekdays
+	 */
+	private function formatWeekdays(string $days, array $weekdays): string
+	{
+		$names = [];
+		foreach (preg_split('/[\s,;]+/', strtolower($days), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $day)
+			$names[] = $day === 'none' ? '–' : $weekdays[Parameters::WEEKDAYS[$day] ?? ''] ?? $day;
+
+		return implode(', ', $names);
+	}
+
+	/**
+	 * @param string $time in UTC
+	 */
+	private function formatTime(string $time): string
+	{
+		return new DateTimeImmutable($time, new DateTimeZone('UTC'))->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i');
 	}
 
 	/**
