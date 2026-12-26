@@ -61,3 +61,14 @@ Deno.test('one series needs no legend, several ones do', () =>
 	assertEquals(lines.data.datasets.map((dataset) => dataset.borderColor), ["#257de0", "#f47230"]);
 	assertEquals(lines.data.datasets[0].data, [3, null]);
 });
+
+Deno.test('the unit is in the tooltip and at the axis, counts have none', () =>
+{
+	const lines = chart().configure({type: "line", labels: ["1"], series: [{label: "CPU", values: [42]}], max: 100, unit: "%"}).options;
+	const bars  = chart().configure({type: "bar", labels: ["1"], series: [{label: "Plays", values: [3]}]}).options;
+
+	assertEquals(lines.plugins.tooltip.callbacks.label({dataset: {label: "CPU"}, formattedValue: "42"}), "CPU: 42 %");
+	assertEquals(lines.scales.y.ticks.callback(20), "20 %");
+	assertEquals([lines.plugins.tooltip.boxPadding, bars.plugins.tooltip.boxPadding], [6, 6]);
+	assertEquals(["callbacks" in bars.plugins.tooltip, "callback" in bars.scales.y.ticks], [false, false]);
+});

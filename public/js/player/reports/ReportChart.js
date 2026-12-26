@@ -25,7 +25,7 @@ const OTHERS = "#8a939c";
 
 /**
  * Makes the configuration for Chart.js from the data the page has at a canvas:
- * {type: "pie", labels, values, has_others} or {type: "bar"|"line", labels, series: [{label, values}], max}.
+ * {type: "pie", labels, values, has_others} or {type: "bar"|"line", labels, series: [{label, values}], max, unit}.
  */
 export class ReportChart
 {
@@ -122,9 +122,12 @@ export class ReportChart
 				interaction: {mode: "index", intersect: false},
 				scales: {
 					x: {grid: {display: false}, ticks: {color: this.#text, maxTicksLimit: 8, maxRotation: 0}},
-					y: {beginAtZero: true, ...(data.max ? {max: data.max} : {}), grid: {color: this.#grid}, ticks: {color: this.#text, maxTicksLimit: 6, precision: 0}}
+					y: {beginAtZero: true, ...(data.max ? {max: data.max} : {}), grid: {color: this.#grid}, ticks: {color: this.#text, maxTicksLimit: 6, precision: 0, ...(data.unit ? {callback: (value) => value + " " + data.unit} : {})}}
 				},
-				plugins: {legend: {display: datasets.length > 1, labels: {color: this.#text, boxWidth: 12, boxHeight: 12}}}
+				plugins: {
+					legend: {display: datasets.length > 1, labels: {color: this.#text, boxWidth: 12, boxHeight: 12}},
+					tooltip: {boxPadding: 6, ...(data.unit ? {callbacks: {label: (item) => item.dataset.label + ": " + item.formattedValue + " " + data.unit}} : {})}
+				}
 			}
 		};
 	}

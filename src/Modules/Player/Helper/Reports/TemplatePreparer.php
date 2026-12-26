@@ -391,7 +391,7 @@ readonly class TemplatePreparer
 			'LANG_AVAILABLE' => $title,
 			'AVAILABLE'      => number_format($this->roundPercent($connection['available']) ?? 0, 1) . ' %',
 			'TITLE'          => $title . ' (%)',
-			'CHART'          => $this->encode(['type' => 'bar', 'labels' => array_map(strval(...), array_keys($connection['intervals'])), 'series' => [['label' => $title, 'values' => $values]], 'max' => 100]),
+			'CHART'          => $this->encode(['type' => 'bar', 'labels' => array_map(strval(...), array_keys($connection['intervals'])), 'series' => [['label' => $title, 'values' => $values]], 'max' => 100, 'unit' => '%']),
 			'outages'        => $rows === [] ? [] : [[
 				'LANG_OUTAGES'  => $this->translate('connection_outages'),
 				'LANG_FROM'     => $this->translator->translate('from', 'main'),
@@ -462,7 +462,7 @@ readonly class TemplatePreparer
 		if ($lines === [])
 			return [];
 
-		return [['TITLE' => implode(', ', array_column($lines, 'label')) . ' (' . $unit . ')', 'CHART' => $this->encode(['type' => 'line', 'labels' => $labels, 'series' => $lines, 'max' => $unit === '%' ? 100 : null])]];
+		return [['TITLE' => implode(', ', array_column($lines, 'label')) . ' (' . $unit . ')', 'CHART' => $this->encode(['type' => 'line', 'labels' => $labels, 'series' => $lines, 'max' => $unit === '%' ? 100 : null, 'unit' => $unit])]];
 	}
 
 	/**
