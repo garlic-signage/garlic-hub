@@ -41,6 +41,10 @@ export class PlaylistsActionsContextMenu extends ActionsContextMenu
 	{
 		this.view.setLink("composer", "/playlists/compose/" + this.unitId);
 		this.view.setLink("settings", "/playlists/settings/" + this.unitId);
+		if (rights.has_reports)
+			this.view.setLink("reports", "/playlists/reports/" + this.unitId);
+		else
+			this.view.remove("reports");
 		this.#shareDialog.attachTo(this.view.item("share"), this.unitId, rights.can_share);
 		this.#versionsDialog.attachTo(this.view.item("versions"), this.unitId, rights.can_version);
 

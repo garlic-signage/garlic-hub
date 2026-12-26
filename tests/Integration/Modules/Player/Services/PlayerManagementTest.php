@@ -187,7 +187,7 @@ class PlayerManagementTest extends ContainerTestCase
 	 */
 	public static function foreignPlayers(): array
 	{
-		return ['anna and a player of bernd' => [2, 3], 'bernd and a player of anna' => [3, 1], 'anna and her own player' => [2, 1]];
+		return ['anna and a player of bernd' => [2, 3], 'bernd and a player of anna' => [3, 1]];
 	}
 
 	#[DataProvider('foreignPlayers')]

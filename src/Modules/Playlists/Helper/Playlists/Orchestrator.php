@@ -31,6 +31,7 @@ use App\Framework\Exceptions\UserException;
 use App\Framework\Utils\FormParameters\BaseFilterParametersInterface;
 use App\Framework\Controller\ReadsInput;
 use App\Modules\Auth\UserSession;
+use App\Modules\Playlists\Contracts\PlaylistReportsInterface;
 use App\Modules\Playlists\Helper\Datatable\Parameters;
 use App\Modules\Playlists\Services\AclValidator;
 use App\Modules\Playlists\Services\PlaylistsDatatableService;
@@ -58,7 +59,8 @@ class Orchestrator
 		private readonly ZonesSchema $zonesSchema,
 		private readonly AclValidator $aclValidator,
 		private readonly AclGrantService $aclGrantService,
-		private readonly UserSession $userSession
+		private readonly UserSession $userSession,
+		private readonly PlaylistReportsInterface $playlistReports
 	) {}
 
 	public function validate(ResponseInterface $response): ?ResponseInterface
@@ -98,7 +100,7 @@ class Orchestrator
 	 */
 	public function determineRights(ResponseInterface $response, int $playlistId): ResponseInterface
 	{
-		$rights = ['can_edit' => false, 'can_delete' => false, 'can_share' => false, 'can_version' => false];
+		$rights = ['can_edit' => false, 'can_delete' => false, 'can_share' => false, 'can_version' => false, 'has_reports' => false];
 		try
 		{
 			$playlist = $this->playlistsService->loadWithUserById($playlistId);
@@ -113,6 +115,7 @@ class Orchestrator
 		$rights['can_delete']    = $this->aclValidator->isUnitDeletable($UID, $playlist) && !$this->isInUse($playlistId);
 		$rights['can_share']     = $this->aclGrantService->canShareUnit($UID, 'playlists', $playlistId);
 		$rights['can_version']   = $this->playlistsService->isVersioningEnabled();
+		$rights['has_reports']   = $this->playlistReports->isAvailable();
 		$rights['playlist_id']   = $playlistId;
 		// @infection-ignore-all the cast is for databases which give no text, ours gives text
 		$rights['playlist_name'] = (string) ($playlist['playlist_name'] ?? '');

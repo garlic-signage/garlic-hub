@@ -23,7 +23,6 @@ namespace App\Modules\Player\Services;
 
 use App\Framework\Config\Config;
 use App\Framework\Exceptions\CoreException;
-use App\Modules\Player\Reports\ContentId;
 use App\Modules\Player\Reports\ReportPeriod;
 use App\Modules\Player\Reports\Sources\ReportSource;
 use App\Modules\Player\Repositories\PlayerInventoryRepository;
@@ -48,6 +47,7 @@ readonly class PlayerReportService
 	public function __construct(
 		private Config $config,
 		private ReportSource $source,
+		private PlayStatistics $statistics,
 		private ReportContentRepository $contentRepository,
 		private PlayerInventoryRepository $inventoryRepository
 	) {}
@@ -75,7 +75,7 @@ readonly class PlayerReportService
 	public function findPlayed(string $uuid, ReportPeriod $period, int $page): array
 	{
 		$log   = $this->source->findPlayLog($uuid, $period, self::ROWS_PER_PAGE, ($page - 1) * self::ROWS_PER_PAGE);
-		$names = $this->describe(array_values(array_unique(array_column($log['items'], 'content_id'))));
+		$names = $this->statistics->describe(array_values(array_unique(array_column($log['items'], 'content_id'))));
 
 		$plays = [];
 		foreach ($log['items'] as $play)
@@ -104,7 +104,7 @@ readonly class PlayerReportService
 		foreach ($plays as $play)
 		{
 			$contentId           = $play['content_id'];
-			$names[$contentId] ??= $this->describe([$contentId])[$contentId]['name'];
+			$names[$contentId] ??= $this->statistics->describe([$contentId])[$contentId]['name'];
 
 			yield ['name' => $names[$contentId]] + $play;
 		}
@@ -117,41 +117,9 @@ readonly class PlayerReportService
 	 */
 	public function findStatistics(string $uuid, ReportPeriod $period): array
 	{
-		$plays = $this->sumPerMedium($this->source->findPlays($uuid, $period));
-		$total = max(1, array_sum(array_column($plays, 'plays')));
-		$names = $this->describe(array_column($plays, 'content_id'));
+		$plays = $this->source->findPlays($uuid, $period);
 
-		$contents = [];
-		foreach ($plays as $medium => $play)
-			$contents[] = ['content_id' => (string) $medium] + $names[$play['content_id']] + ['plays' => $play['plays'], 'duration_s' => $play['duration_s'], 'percent' => 100 * $play['plays'] / $total];
-
-		$counts  = $plays === [] ? [] : $this->source->findPlaysPerPeriod($uuid, $period);
-		$periods = [];
-		foreach ($period->steps() as $name => $label)
-			$periods[$label] = ($periods[$label] ?? 0) + ($counts[$name] ?? 0);
-
-		return ['contents' => $contents, 'periods' => $periods];
-	}
-
-	/**
-	 * A file has an id for every item it is in.
-	 *
-	 * @param list<array{content_id: string, plays: int, duration_s: int}> $plays
-	 * @return array<array-key,array{content_id: string, plays: int, duration_s: int}> medium => sum with one of the ids, the most played first
-	 */
-	private function sumPerMedium(array $plays): array
-	{
-		$sums = [];
-		foreach ($plays as $play)
-		{
-			$medium = ContentId::of($play['content_id'])->medium;
-			$sums[$medium] ??= ['content_id' => $play['content_id'], 'plays' => 0, 'duration_s' => 0];
-			$sums[$medium]['plays']      += $play['plays'];
-			$sums[$medium]['duration_s'] += $play['duration_s'];
-		}
-		uasort($sums, static fn(array $a, array $b): int => $b['plays'] <=> $a['plays']);
-
-		return $sums;
+		return $this->statistics->prepare($plays, $plays === [] ? [] : $this->source->findPlaysPerPeriod($uuid, $period), $period);
 	}
 
 	/**
@@ -272,33 +240,5 @@ readonly class PlayerReportService
 		usort($inventory, static fn(array $a, array $b): int => [$a['state'] === 'complete', mb_strtolower($a['name'])] <=> [$b['state'] === 'complete', mb_strtolower($b['name'])]);
 
 		return $inventory;
-	}
-
-	/**
-	 * @param list<string> $contentIds
-	 * @return array<string,array{name: string, checksum: string, thumb_extension: string}>
-	 * @throws Exception
-	 */
-	private function describe(array $contentIds): array
-	{
-		$ids = [];
-		foreach ($contentIds as $contentId)
-			$ids[$contentId] = ContentId::of($contentId);
-
-		$media = $this->contentRepository->findMedia(array_values(array_unique(array_filter(array_column($ids, 'checksum'), static fn(string $checksum): bool => $checksum !== ''))));
-		$items = $this->contentRepository->findItemNames(array_values(array_unique(array_filter(array_column($ids, 'itemId')))));
-
-		$contents = [];
-		foreach ($ids as $contentId => $id)
-		{
-			$name = $media[$id->checksum]['name'] ?? $items[$id->itemId] ?? '';
-			$contents[$contentId] = [
-				'name'            => $name !== '' ? $name : (strlen($id->medium) > 20 ? substr($id->medium, 0, 12) . '…' : $id->medium),
-				'checksum'        => isset($media[$id->checksum]) ? $id->checksum : '',
-				'thumb_extension' => $media[$id->checksum]['thumb_extension'] ?? ''
-			];
-		}
-
-		return $contents;
 	}
 }

@@ -25,9 +25,18 @@ mediapool, `<playlist_id>-<item_id>` for templates and external media. The playl
 it is nested in. The statistics add up all ids of a file. Older ids, only the checksum or `item<item_id>`, are still
 read. A playlist which was exported before that has to be exported again.
 
+### Playlists
+
+*Reports* in the context menu of a playlist (`/playlists/reports/<id>`) has the plays of all its media, those of the nested
+playlists and of the zones included: the statistics for all players or one of them, and the plays per player. It is there
+for everybody who may edit the playlist, and only the players this user may edit count. A play belongs to the playlist
+in its `logContentId`, so a playlist which is nested in two others counts for both, and plays with an older id for none.
+
+garlic-analytics needs a version with `POST /v1/playlog/stats/group/player` and the parameter `content_prefixes`.
+
 ### CSV files
 
-The button *CSV* of a tab (`GET /player/reports/<id>/csv`) gives all rows of the chosen period and not only the page. Plays,
+The button *CSV* of a tab (`GET /player/reports/<id>/csv`, `GET /playlists/reports/<id>/csv`) gives all rows of the chosen period and not only the page. Plays,
 events and system reports are the raw records, the other tabs their table. The separator is a semicolon, the times are in
 the time zone of garlic-hub, durations are seconds and sizes bytes. A text which a spreadsheet would run as a formula or show
 as a date gets an apostrophe.

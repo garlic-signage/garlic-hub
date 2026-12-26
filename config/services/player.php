@@ -82,7 +82,10 @@ use App\Modules\Player\Repositories\ReportContentRepository;
 use App\Modules\Player\Helper\Reports\CsvPreparer;
 use App\Modules\Player\Helper\Reports\TemplatePreparer as ReportsTemplatePreparer;
 use App\Modules\Player\Services\PlayerReportService;
+use App\Modules\Player\Services\PlaylistReportService;
+use App\Modules\Player\Services\PlayStatistics;
 use App\Modules\Player\Controller\ShowReportsController;
+use App\Modules\Player\Controller\ShowPlaylistReportsController;
 use App\Framework\Media\MediaUrlSigner;
 use Slim\Flash\Messages;
 use Defuse\Crypto\Crypto;
@@ -90,6 +93,10 @@ use App\Modules\Player\Repositories\PlayerInventoryRepository;
 use App\Modules\Player\Repositories\PlayerRepository;
 use App\Modules\Player\Services\PlayerPlaylistUsageFinder;
 use App\Modules\Playlists\Contracts\PlaylistUsageFinderInterface;
+use App\Modules\Playlists\Repositories\PlaylistsRepository;
+use App\Modules\Playlists\Repositories\ItemsRepository;
+use App\Modules\Playlists\Services\NestedPlaylists;
+use App\Modules\Playlists\Contracts\PlaylistReportsInterface;
 use App\Modules\Player\Repositories\PlayerTokenRepository;
 use App\Modules\Player\Services\AclValidator;
 use App\Modules\Player\Helper\Datatable\DatatablePreparer;
@@ -186,13 +193,39 @@ $dependencies[ConnectLogTask::class] = DI\factory(function (ContainerInterface $
 
 	return new ConnectLogTask(new ConnectLogCollector($sink, $config->getPaths('varDir') . '/reports/connects', $logger));
 });
+$dependencies[ReportContentRepository::class] = DI\factory(fn(ContainerInterface $container) => new ReportContentRepository($container->get('SqlConnection')));
+$dependencies[PlayStatistics::class] = DI\factory(fn(ContainerInterface $container) => new PlayStatistics($container->get(ReportContentRepository::class)));
 $dependencies[PlayerReportService::class] = DI\factory(function (ContainerInterface $container)
 {
 	return new PlayerReportService(
 		$container->get(Config::class),
 		$container->get(ReportSource::class),
-		new ReportContentRepository($container->get('SqlConnection')),
+		$container->get(PlayStatistics::class),
+		$container->get(ReportContentRepository::class),
 		$container->get(PlayerInventoryRepository::class)
+	);
+});
+$dependencies[PlaylistReportService::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new PlaylistReportService(
+		$container->get(PlayerReportService::class),
+		$container->get(ReportSource::class),
+		$container->get(PlayStatistics::class),
+		new NestedPlaylists($container->get(ItemsRepository::class), $container->get(PlaylistsRepository::class))
+	);
+});
+$dependencies[PlaylistReportsInterface::class] = DI\factory(fn(ContainerInterface $container) => $container->get(PlaylistReportService::class));
+$dependencies[ShowPlaylistReportsController::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new ShowPlaylistReportsController(
+		$container->get(PlaylistsService::class),
+		$container->get(PlayerService::class),
+		$container->get(PlaylistReportService::class),
+		new ReportsTemplatePreparer($container->get(Translator::class), $container->get(MediaUrlSigner::class)),
+		new CsvPreparer($container->get(Translator::class)),
+		$container->get(Translator::class),
+		$container->get(Messages::class),
+		$container->get('ModuleLogger')
 	);
 });
 $dependencies[CommandExecutions::class] = DI\factory(function (ContainerInterface $container)

@@ -194,6 +194,18 @@ class PlayerControllerTest extends PlayerControllerTestCase
 		}
 	}
 
+	public function testTheOwnerMayChangeButNotDeleteOrMaintainHisPlayer(): void
+	{
+		$this->setPlayer(3, 'status = 2, licence_id = 1');
+		$this->actingAs(3);
+
+		$rights = $this->rights(3);
+		static::assertTrue($rights['can_edit']);
+		static::assertFalse($rights['can_delete']);
+		static::assertFalse($rights['can_share']);
+		static::assertFalse($rights['can_maintain']);
+	}
+
 	public function testThePlayerIsDeletedByTheAdmin(): void
 	{
 		$this->actingAs(1);
@@ -303,10 +315,10 @@ class PlayerControllerTest extends PlayerControllerTestCase
 		static::assertCount(4, $this->found(''));
 
 		$this->actingAs(2);
-		static::assertSame([['id' => 3, 'name' => 'Bernds Player']], $this->found('Player'));
+		static::assertSame([['id' => 1, 'name' => 'Annas Player 1'], ['id' => 2, 'name' => 'Annas Player 2'], ['id' => 3, 'name' => 'Bernds Player']], $this->found('Player'));
 
 		$this->actingAs(3);
-		static::assertSame([], $this->found('Player'));
+		static::assertSame([['id' => 3, 'name' => 'Bernds Player']], $this->found('Player'));
 	}
 
 	public function testTheMasterDataToCopy(): void

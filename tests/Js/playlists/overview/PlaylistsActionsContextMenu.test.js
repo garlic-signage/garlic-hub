@@ -31,6 +31,7 @@ const PAGE = `
 		<ul class="context-menu">
 			<li class="composer"><a href="">Compose</a></li>
 			<li class="settings"><a href="">Settings</a></li>
+			<li class="reports"><a href="">Reports</a></li>
 			<li class="share">Share</li>
 			<li class="versions">Versions</li>
 			<li class="delete" data-confirm="Delete the playlist %s?">Delete</li>
@@ -40,7 +41,7 @@ const PAGE = `
 		<li><ul data-id="7"><li><button class="playlist-contextmenu" data-action-id="7">…</button></li></ul></li>
 	</ul>`;
 
-const ALL_RIGHTS = {can_edit: true, can_share: true, can_version: true, can_delete: true, playlist_name: 'Lobby'};
+const ALL_RIGHTS = {can_edit: true, can_share: true, can_version: true, can_delete: true, has_reports: true, playlist_name: 'Lobby'};
 
 /**
  * Answers with the rights and the delete result set by the test.
@@ -126,7 +127,7 @@ Deno.test('the factory builds the menu of the playlists from its template', () =
 	const menu = page.factory.create();
 
 	assertInstanceOf(menu, PlaylistsActionsContextMenu);
-	assertEquals(menu.view.menu.querySelectorAll('li').length, 5);
+	assertEquals(menu.view.menu.querySelectorAll('li').length, 6);
 });
 
 Deno.test('the rights of the playlist are asked for the clicked row', async () =>
@@ -145,9 +146,9 @@ Deno.test('with all rights the menu links the composer and the settings of the p
 
 	await open(page);
 
-	assertEquals(entries(page), ['composer', 'settings', 'share', 'versions', 'delete']);
+	assertEquals(entries(page), ['composer', 'settings', 'reports', 'share', 'versions', 'delete']);
 	const links = [...page.document.querySelectorAll('body > .context-menu a')].map(link => link.getAttribute('href'));
-	assertEquals(links, ['/playlists/compose/7', '/playlists/settings/7']);
+	assertEquals(links, ['/playlists/compose/7', '/playlists/settings/7', '/playlists/reports/7']);
 });
 
 Deno.test('share and versions get their entry, the playlist and the right', async () =>
@@ -161,7 +162,17 @@ Deno.test('share and versions get their entry, the playlist and the right', asyn
 	assertEquals(shareItem.className, 'share');
 	assertEquals([shareId, canShare], [7, true]);
 	assertEquals(page.versions.attached.map(([, id, allowed]) => [id, allowed]), [[7, false]]);
-	assertEquals(entries(page), ['composer', 'settings', 'share', 'delete']);
+	assertEquals(entries(page), ['composer', 'settings', 'reports', 'share', 'delete']);
+});
+
+Deno.test('while the reports are off there is no link to them', async () =>
+{
+	using page = createPage();
+	page.service.rights = {...ALL_RIGHTS, has_reports: false};
+
+	await open(page);
+
+	assertEquals(entries(page).includes('reports'), false);
 });
 
 Deno.test('without the right to delete there is no delete', async () =>

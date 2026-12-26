@@ -32,8 +32,8 @@ use Tests\Integration\Support\ContainerTestCase;
  * Who may change or delete which player. Fixtures: players 1 and 2 belong to anna,
  * 3 to bernd, 4 to the admin.
  *
- * Currently only the module admin may change a player in the core edition. Even the owner
- * is denied. These tests describe that and protect the "deny by default".
+ * The module admin may do everything, the owner changes his player but does not delete it,
+ * all others are denied by default.
  */
 #[Group('acl')]
 class PlayerAccessTest extends ContainerTestCase
@@ -101,6 +101,15 @@ class PlayerAccessTest extends ContainerTestCase
 		{
 			static::assertSame(0, (int) $this->connection->fetchOne('SELECT playlist_id FROM player WHERE player_id = 3'));
 		}
+	}
+
+	public function testTheOwnerMayChangeThePlaylistOfHisPlayer(): void
+	{
+		$this->connection->executeStatement("INSERT INTO playlists (playlist_id, UID, playlist_mode, playlist_name) VALUES (7, 3, 'master', 'Bernds Liste')");
+		$this->actingAs(3);
+
+		static::assertSame(1, $this->playerService->replaceMasterPlaylist(3, 7)['affected']);
+		static::assertSame(7, (int) $this->connection->fetchOne('SELECT playlist_id FROM player WHERE player_id = 3'));
 	}
 
 	public function testAdminMayChangeThePlaylistOfAnyPlayer(): void

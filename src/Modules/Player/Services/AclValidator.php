@@ -21,8 +21,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Player\Services;
 
+use App\Framework\Exceptions\CoreException;
+use App\Framework\Exceptions\FrameworkException;
 use App\Shared\Acl\AbstractAclValidator;
 use App\Shared\Acl\AclHelper;
+use Doctrine\DBAL\Exception;
 
 /**
  * AclValidator class is responsible for handling access control validation
@@ -35,5 +38,21 @@ class AclValidator extends AbstractAclValidator
 	public function __construct(AclHelper $aclHelper)
 	{
 		parent::__construct('player', $aclHelper);
+	}
+
+	/**
+	 * The owner edits his players, too. Deleting is for the admins only.
+	 *
+	 * @param array{UID: int, company_id: int, ...} $unit
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 */
+	public function isUnitEditable(int $UID, array $unit): bool
+	{
+		if ($UID == ($unit['UID'] ?? 0))
+			return true;
+
+		return parent::isUnitEditable($UID, $unit);
 	}
 }

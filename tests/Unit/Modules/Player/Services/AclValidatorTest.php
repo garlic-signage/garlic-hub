@@ -100,12 +100,13 @@ class AclValidatorTest extends TestCase
 	}
 
 	/**
-	 * The owner has no right because of owning: in the core edition only the module admin changes players.
+	 * The owner needs no role and no share, but only an admin deletes a player.
 	 */
 	#[Group('units')]
-	public function testTheOwnerOfAPlayerHasNoRightBecauseOfOwningIt(): void
+	public function testTheOwnerChangesHisPlayerButDoesNotDeleteIt(): void
 	{
-		static::assertFalse($this->validator()->isUnitEditable(self::ME, $this->player(['UID' => self::ME])));
+		static::assertTrue($this->validator()->isUnitEditable(self::ME, $this->player(['UID' => self::ME])));
+		static::assertFalse($this->validator()->isUnitDeletable(self::ME, $this->player(['UID' => self::ME])));
 	}
 
 	#[Group('units')]

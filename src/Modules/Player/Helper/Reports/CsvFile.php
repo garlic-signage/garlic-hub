@@ -23,6 +23,7 @@ namespace App\Modules\Player\Helper\Reports;
 
 use Generator;
 use GuzzleHttp\Psr7\PumpStream;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
 
 /**
@@ -37,7 +38,22 @@ final readonly class CsvFile
 	/**
 	 * @param iterable<list<int|string|null>> $rows
 	 */
-	public static function stream(iterable $rows): StreamInterface
+	public static function send(ResponseInterface $response, iterable $rows, string ...$nameParts): ResponseInterface
+	{
+		$names = [];
+		foreach ($nameParts as $part)
+			$names[] = trim((string) preg_replace('/[^A-Za-z0-9_-]+/', '-', $part), '-');
+
+		return $response->withBody(self::stream($rows))
+			->withHeader('Content-Type', 'text/csv; charset=utf-8')
+			->withHeader('Content-Disposition', 'attachment; filename="' . implode('-', array_filter($names)) . '.csv"')
+			->withHeader('Cache-Control', 'no-store');
+	}
+
+	/**
+	 * @param iterable<list<int|string|null>> $rows
+	 */
+	private static function stream(iterable $rows): StreamInterface
 	{
 		$chunks = self::chunks($rows);
 

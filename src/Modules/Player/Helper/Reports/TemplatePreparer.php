@@ -32,7 +32,7 @@ use DateTimeZone;
 use Exception;
 
 /**
- * The page with the reports of a player. Only the open tab has data, the tabs are links.
+ * The pages with the reports of a player and of a playlist. Only the open tab has data, the tabs are links.
  */
 readonly class TemplatePreparer
 {
@@ -54,13 +54,53 @@ readonly class TemplatePreparer
 	 */
 	public function prepare(array $player, array $tabs, string $openTab, ReportPeriod $period, string $minType, array $content): array
 	{
-		$title = $this->translate('remote_reports') . ': ' . $player['player_name'];
-		$page  = '/player/reports/' . (int) $player['player_id'];
-		$days  = ['from' => $period->firstDay(), 'until' => $period->lastDay()];
+		$select = [];
+		if ($openTab === 'events')
+		{
+			$options = [];
+			foreach (self::MIN_TYPES as $type)
+				$options[] = ['OPTION' => $type, 'LANG_OPTION' => $this->translate('event_' . $type), 'SELECTED' => $type === $minType ? 'selected' : ''];
+			$select[] = ['NAME' => 'min_type', 'LANG_SELECT' => $this->translate('event_min_type'), 'LANG_ALL' => $this->translate('event_all'), 'option' => $options];
+		}
 
-		$minTypes = [];
-		foreach (self::MIN_TYPES as $type)
-			$minTypes[] = ['OPTION' => $type, 'LANG_OPTION' => $this->translate('event_' . $type), 'SELECTED' => $type === $minType ? 'selected' : ''];
+		return $this->preparePage('/player/reports/' . (int) $player['player_id'], (string) $player['player_name'], $tabs, $openTab, $period, $select, $content);
+	}
+
+	/**
+	 * @param array<string,mixed> $playlist
+	 * @param list<string> $tabs
+	 * @param list<array{player_id: int, name: string, ...}> $players to choose from
+	 * @param array<string,mixed> $content the sections of the open tab
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function preparePlaylist(array $playlist, array $tabs, string $openTab, ReportPeriod $period, array $players, int $playerId, array $content): array
+	{
+		$select = [];
+		if ($players !== [])
+		{
+			$options = [];
+			foreach ($players as $player)
+				$options[] = ['OPTION' => $player['player_id'], 'LANG_OPTION' => $player['name'], 'SELECTED' => $player['player_id'] === $playerId ? 'selected' : ''];
+			$select[] = ['NAME' => 'player_id', 'LANG_SELECT' => $this->translate('reports_players'), 'LANG_ALL' => $this->translate('event_all'), 'option' => $options];
+		}
+
+		return $this->preparePage('/playlists/reports/' . (int) $playlist['playlist_id'], (string) $playlist['playlist_name'], $tabs, $openTab, $period, $select, $content);
+	}
+
+	/**
+	 * @param list<string> $tabs
+	 * @param list<array<string,mixed>> $select
+	 * @param array<string,mixed> $content
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function preparePage(string $page, string $name, array $tabs, string $openTab, ReportPeriod $period, array $select, array $content): array
+	{
+		$title = $this->translate('remote_reports') . ': ' . $name;
+		$days  = ['from' => $period->firstDay(), 'until' => $period->lastDay()];
 
 		return [
 			'main_layout' => [
@@ -87,7 +127,7 @@ readonly class TemplatePreparer
 						'LANG_FROM'   => $this->translator->translate('from', 'main'),
 						'LANG_UNTIL'  => $this->translator->translate('until', 'main'),
 						'LANG_FILTER' => $this->translator->translate('filter', 'main'),
-						'min_type'    => $openTab === 'events' ? [['LANG_MIN_TYPE' => $this->translate('event_min_type'), 'LANG_ALL' => $this->translate('event_all'), 'option' => $minTypes]] : []
+						'select'      => $select
 					]]
 				]
 			]
@@ -153,6 +193,37 @@ readonly class TemplatePreparer
 			'row'           => $rows,
 			'PIE'           => $this->encode(['type' => 'pie', 'labels' => $labels, 'values' => $values, 'has_others' => $others !== []]),
 			'BARS'          => $this->encode(['type' => 'bar', 'labels' => array_map(strval(...), array_keys($statistics['periods'])), 'series' => [['label' => $this->translate('reports_plays'), 'values' => array_values($statistics['periods'])]]])
+		]]];
+	}
+
+	/**
+	 * @param list<array{player_id: int, name: string, location: string, plays: int, duration_s: int, percent: float}> $players
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function preparePlayers(int $playlistId, array $players, ReportPeriod $period): array
+	{
+		if ($players === [])
+			return $this->prepareEmpty();
+
+		$rows = [];
+		foreach ($players as $player)
+			$rows[] = [
+				'LINK'     => '/playlists/reports/' . $playlistId . '?' . http_build_query(['tab' => 'statistics', 'from' => $period->firstDay(), 'until' => $period->lastDay(), 'player_id' => $player['player_id']]),
+				'NAME'     => $player['name'],
+				'LOCATION' => $player['location'],
+				'PLAYS'    => $player['plays'],
+				'DURATION' => $this->formatDuration($player['duration_s']),
+				'PERCENT'  => number_format($player['percent'], 1)
+			];
+
+		return ['players' => [[
+			'LANG_PLAYER'   => $this->translate('reports_players'),
+			'LANG_LOCATION' => $this->translate('location'),
+			'LANG_PLAYS'    => $this->translate('reports_plays'),
+			'LANG_DURATION' => $this->translate('reports_duration'),
+			'row'           => $rows
 		]]];
 	}
 

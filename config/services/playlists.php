@@ -95,6 +95,7 @@ use App\Modules\Playlists\Services\PlaylistRelease;
 use App\Modules\Playlists\Services\PlaylistsDatatableService;
 use App\Modules\Playlists\Services\PlaylistsService;
 use App\Modules\Playlists\Services\PlaylistVersionsService;
+use App\Modules\Playlists\Contracts\PlaylistReportsInterface;
 use App\Modules\Playlists\Contracts\PlaylistUsageFinderInterface;
 use App\Modules\Playlists\Services\PlaylistTemplateUsageCounter;
 use App\Modules\Playlists\Services\PlaylistUsageService;
@@ -264,7 +265,8 @@ $dependencies[PlaylistsController::class] = DI\factory(function (ContainerInterf
 			new \App\Modules\Playlists\Helper\Playlists\ZonesSchema(),
 			$container->get(AclValidator::class),
 			$container->get(AclGrantService::class),
-			$container->get(UserSession::class)
+			$container->get(UserSession::class),
+			$container->get(PlaylistReportsInterface::class)
 		)
 	);
 });

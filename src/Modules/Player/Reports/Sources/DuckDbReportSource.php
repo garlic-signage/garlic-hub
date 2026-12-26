@@ -40,6 +40,7 @@ final readonly class DuckDbReportSource implements ReportSource
 
 	private const string PLAY_COLUMNS   = 'content_id, strftime(start_time, ' . self::ISO_FORMAT . ') AS start_time, strftime(end_time, ' . self::ISO_FORMAT . ") AS end_time, greatest(date_diff('second', r.start_time, r.end_time), 0) AS duration_s";
 	private const string PLAY_ORDER     = ' ORDER BY r.start_time DESC, content_id, r.end_time';
+	private const string SUM_COLUMNS    = 'sum(r.plays)::BIGINT AS plays, sum(r.duration_s)::BIGINT AS duration_s';
 	private const string EVENT_COLUMNS  = 'strftime(event_time, ' . self::ISO_FORMAT . ') AS event_time, event_type, event_source, event_name';
 	private const string EVENT_ORDER    = ' ORDER BY r.event_time DESC, event_type, event_source, event_name';
 	private const string SYSTEM_COLUMNS = 'strftime(reported_at, ' . self::ISO_FORMAT . ') AS reported_at, strftime(system_start, ' . self::ISO_FORMAT . ') AS system_start, * EXCLUDE (player_id, reported_at, system_start)';
@@ -77,7 +78,7 @@ final readonly class DuckDbReportSource implements ReportSource
 	{
 		$rows = $this->select(
 			ReportType::PLAYLOG_HOURLY, $uuid, $period,
-			'content_id, sum(r.plays)::BIGINT AS plays, sum(r.duration_s)::BIGINT AS duration_s',
+			'content_id, ' . self::SUM_COLUMNS,
 			' GROUP BY content_id ORDER BY plays DESC, content_id LIMIT ' . self::MAX_CONTENTS
 		);
 
@@ -85,6 +86,46 @@ final readonly class DuckDbReportSource implements ReportSource
 	}
 
 	public function findPlaysPerPeriod(string $uuid, ReportPeriod $period): array
+	{
+		return $this->toPlaysPerPeriod($this->select(ReportType::PLAYLOG_HOURLY, $uuid, $period, $this->periodColumns($period), ' GROUP BY period'));
+	}
+
+	public function findPlaylistPlays(array $uuids, array $playlistIds, ReportPeriod $period): array
+	{
+		$rows = $this->selectBetween(
+			ReportType::PLAYLOG_HOURLY, $uuids, $period->from, $period->to,
+			'content_id, ' . self::SUM_COLUMNS,
+			$this->playlistCondition($playlistIds) . ' GROUP BY content_id ORDER BY plays DESC, content_id'
+		);
+
+		return array_map($this->toPlays(...), $rows);
+	}
+
+	public function findPlaylistPlaysPerPlayer(array $uuids, array $playlistIds, ReportPeriod $period): array
+	{
+		$rows = $this->selectBetween(
+			ReportType::PLAYLOG_HOURLY, $uuids, $period->from, $period->to,
+			'player_id, ' . self::SUM_COLUMNS,
+			$this->playlistCondition($playlistIds) . ' GROUP BY player_id ORDER BY player_id'
+		);
+
+		return array_map($this->toPlayerPlays(...), $rows);
+	}
+
+	public function findPlaylistPlaysPerPeriod(array $uuids, array $playlistIds, ReportPeriod $period): array
+	{
+		return $this->toPlaysPerPeriod($this->selectBetween(ReportType::PLAYLOG_HOURLY, $uuids, $period->from, $period->to, $this->periodColumns($period), $this->playlistCondition($playlistIds) . ' GROUP BY period'));
+	}
+
+	/**
+	 * @param non-empty-list<int> $playlistIds
+	 */
+	private function playlistCondition(array $playlistIds): string
+	{
+		return " AND regexp_extract(content_id, '^([0-9]+)-', 1) IN (" . implode(', ', array_map(static fn(int $playlistId): string => DuckDb::quote((string) $playlistId), $playlistIds)) . ')';
+	}
+
+	private function periodColumns(ReportPeriod $period): string
 	{
 		$local = "hour AT TIME ZONE 'UTC' AT TIME ZONE " . DuckDb::quote($period->timeZone());
 		$name  = match ($period->resolution())
@@ -94,11 +135,7 @@ final readonly class DuckDbReportSource implements ReportSource
 			default => 'strftime(' . $local . ", '%Y-%m')"
 		};
 
-		$plays = [];
-		foreach ($this->select(ReportType::PLAYLOG_HOURLY, $uuid, $period, $name . ' AS period, sum(r.plays)::BIGINT AS plays', ' GROUP BY period') as $row)
-			$plays[$this->text($row, 'period')] = $this->number($row, 'plays') ?? 0;
-
-		return $plays;
+		return $name . ' AS period, sum(r.plays)::BIGINT AS plays';
 	}
 
 	public function findEvents(string $uuid, ReportPeriod $period, string $minType, int $limit, int $offset): array
@@ -131,13 +168,13 @@ final readonly class DuckDbReportSource implements ReportSource
 		// usually the player was there the day before, so the rest of the history is not read
 		$start = $period->from->modify('-1 day');
 		$rows  = $this->selectBetween(
-			ReportType::CONNECT, $uuid, $start, $period->to,
+			ReportType::CONNECT, [$uuid], $start, $period->to,
 			'epoch(connected_at)::BIGINT AS connect, refresh, epoch(lead(connected_at) OVER times)::BIGINT AS next, lag(connected_at) OVER times IS NULL AS is_first',
 			' WINDOW times AS (ORDER BY connected_at) QUALIFY next IS NULL OR is_first OR next - connect > greatest(2 * refresh, ' . self::MIN_GAP . ') ORDER BY connect'
 		);
 		if ($rows === [] || ($this->number($rows[0], 'connect') ?? 0) >= $period->from->getTimestamp())
 		{
-			$before = $this->selectBetween(ReportType::CONNECT, $uuid, new DateTimeImmutable('@0'), $start, 'epoch(max(connected_at))::BIGINT AS connect, arg_max(refresh, connected_at) AS refresh', ' HAVING count(*) > 0');
+			$before = $this->selectBetween(ReportType::CONNECT, [$uuid], new DateTimeImmutable('@0'), $start, 'epoch(max(connected_at))::BIGINT AS connect, arg_max(refresh, connected_at) AS refresh', ' HAVING count(*) > 0');
 			if ($before !== [])
 				$rows = [$before[0] + ['next' => $rows[0]['connect'] ?? null], ...$rows];
 		}
@@ -163,7 +200,7 @@ final readonly class DuckDbReportSource implements ReportSource
 	 */
 	private function select(ReportType $type, string $uuid, ReportPeriod $period, string $columns, string $end): array
 	{
-		return $this->selectBetween($type, $uuid, $period->from, $period->to, $columns, $end);
+		return $this->selectBetween($type, [$uuid], $period->from, $period->to, $columns, $end);
 	}
 
 	private function severityCondition(string $minType): string
@@ -183,7 +220,7 @@ final readonly class DuckDbReportSource implements ReportSource
 	{
 		$file = $this->ask(function () use ($type, $uuid, $period, $columns, $end)
 		{
-			$sql = $this->sql($type, $uuid, $period->from, $period->to, $columns, $end);
+			$sql = $this->sql($type, [$uuid], $period->from, $period->to, $columns, $end);
 
 			return $sql === '' ? null : $this->duckDb->export($sql);
 		});
@@ -192,14 +229,15 @@ final readonly class DuckDbReportSource implements ReportSource
 	}
 
 	/**
+	 * @param list<string> $uuids
 	 * @return list<array<string,mixed>>
 	 * @throws CoreException
 	 */
-	private function selectBetween(ReportType $type, string $uuid, DateTimeImmutable $from, DateTimeImmutable $to, string $columns, string $end): array
+	private function selectBetween(ReportType $type, array $uuids, DateTimeImmutable $from, DateTimeImmutable $to, string $columns, string $end): array
 	{
-		return $this->ask(function () use ($type, $uuid, $from, $to, $columns, $end): array
+		return $this->ask(function () use ($type, $uuids, $from, $to, $columns, $end): array
 		{
-			$sql = $this->sql($type, $uuid, $from, $to, $columns, $end);
+			$sql = $this->sql($type, $uuids, $from, $to, $columns, $end);
 
 			return $sql === '' ? [] : $this->duckDb->query($sql);
 		});
@@ -226,9 +264,10 @@ final readonly class DuckDbReportSource implements ReportSource
 	}
 
 	/**
+	 * @param list<string> $uuids
 	 * @return string empty without any file
 	 */
-	private function sql(ReportType $type, string $uuid, DateTimeImmutable $from, DateTimeImmutable $to, string $columns, string $end): string
+	private function sql(ReportType $type, array $uuids, DateTimeImmutable $from, DateTimeImmutable $to, string $columns, string $end): string
 	{
 		$utc   = new DateTimeZone('UTC');
 		$from  = $from->setTimezone($utc);
@@ -238,7 +277,7 @@ final readonly class DuckDbReportSource implements ReportSource
 			return '';
 
 		return 'SELECT ' . $columns . ' FROM read_parquet([' . implode(', ', array_map(DuckDb::quote(...), $files)) . ']) AS r'
-			. ' WHERE player_id = ' . DuckDb::quote($uuid)
+			. ' WHERE player_id IN (' . implode(', ', array_map(DuckDb::quote(...), $uuids)) . ')'
 			. ' AND r.' . $type->timeColumn() . ' >= TIMESTAMP ' . DuckDb::quote($from->format('Y-m-d H:i:s'))
 			. ' AND r.' . $type->timeColumn() . ' < TIMESTAMP ' . DuckDb::quote($to->setTimezone($utc)->format('Y-m-d H:i:s'))
 			. $end;

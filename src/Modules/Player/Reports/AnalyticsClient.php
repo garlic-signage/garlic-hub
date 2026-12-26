@@ -47,8 +47,28 @@ readonly class AnalyticsClient
 	 */
 	public function fetch(string $path, array $parameters): array
 	{
-		$response = $this->request('GET', $path, [RequestOptions::QUERY => $parameters]);
-		$body     = json_decode((string) $response->getBody(), true);
+		return $this->readPage($path, $this->request('GET', $path, [RequestOptions::QUERY => $parameters]));
+	}
+
+	/**
+	 * A query whose parameters are too long for an address.
+	 *
+	 * @param array<string,int|string|list<string>> $parameters
+	 * @return array{total: int, items: list<array<string,mixed>>} one page
+	 * @throws CoreException
+	 */
+	public function query(string $path, array $parameters): array
+	{
+		return $this->readPage($path, $this->request('POST', $path, [RequestOptions::JSON => $parameters]));
+	}
+
+	/**
+	 * @return array{total: int, items: list<array<string,mixed>>}
+	 * @throws CoreException
+	 */
+	private function readPage(string $path, ResponseInterface $response): array
+	{
+		$body = json_decode((string) $response->getBody(), true);
 		if ($response->getStatusCode() !== 200 || !is_array($body) || !is_array($body['items'] ?? null))
 			throw new CoreException('garlic-analytics answers ' . $path . ' with the status ' . $response->getStatusCode() . '.');
 

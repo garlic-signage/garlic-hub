@@ -36,6 +36,7 @@ use App\Modules\Player\Controller\PlayerPlaylistController;
 use App\Modules\Player\Controller\PlayerIndexController;
 use App\Modules\Player\Controller\PlayerTasksController;
 use App\Modules\Player\Controller\ShowRemoteController;
+use App\Modules\Player\Controller\ShowPlaylistReportsController;
 use App\Modules\Player\Controller\ShowReportsController;
 use App\Modules\Player\Controller\ShowMasterDataController;
 use App\Modules\Playlists\Controller\ConditionalPlayController;
@@ -158,6 +159,8 @@ $app->group('', function (RouteCollectorProxy $group) use ($container)
 	$group->get('/playlists/settings/{playlist_mode:master|internal|external|multizone|channel}', resolve([ShowSettingsController::class, 'newPlaylistForm'], $container));
 	$group->get('/playlists/settings/{playlist_id:\d+}', resolve([ShowSettingsController::class, 'editPlaylistForm'], $container));
 	$group->post('/playlists/settings', resolve([ShowSettingsController::class, 'store'], $container));
+	$group->get('/playlists/reports/{playlist_id:\d+}', resolve([ShowPlaylistReportsController::class, 'show'], $container));
+	$group->get('/playlists/reports/{playlist_id:\d+}/csv', resolve([ShowPlaylistReportsController::class, 'download'], $container));
 	$group->get('/playlists/compose/{playlist_id}', resolve([ShowComposeController::class, 'show'], $container));
 	$group->get('/playlist-item/composer/{item_id}', resolve([ShowTemplateComposer::class, 'show'], $container));
 

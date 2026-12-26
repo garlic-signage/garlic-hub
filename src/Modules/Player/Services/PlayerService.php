@@ -174,16 +174,52 @@ class PlayerService
 	 */
 	public function findEditableByName(string $name): array
 	{
-		$UID       = $this->userSession->getUID();
-		$playerIds = null;
-		if (!$this->playerValidator->isModuleAdmin($UID))
-			$playerIds = array_map(intval(...), $this->playerValidator->findSharedUnitIds($UID, AclSections::EDITOR));
-
 		$result = [];
-		foreach ($this->playerRepository->findByName($name, $playerIds) as $player)
+		foreach ($this->playerRepository->findByName($name, $this->findEditableIds()) as $player)
 			$result[] = ['id' => (int) $player['player_id'], 'name' => (string) $player['player_name']];
 
 		return $result;
+	}
+
+	/**
+	 * All players the user may edit.
+	 *
+	 * @return array<string,array{player_id: int, name: string, location: string}> UUID => player
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws UserException
+	 */
+	public function findEditable(): array
+	{
+		$result = [];
+		foreach ($this->playerRepository->findLocations($this->findEditableIds()) as $player)
+		{
+			$location = implode(', ', array_filter([(string) $player['location_name'], (string) $player['location_city']], static fn(string $text): bool => $text !== ''));
+
+			$result[(string) $player['uuid']] = ['player_id' => (int) $player['player_id'], 'name' => (string) $player['player_name'], 'location' => $location];
+		}
+
+		return $result;
+	}
+
+	/**
+	 * The own players and the shared ones, like the list.
+	 *
+	 * @return list<int>|null null for all
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws UserException
+	 */
+	private function findEditableIds(): ?array
+	{
+		$UID = $this->userSession->getUID();
+
+		if ($this->playerValidator->isModuleAdmin($UID))
+			return null;
+
+		$sharedIds = array_map(intval(...), $this->playerValidator->findSharedUnitIds($UID, AclSections::EDITOR));
+
+		return array_values(array_unique([...$this->playerRepository->findIdsByOwner($UID), ...$sharedIds]));
 	}
 
 	/**

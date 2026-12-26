@@ -70,12 +70,53 @@ final readonly class AnalyticsReportSource implements ReportSource
 
 	public function findPlaysPerPeriod(string $uuid, ReportPeriod $period): array
 	{
-		$page  = $this->request('/v1/playlog/stats/period', $uuid, $period, ['resolution' => $period->resolution(), 'time_zone' => $period->timeZone(), 'order' => 'asc', 'limit' => self::PAGE_SIZE]);
-		$plays = [];
-		foreach ($page['items'] as $row)
-			$plays[$this->text($row, 'period')] = $this->number($row, 'plays') ?? 0;
+		$page = $this->request('/v1/playlog/stats/period', $uuid, $period, ['resolution' => $period->resolution(), 'time_zone' => $period->timeZone(), 'order' => 'asc', 'limit' => self::PAGE_SIZE]);
 
-		return $plays;
+		return $this->toPlaysPerPeriod($page['items']);
+	}
+
+	public function findPlaylistPlays(array $uuids, array $playlistIds, ReportPeriod $period): array
+	{
+		return array_map($this->toPlays(...), $this->queryPlaylists('/v1/playlog/stats/group', $uuids, $playlistIds, $period, ['sort' => 'plays', 'order' => 'desc']));
+	}
+
+	public function findPlaylistPlaysPerPlayer(array $uuids, array $playlistIds, ReportPeriod $period): array
+	{
+		return array_map($this->toPlayerPlays(...), $this->queryPlaylists('/v1/playlog/stats/group/player', $uuids, $playlistIds, $period, []));
+	}
+
+	public function findPlaylistPlaysPerPeriod(array $uuids, array $playlistIds, ReportPeriod $period): array
+	{
+		return $this->toPlaysPerPeriod($this->queryPlaylists('/v1/playlog/stats/group/period', $uuids, $playlistIds, $period, ['resolution' => $period->resolution(), 'time_zone' => $period->timeZone(), 'order' => 'asc']));
+	}
+
+	/**
+	 * @param list<string> $uuids
+	 * @param list<int> $playlistIds
+	 * @param array<string,string> $parameters
+	 * @return list<array<string,mixed>>
+	 * @throws CoreException
+	 */
+	private function queryPlaylists(string $path, array $uuids, array $playlistIds, ReportPeriod $period, array $parameters): array
+	{
+		$parameters += [
+			'player_ids'       => $uuids,
+			'content_prefixes' => array_map(static fn(int $playlistId): string => $playlistId . '-', $playlistIds),
+			'from'             => $period->from->format(DateTimeInterface::ATOM),
+			'to'               => $period->to->format(DateTimeInterface::ATOM),
+			'limit'            => self::PAGE_SIZE
+		];
+
+		$rows = [];
+		for ($number = 0; $number < self::MAX_PAGES; $number++)
+		{
+			$page = $this->client->query($path, $parameters + ['offset' => $number * self::PAGE_SIZE]);
+			array_push($rows, ...$page['items']);
+			if (count($rows) >= $page['total'] || $page['items'] === [])
+				break;
+		}
+
+		return $rows;
 	}
 
 	public function findEvents(string $uuid, ReportPeriod $period, string $minType, int $limit, int $offset): array

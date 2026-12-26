@@ -123,13 +123,9 @@ readonly class ShowReportsController
 			return $response->withHeader('Location', '/player/reports/' . (int) $player['player_id'] . '?' . $query)->withStatus(302);
 		}
 
-		$name = trim((string) preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $player['player_name']), '-');
 		$days = $tab === 'inventory' ? new DateTimeImmutable()->format('Y-m-d') : $period->firstDay() . '-' . $period->lastDay();
 
-		return $response->withBody(CsvFile::stream($rows))
-			->withHeader('Content-Type', 'text/csv; charset=utf-8')
-			->withHeader('Content-Disposition', 'attachment; filename="' . implode('-', array_filter([$name, $tab, $days])) . '.csv"')
-			->withHeader('Cache-Control', 'no-store');
+		return CsvFile::send($response, $rows, (string) $player['player_name'], $tab, $days);
 	}
 
 	/**

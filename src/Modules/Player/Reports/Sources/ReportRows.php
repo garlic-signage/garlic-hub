@@ -48,6 +48,28 @@ trait ReportRows
 
 	/**
 	 * @param array<string,mixed> $row
+	 * @return array{player_id: string, plays: int, duration_s: int}
+	 */
+	private function toPlayerPlays(array $row): array
+	{
+		return ['player_id' => $this->text($row, 'player_id'), 'plays' => $this->number($row, 'plays') ?? 0, 'duration_s' => $this->number($row, 'duration_s') ?? 0];
+	}
+
+	/**
+	 * @param list<array<string,mixed>> $rows
+	 * @return array<string,int> period => plays
+	 */
+	private function toPlaysPerPeriod(array $rows): array
+	{
+		$plays = [];
+		foreach ($rows as $row)
+			$plays[$this->text($row, 'period')] = $this->number($row, 'plays') ?? 0;
+
+		return $plays;
+	}
+
+	/**
+	 * @param array<string,mixed> $row
 	 * @return array{event_time: string, event_type: string, event_source: string, event_name: string, metadata: array<string,string>}
 	 */
 	private function toEvent(array $row): array

@@ -65,6 +65,15 @@ class PlayerRepository extends SqlBase
 	}
 
 	/**
+	 * @return list<int>
+	 * @throws Exception
+	 */
+	public function findIdsByOwner(int $UID): array
+	{
+		return array_map(intval(...), array_column($this->findAllByWithFields(['player_id'], [Where::equals('UID', $UID)]), 'player_id'));
+	}
+
+	/**
 	 * The first players by name for an autocomplete, null as ids means all players.
 	 *
 	 * @param list<int>|null $playerIds
@@ -78,6 +87,16 @@ class PlayerRepository extends SqlBase
 			$where[] = Where::in('player_id', $playerIds);
 
 		return $this->findAllByWithFields(['player_id', 'player_name'], $where, [], ['first' => 0, 'max' => 20], '', [['sort' => 'player_name']]);
+	}
+
+	/**
+	 * @param list<int>|null $playerIds null means all players
+	 * @return list<array<string,mixed>>
+	 * @throws Exception
+	 */
+	public function findLocations(?array $playerIds): array
+	{
+		return $this->findAllByWithFields(['player_id', 'uuid', 'player_name', 'location_name', 'location_city'], $playerIds === null ? [] : [Where::in('player_id', $playerIds)], [], [], '', [['sort' => 'player_name']]);
 	}
 
 	/**

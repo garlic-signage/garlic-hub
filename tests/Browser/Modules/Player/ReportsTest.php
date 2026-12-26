@@ -76,4 +76,30 @@ class ReportsTest extends BrowserTestCase
 		$lines = $this->client()->executeAsyncScript('const done = arguments[0]; fetch(document.querySelector(".report-filter button[formaction]").formAction + "?tab=played").then((answer) => answer.text()).then((text) => done(text.trim().split("\\r\\n").length));');
 		static::assertSame(601, $lines, 'The titles and all 600 plays.');
 	}
+
+	public function testTheReportsOfAPlaylist(): void
+	{
+		if (!is_executable(self::DUCKDB))
+			static::markTestSkipped('DuckDB is needed.');
+
+		$this->loadFixture('acl/users.sql');
+		$this->loadFixture('acl/players.sql');
+		$this->loadFixture('playlists/playlists.sql');
+		$this->connection->executeStatement("UPDATE player SET location_name = 'Filiale ' || player_id, location_city = 'Berlin' WHERE player_id < 4");
+		$this->deployment()->changeSettings('player', ['Reports' => ['enabled' => '1', 'server' => 'internal']]);
+		$this->write('playlog_hourly', "SELECT p.uuid AS player_id, '1-' || (1 + floor(sqrt(i % 40)))::INT AS content_id, date_trunc('hour', (now() AT TIME ZONE 'UTC')::TIMESTAMP - to_hours(i * p.step))::TIMESTAMP AS hour, 2::BIGINT AS plays, 30::BIGINT AS duration_s FROM range(100) t(i), (VALUES ('11111111-1111-4111-8111-111111111111', 1), ('33333333-3333-4333-8333-333333333333', 2)) p(uuid, step)");
+
+		$this->login('admin');
+		$this->visit('/playlists');
+		$this->click('.playlist-contextmenu[data-action-id="1"]');
+		$this->click('.context-menu .reports a');
+		$this->waitForVisible('canvas[data-chart]');
+		static::assertSame(2, $this->client()->executeScript('return [...document.querySelectorAll("canvas[data-chart]")].filter((canvas) => Chart.getChart(canvas) !== undefined).length'));
+		$this->visit('/playlists/reports/1?tab=players');
+		static::assertStringContainsString('Filiale 3, Berlin', $this->text('.report-table'));
+		$this->click('.report-table a');
+		$this->waitForVisible('canvas[data-chart]');
+		static::assertSame('1', $this->client()->executeScript('return document.querySelector("select[name=player_id]").value'));
+		$this->assertNoErrors();
+	}
 }

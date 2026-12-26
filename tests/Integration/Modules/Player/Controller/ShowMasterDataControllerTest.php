@@ -147,6 +147,17 @@ class ShowMasterDataControllerTest extends PlayerControllerTestCase
 		static::assertSame('Köln', $this->row(3)['location_city']);
 	}
 
+	public function testTheOwnerChangesTheDataOfHisPlayerButDoesNotGiveItAway(): void
+	{
+		$this->actingAs(3);
+
+		static::assertArrayNotHasKey('UID', $this->fields($this->show(3)));
+		$this->assertRedirect($this->store(['player_id' => '3', 'UID' => '2'] + self::MASTER_DATA));
+
+		static::assertSame(3, (int) $this->row(3)['UID']);
+		static::assertSame('Köln', $this->row(3)['location_city']);
+	}
+
 	public function testThePlayerOfAnotherUserIsNeitherShownNorChanged(): void
 	{
 		$this->actingAs(2);

@@ -34,6 +34,7 @@ Editor and viewer are general bits of the module. Which units a user gets is set
 |-------------------------------|:----:|:---:|:----:|:------:|:-----:|
 | Module admin                  | ✓    | ✓   | ✓    | ✓      | ✓     |
 | Owner of a playlist           | ✓    | ✓   | ✓    | ✓      |       |
+| Owner of a player             | ✓    | ✓   | ✓    |        |       |
 | Editor of the unit            | ✓    | ✓   | ✓    |        |       |
 | Viewer of the unit            | ✓    | ✓   |      |        |       |
 
@@ -44,7 +45,8 @@ Modules differ in the details:
   (`Playlists\Services\PlaylistRelease`). The home page shows how many playlists wait (see below).
   Only the admin of a playlist locks its items. All others can only view and move a locked item, and cannot restore an
   older version of the playlist as long as it has one (`Playlists\Services\ItemsService`).
-- **Players**: who may edit a player sees its reports. The remote maintenance (commands, configuration, firmware and
+- **Players**: the owner edits his own players without a role or a share, but does not delete them
+  (`Player\Services\AclValidator`). Who may edit a player sees its reports. The remote maintenance (commands, configuration, firmware and
   the choice of the reports) is only for the admin of the player (`Player\Services\PlayerRemoteService`).
 - **Mediapool**: folders are shared one by one, a sub folder does not inherit the rights of its parent.
   The owner of a folder has all rights on it. An editor may upload into a shared folder but not change the

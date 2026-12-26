@@ -67,6 +67,21 @@ readonly class CsvPreparer
 	}
 
 	/**
+	 * @param list<array{player_id: int, name: string, location: string, plays: int, duration_s: int, percent: float}> $players
+	 * @return iterable<list<int|string|null>>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function preparePlayers(array $players): iterable
+	{
+		return $this->rows(
+			[$this->translate('reports_players'), $this->translate('location'), $this->translate('reports_plays'), $this->translate('reports_duration') . ' (s)', '%'],
+			$players,
+			static fn(array $player): array => [$player['name'], $player['location'], $player['plays'], $player['duration_s'], number_format($player['percent'], 1, ',', '')]
+		);
+	}
+
+	/**
 	 * @param iterable<array{event_time: string, event_type: string, event_source: string, event_name: string, metadata: array<string,string>}> $events
 	 * @return iterable<list<int|string|null>>
 	 * @throws CoreException

@@ -11,16 +11,16 @@
 		{{#filter}}
 		<label>{{LANG_FROM}} <input type="date" name="from" value="{{FROM}}" required></label>
 		<label>{{LANG_UNTIL}} <input type="date" name="until" value="{{UNTIL}}" required></label>
-		{{#min_type}}
-		<label>{{LANG_MIN_TYPE}}
-			<select name="min_type">
+		{{#select}}
+		<label>{{LANG_SELECT}}
+			<select name="{{NAME}}">
 				<option value="">{{LANG_ALL}}</option>
 				{{#option}}
 				<option value="{{OPTION}}" {{SELECTED}}>{{LANG_OPTION}}</option>
 				{{/option}}
 			</select>
 		</label>
-		{{/min_type}}
+		{{/select}}
 		<button type="submit">{{LANG_FILTER}}</button>
 		{{/filter}}
 		<button type="submit" formaction="{{PAGE}}/csv"><i class="bi bi-download"></i> CSV</button>
@@ -73,6 +73,19 @@
 		</div>
 	</div>
 	{{/statistics}}
+
+	{{#players}}
+	<table class="report-table">
+		<thead>
+			<tr><th>{{LANG_PLAYER}}</th><th>{{LANG_LOCATION}}</th><th class="number">{{LANG_PLAYS}}</th><th class="number">{{LANG_DURATION}}</th><th class="number">%</th></tr>
+		</thead>
+		<tbody>
+			{{#row}}
+			<tr><td><a href="{{LINK}}">{{NAME}}</a></td><td>{{LOCATION}}</td><td class="number">{{PLAYS}}</td><td class="number">{{DURATION}}</td><td class="number">{{PERCENT}}</td></tr>
+			{{/row}}
+		</tbody>
+	</table>
+	{{/players}}
 
 	{{#events}}
 	<table class="report-table">

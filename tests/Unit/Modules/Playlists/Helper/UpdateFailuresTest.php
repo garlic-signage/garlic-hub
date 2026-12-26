@@ -24,6 +24,7 @@ namespace Tests\Unit\Modules\Playlists\Helper;
 use App\Framework\Controller\JsonResponseHandler;
 use App\Framework\Exceptions\ModuleException;
 use App\Framework\Localization\Translate\Translator;
+use App\Modules\Playlists\Contracts\PlaylistReportsInterface;
 use App\Modules\Playlists\Helper\Items\Orchestrator as ItemsOrchestrator;
 use App\Modules\Playlists\Helper\Items\ResponseBuilder as ItemsResponseBuilder;
 use App\Modules\Playlists\Helper\Playlists\Orchestrator as PlaylistsOrchestrator;
@@ -76,7 +77,8 @@ class UpdateFailuresTest extends TestCase
 			new ZonesSchema(),
 			$aclValidator,
 			$this->createStub(AclGrantService::class),
-			$this->createStub(UserSession::class)
+			$this->createStub(UserSession::class),
+			$this->createStub(PlaylistReportsInterface::class)
 		);
 	}
 
