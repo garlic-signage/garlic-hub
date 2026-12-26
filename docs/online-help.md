@@ -11,6 +11,9 @@ The question mark in the head of a page opens the help beside the page. It is on
 The file is a piece of HTML with a `<h1>`, without `<html>` and `<body>`. It is part of the source code and is not escaped: never put
 input of users into it. Inline scripts are blocked.
 
+A translation keeps the headings and the ids of the English file (`HelpFilesTest`). Names of buttons and fields are the ones of the
+`.ini` files of the language.
+
 ## Sections
 
 The help opens at the first section which exists: the one of the open tab, of the part of the page with `data-help`, of the page.
@@ -30,7 +33,7 @@ A modal dialog gets its own question mark when it, or an element in it, has `dat
 ## Images
 
 They are in `public/images/help/` and are included with `/images/help/<name>.png`. Use them sparingly: a screenshot has the language in which
-it was taken and has to be taken again when the page changes.
+it was taken (`player-menu.png` English, `player-menu-de.png` German) and has to be taken again when the page changes.
 
 ## Code
 

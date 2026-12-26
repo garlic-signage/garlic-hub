@@ -1,0 +1,65 @@
+<h1>Player</h1>
+<p>
+	Ein Player meldet sich selbst an: Tragen Sie am Gerät die Adresse von garlic-hub als Content-URL ein. Nach dem ersten Kontakt steht er in der Liste.
+</p>
+<p>
+	Der Player fragt in regelmäßigen Abständen nach Neuigkeiten. Eine Änderung, ein Kommando oder eine neue Playliste kommt mit seiner nächsten Abfrage an, nicht sofort.
+</p>
+<img src="/images/help/player-menu-de.png" alt="Die Aktionen eines Players" loading="lazy">
+
+<h2>Aktionen eines Players</h2>
+<ul>
+	<li><strong>Playliste auswählen und zuordnen:</strong> Nur eine exportierte Playliste hat etwas zum Abspielen.</li>
+	<li><strong>Sende Playliste zum Player (Push):</strong> Der Player bekommt sie sofort. Nur für Player, die garlic-hub direkt erreicht, siehe <em>Verbindung</em> in der Fernwartung.</li>
+	<li><strong>Vorschau:</strong> spielt die zugeordnete Playliste im Browser ab.</li>
+</ul>
+<p>
+	Ein Eintrag fehlt, wenn Sie das Recht dazu nicht haben oder wenn er nicht möglich ist, zum Beispiel die Vorschau ohne Playliste.
+</p>
+
+<h2 id="help-share">Freigeben</h2>
+<p>
+	Ein Editor darf den Player ändern, aber weder löschen noch freigeben. Sie können nur für Benutzer freigeben, die in diesem Modul die Rolle Editor oder Viewer haben. Eine Änderung wird sofort gespeichert.
+</p>
+
+<h2 id="help-master-data">Stammdaten</h2>
+<p>
+	Besitzer und Standort des Players. Der Standort steht auch in den Reporten der Playlisten und Medien. Um sich Tipparbeit zu sparen, übernehmen Sie Besitzer oder Standort von einem anderen Player. Die übernommenen Daten werden erst mit <em>Speichern</em> gespeichert.
+</p>
+
+<h2 id="help-reports">Reporte</h2>
+<p>
+	Der Eintrag ist da, wenn ein Admin die Reporte in den Systemeinstellungen eingeschaltet hat. Zusätzlich muss jeder Report in der Fernwartung des Players eingeschaltet sein.
+</p>
+<h3 id="help-reports-played">Abspielungen</h3>
+<p>Jede einzelne Abspielung. Aufgezeichnet werden nur Medien, die in den Einstellungen des Playlisteneintrags auf <em>Protokollierbar</em> gestellt sind.</p>
+<h3 id="help-reports-statistics">Abspielstatistik</h3>
+<p>Die Abspielungen pro Medium. Dieselbe Datei in mehreren Playlisten wird zusammengezählt.</p>
+<h3 id="help-reports-events">Ereignisse</h3>
+<p>Was der Player selbst meldet, zum Beispiel eine Datei, die er nicht laden konnte. <em>Schweregrad ab</em> blendet die harmlosen aus.</p>
+<h3 id="help-reports-system">System</h3>
+<p>Prozessor, Arbeitsspeicher, Speicherplatz und Temperatur im Verlauf.</p>
+<h3 id="help-reports-connection">Verbindung</h3>
+<p>Wann der Player bei garlic-hub nach Neuigkeiten gefragt hat. Ein Ausfall heißt nur, dass keine Abfrage ankam: Der Player kann ohne Verbindung weiterspielen.</p>
+<h3 id="help-reports-inventory">Inventar</h3>
+<p>Die Dateien, die jetzt auf dem Player sind, und die, die er noch lädt.</p>
+
+<h2 id="help-remote">Fernwartung</h2>
+<p>
+	Nur für Admins. Dem Player muss eine Playliste zugeordnet sein, sonst holt er Kommandos und Konfiguration nicht ab. Der garlic-player braucht außerdem einen Supervisor, zum Beispiel den garlic-launcher: Ohne ihn gibt es nur die Tabs <em>Reporte</em> und <em>Verbindung</em>.
+</p>
+<h3 id="help-remote-commands">Kommandos</h3>
+<p>
+	Die gewählten Kommandos warten, bis der Player sie abholt. Für ein Firmware-Update wählen Sie die Datei aus dem Medienpool und setzen das Häkchen. Schlägt der Download fehl, setzen Sie das Häkchen noch einmal.
+</p>
+<p>
+	<strong>Achtung:</strong> Eine Firmware, die nicht zum Gerät passt, kann es unbrauchbar machen.
+</p>
+<h3 id="help-remote-configuration">Konfiguration</h3>
+<p>
+	Bei einem leeren Feld behält der Player seinen eigenen Wert. Ohne Wochentag gibt es keinen geplanten Neustart. Vorsicht mit der <em>URL zu den Inhalten</em>: Mit einer falschen meldet sich der Player nicht mehr bei garlic-hub und lässt sich nur noch vor Ort korrigieren.
+</p>
+<h3 id="help-remote-reports">Reporte</h3>
+<p>Welche Reporte dieser Player sendet.</p>
+<h3 id="help-remote-connectivity">Verbindung</h3>
+<p>Die Adresse, unter der garlic-hub den Player im selben Netzwerk erreicht. Sie wird gebraucht, um eine Playliste zu senden (Push).</p>

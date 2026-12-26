@@ -1,0 +1,42 @@
+<h1>System</h1>
+
+<h2 id="help-settings">Systemeinstellungen</h2>
+<p>
+	Die Einstellungen gelten für die ganze Installation. Sie sehen nur die Module, in denen Sie Modul-Admin sind. Jeder Tab wird für sich gespeichert.
+</p>
+
+<h3 id="help-settings-users">Benutzer</h3>
+<p>
+	<strong>Zwei-Faktor-Authentifizierung:</strong> gilt sofort. Wer sie noch nicht eingerichtet hat, erreicht bis dahin nur sein eigenes Konto. Benutzer, die sich per SSO anmelden, werden nicht danach gefragt.
+</p>
+
+<h3 id="help-settings-mediapool">Medienpool</h3>
+<p>Die Grenzen gelten für neue Uploads. Der Webserver hat eine eigene Grenze: Eine größere Datei scheitert dort, egal was hier steht.</p>
+
+<h3 id="help-settings-player">Player</h3>
+<ul>
+	<li><strong>Reporte aktivieren:</strong> Erst dann gibt es bei den Playern die Reporte. Welche ein Player sendet, stellen Sie in seiner Fernwartung ein.</li>
+	<li><strong>Intern:</strong> garlic-hub speichert die Reporte selbst. Dafür muss im Tab <em>System</em> der Scheduler eingeschaltet sein.</li>
+	<li><strong>Extern:</strong> Abspielungen, Ereignisse und Systemberichte gehen an einen garlic-analytics-Server. Das Inventar und die Ergebnisse der Kommandos kommen weiter zu garlic-hub und brauchen ebenfalls den Scheduler.</li>
+	<li><strong>API-Adresse und API-Schlüssel:</strong> Damit zeigt garlic-hub die Reporte des externen Servers an. Der Schlüssel braucht die Scopes (Berechtigungen) <code>read</code> und <code>ingest</code>.</li>
+</ul>
+
+<h3 id="help-settings-playlists">Playlisten</h3>
+<ul>
+	<li><strong>Standard-Laufzeit:</strong> für neue Einträge ohne eigene Laufzeit, zum Beispiel Bilder und Vorlagen.</li>
+	<li><strong>Standard-Lautstärke, -Einpassung, -Ausrichtung:</strong> für alle Einträge ohne eigenen Wert. Die Player bekommen eine Änderung nach dem nächsten Export.</li>
+	<li><strong>Freigabe:</strong> Editoren und Besitzer melden die Playliste zur Freigabe an, ein Admin exportiert sie. Jede Änderung braucht eine neue Freigabe.</li>
+</ul>
+
+<h3 id="help-settings-system">System</h3>
+<ul>
+	<li><strong>Scheduler:</strong> erledigt alle 5 Minuten die Aufgaben im Hintergrund. Reporte und Audit-Log brauchen ihn.</li>
+	<li><strong>Audit-Log:</strong> zeichnet fehlgeschlagene Anmeldungen und Änderungen an Benutzern, Rechten und Einstellungen auf. Ältere Einträge werden nach den eingestellten Tagen gelöscht.</li>
+	<li><strong>Versionierung:</strong> bewahrt ältere Versionen von Playlisten und Vorlagen auf, damit sie sich wiederherstellen lassen.</li>
+</ul>
+
+<h2 id="help-audit">Audit-Log</h2>
+<p><em>Wer</em> hat die Änderung gemacht, <em>Betroffen</em> ist der Benutzer, dessen Konto oder Rechte geändert wurden. Das Log lässt sich nicht bearbeiten.</p>
+
+<h2 id="help-update">Update</h2>
+<p>Gibt es nur auf dem Raspberry-Pi-Image. Automatische Updates schalten Sie in den Systemeinstellungen im Tab <em>System</em> ein.</p>

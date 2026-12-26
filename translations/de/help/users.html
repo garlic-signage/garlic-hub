@@ -1,0 +1,66 @@
+<h1>Benutzerverwaltung</h1>
+<p>
+	Ein neuer Benutzer hat keine Rechte. Legen Sie ihn an, geben Sie den Link für das Passwort weiter und vergeben Sie danach die Rechte.
+</p>
+<p>
+	<strong>Löschen:</strong> Der Medienordner des Benutzers wird mitgelöscht, seine anderen Inhalte bleiben. Das lässt sich nicht rückgängig machen, der Status <em>Gesperrt</em> schon.
+</p>
+
+<h2 id="help-new">Neuer Benutzer</h2>
+<p>
+	Nach dem Speichern bekommen Sie einen Link, mit dem der Benutzer sein Passwort setzt. Kopieren Sie ihn gleich und schicken Sie ihn selbst: garlic-hub verschickt keine E-Mails und zeigt den Link nur einmal an. Er gilt 24 Stunden.
+</p>
+
+<h2 id="help-edit">Stammdaten</h2>
+<ul>
+	<li><strong>Status:</strong> Nur <em>Registriert</em> und <em>Admin</em> können sich anmelden. <em>Unverifiziert</em> ist, wer sein Passwort noch nicht gesetzt hat. Der Status gibt keine Rechte.</li>
+	<li><strong>Passwort zurücksetzen:</strong> Das alte Passwort ist sofort weg und der Benutzer wird abgemeldet. Sie bekommen einen neuen Link, der 2 Stunden gilt.</li>
+	<li><strong>2FA zurücksetzen:</strong> für einen Benutzer, der sein Handy verloren hat.</li>
+	<li><strong>Auf SSO umstellen:</strong> löscht das Passwort. Danach meldet sich der Benutzer über den SSO-Anbieter an, mit derselben E-Mail.</li>
+</ul>
+
+<h2 id="help-rights">Rechte</h2>
+<p>Jedes Modul hat seine eigenen Rollen. Eine Änderung wird sofort gespeichert. Niemand kann seine eigenen Rechte ändern.</p>
+<ul>
+	<li><strong>Modul-Admin:</strong> darf im Modul alles, vergibt dessen Rollen und gibt frei.</li>
+	<li><strong>Editor:</strong> darf ändern, was für ihn in dieser Rolle freigegeben ist.</li>
+	<li><strong>Viewer:</strong> darf nur verwenden, was für ihn in dieser Rolle freigegeben ist, zum Beispiel eine Vorlage in einer Playliste.</li>
+</ul>
+<p>
+	Editor und Viewer allein zeigen noch nichts: Fügen Sie unter den Rollen die freigegebenen Einheiten hinzu oder geben Sie sie im Modul selbst frei. Was Benutzer selbst anlegen, gehört ihnen auch ohne Freigabe.
+</p>
+
+<h2 id="help-sso">SSO-Anbieter</h2>
+<p>Single Sign-on: Die Benutzer melden sich mit ihrem Konto bei Google, Entra ID, Okta oder einem anderen OpenID-Connect-Anbieter an.</p>
+<ol>
+	<li>Registrieren Sie garlic-hub beim Anbieter, mit der Redirect-URI von dieser Seite.</li>
+	<li>Tragen Sie die Client-ID und das Client-Secret von dort ein.</li>
+	<li>Schalten Sie den Anbieter ein. Die Anmeldeseite bekommt einen Knopf.</li>
+</ol>
+<p><strong>Issuer-URL:</strong></p>
+<ul>
+	<li>Google: <code>https://accounts.google.com</code></li>
+	<li>Entra ID: <code>https://login.microsoftonline.com/&lt;Tenant-ID&gt;/v2.0</code></li>
+	<li>Okta: <code>https://&lt;Ihre Organisation&gt;.okta.com</code></li>
+	<li>Keycloak: <code>https://&lt;Host&gt;/realms/&lt;Realm&gt;</code></li>
+</ul>
+<ul>
+	<li><strong>Erste Anmeldung:</strong> legt den Benutzer ohne Rechte an. Die vergeben Sie danach.</li>
+	<li><strong>Erlaubte Domains:</strong> wer sich anmelden darf, nach der Domain der E-Mail. Bei Google sind sie Pflicht, weil jeder ein Google-Konto haben kann.</li>
+	<li><strong>Entra ID:</strong> Fügen Sie dort dem ID-Token den optionalen Claim (eine Zusatzangabe) <code>xms_edov</code> hinzu. Ohne ihn wird jede Anmeldung abgelehnt.</li>
+	<li><strong>Vorhandene Benutzer mit Passwort:</strong> werden nicht von selbst übernommen. Nutzen Sie beim Benutzer <em>Auf SSO umstellen</em>.</li>
+</ul>
+
+<h2 id="help-llm">Sprach- und Bildmodelle</h2>
+<p>
+	Tragen Sie zuerst einen Anbieter ein. Danach legen Sie für jede Aufgabe fest, wer welches Modell nutzt. Ist eine Aufgabe aus, fehlen ihre Helfer auf den Seiten.
+</p>
+<ul>
+	<li><strong>Texte:</strong> Texte korrigieren, kürzen und übersetzen, Bilder im Vorlagen-Editor vorschlagen und eine Playliste nach Thema füllen.</li>
+	<li><strong>Bilder verschlagworten:</strong> schlägt im Medienpool Schlagworte und Beschreibungen vor.</li>
+	<li><strong>Bilder erzeugen:</strong> ein Tab im Uploader des Medienpools.</li>
+</ul>
+<ul>
+	<li><strong>Eigene Modelle der Benutzer:</strong> Jeder Benutzer trägt Anbieter und Modell in seinem eigenen Konto ein.</li>
+	<li><strong>Lokale Modelle:</strong> Mit einem Server wie Ollama in Ihrem Netzwerk verlässt nichts das Netzwerk.</li>
+</ul>

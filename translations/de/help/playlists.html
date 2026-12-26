@@ -1,0 +1,101 @@
+<h1>Playlisten</h1>
+<p>
+	Eine Änderung erreicht die Player erst nach <em>Für Player exportieren</em>. Bis dahin spielen sie den zuletzt exportierten Stand.
+</p>
+
+<h2>Modus</h2>
+<ul>
+	<li><strong>Master:</strong> wird Playern zugeordnet. Nur hier können Einträge einen Trigger haben.</li>
+	<li><strong>Intern:</strong> ist ein Baustein, der in andere Playlisten eingefügt wird.</li>
+	<li><strong>Multizone:</strong> teilt den Bildschirm in Zonen auf. Jede Zone spielt eine Master-Playliste.</li>
+</ul>
+<p>Der Modus lässt sich später nicht ändern.</p>
+
+<h2>Aktionen einer Playliste</h2>
+<p>
+	<em>Löschen</em> fehlt, solange die Playliste einem Player zugeordnet ist oder in einer anderen Playliste steckt, und bei Playlisten, die nur für Sie freigegeben sind.
+</p>
+
+<h2 id="help-share">Freigeben</h2>
+<p>
+	Ein Editor darf die Playliste ändern, aber weder löschen noch freigeben. Ein Viewer darf sie nur verwenden, zum Beispiel in einer Zone. Sie können nur für Benutzer freigeben, die in diesem Modul die Rolle Editor oder Viewer haben. Eine Änderung wird sofort gespeichert.
+</p>
+
+<h2 id="help-versions">Versionen</h2>
+<p>
+	Jeder Export wird als Version gespeichert. Wenn Sie eine wiederhergestellt haben, prüfen Sie die Playliste und exportieren Sie sie. Medien, die es nicht mehr gibt, fehlen darin.
+</p>
+
+<h2 id="help-settings">Einstellungen</h2>
+<p>
+	<strong>Zeitlimit:</strong> wie viele Sekunden die Einträge des Besitzers zusammen dauern dürfen, 0 heißt ohne Limit. Für Admins gilt es nicht. In eine Playliste mit Zeitlimit lassen sich keine anderen Playlisten einfügen.
+</p>
+
+<h2 id="help-compose">Playlisteneditor</h2>
+<p>
+	Wählen Sie bei <i class="bi bi-plus-circle"></i>, was Sie einfügen wollen, und ziehen Sie es in die Playliste. Um einen Eintrag zu verschieben, ziehen Sie ihn.
+</p>
+<ul>
+	<li><strong>Laufzeit:</strong> Klicken Sie auf die Zeit eines Eintrags, um sie zu ändern. Der Pfeil im Feld setzt den Standard.</li>
+	<li><strong>Zufälliges Abspielen:</strong> spielt die Einträge in zufälliger Reihenfolge. <em>Einträge pro Durchlauf</em> begrenzt, wie viele davon in einem Durchlauf gespielt werden.</li>
+	<li><strong>Playlisten einfügen:</strong> bietet die internen Playlisten an. Wenn Sie eine solche Playliste ändern, exportieren Sie nur diese.</li>
+	<li><strong>Für Player exportieren:</strong> Ist die Freigabe eingeschaltet, meldet der Knopf die Playliste nur zur Freigabe an. Ein Admin exportiert sie dann.</li>
+</ul>
+<h3>Knöpfe eines Eintrags</h3>
+<ul>
+	<li><i class="bi bi-eye"></i> Vorschau</li>
+	<li><i class="bi bi-link"></i> Eingefügte Playliste öffnen</li>
+	<li><i class="bi bi-alarm"></i> Bedingtes Abspielen</li>
+	<li><i class="bi bi-lightning"></i> Trigger</li>
+	<li><i class="bi bi-pencil"></i> Inhalt einer Vorlage oder eines Widgets bearbeiten</li>
+	<li><i class="bi bi-gear"></i> Einstellungen</li>
+</ul>
+<p>Ein farbiger Knopf hat Werte. Fehlen alle Knöpfe außer der Vorschau, hat ein Admin den Eintrag gesperrt.</p>
+
+<h3 id="help-compose-conditional-play">Bedingtes Abspielen</h3>
+<p>
+	Der Eintrag wird nur gespielt, wenn alles passt: Zeitraum, Uhrzeit und Wochentag. Sonst überspringt ihn der Player. Es zählt die Uhr des Players.
+</p>
+
+<h3 id="help-compose-trigger">Trigger</h3>
+<p>
+	Ein Eintrag mit Trigger wird nicht mehr in der normalen Reihenfolge gespielt. Er startet nur, wenn einer seiner Trigger auslöst, und unterbricht dann die Playliste.
+</p>
+<ul>
+	<li><strong>Triggerzeitpunkt:</strong> zu einer bestimmten Zeit, einmal oder wiederholt.</li>
+	<li><strong>Zugriffstaste:</strong> wenn diese Taste auf einer Tastatur am Player gedrückt wird.</li>
+	<li><strong>Touch/Klickevent:</strong> wenn der gewählte Eintrag berührt wird, während er zu sehen ist.</li>
+	<li><strong>Netzwerktrigger:</strong> wenn der Player diesen Text über das Netzwerk bekommt.</li>
+</ul>
+
+<h3 id="help-compose-item-settings">Einstellungen eines Eintrags</h3>
+<ul>
+	<li><strong>Deaktiviert:</strong> Der Player lädt den Eintrag, spielt ihn aber nicht.</li>
+	<li><strong>Gesperrt:</strong> Andere können den Eintrag nur ansehen und verschieben. Sperren kann nur ein Admin.</li>
+	<li><strong>Protokollierbar:</strong> Der Player zeichnet jede Abspielung für die Reporte auf.</li>
+	<li><strong>Skalierungsart und Ausrichtung:</strong> wie ein Bild oder Video in den Bildschirm oder die Zone eingepasst wird.</li>
+</ul>
+
+<h2 id="help-compose-multizone">Multizoneneditor</h2>
+<p>
+	Fügen Sie Zonen hinzu oder nehmen Sie eine Layout-Vorlage. Ziehen Sie eine Zone, um sie zu verschieben oder zu skalieren, oder geben Sie die genauen Werte ein. Jede Zone braucht eine Playliste, die vor der Multizonen-Playliste exportiert sein muss.
+</p>
+<ul>
+	<li><strong>Zonen übereinander:</strong> Ein Rechtsklick auf eine Zone ändert die Reihenfolge. Eine verdeckte Zone wählen Sie in der <em>Zonenauswahl</em>.</li>
+	<li><strong>Exporteinheit:</strong> <em>Prozent</em> passt auf Bildschirme mit verschiedenen Auflösungen, <em>Pixel</em> nur auf die eingestellte.</li>
+	<li><strong>Tasten:</strong> Pfeile verschieben um 1 Pixel, mit Umschalt um 50. Strg+D dupliziert die Zone, Entf löscht sie.</li>
+</ul>
+<p>
+	<em>Speichern</em> sichert nur die Zonen, die Player bekommen sie nach dem Export. Wenn Sie die Playliste einer Zone ändern, exportieren Sie nur diese.
+</p>
+
+<h2 id="help-reports">Reporte</h2>
+<p>
+	Die Abspielungen aller Medien dieser Playliste, auch die aus eingefügten Playlisten und Zonen. Aufgezeichnet werden nur Einträge, die auf <em>Protokollierbar</em> gestellt sind.
+</p>
+<h3 id="help-reports-statistics">Abspielstatistik</h3>
+<p>Die Abspielungen pro Medium, für alle Player oder einen davon.</p>
+<h3 id="help-reports-players">Player</h3>
+<p>
+	Wo die Playliste lief. Alle Medien werden zusammengezählt: Zwei Medien, die je zweimal liefen, sind vier Abspielungen. Ein Klick auf einen Player zeigt die einzelnen Medien.
+</p>
