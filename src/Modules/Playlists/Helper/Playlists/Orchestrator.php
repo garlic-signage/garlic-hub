@@ -34,6 +34,8 @@ use App\Modules\Auth\UserSession;
 use App\Modules\Playlists\Contracts\PlaylistReportsInterface;
 use App\Modules\Playlists\Helper\Datatable\Parameters;
 use App\Modules\Playlists\Helper\FillDefault;
+use App\Modules\Playlists\Helper\PlaylistProperties;
+use App\Modules\Playlists\Helper\Transition;
 use App\Modules\Playlists\Services\AclValidator;
 use App\Modules\Playlists\Services\PlaylistsDatatableService;
 use App\Modules\Playlists\Services\PlaylistsService;
@@ -154,12 +156,16 @@ class Orchestrator
 		if ($fillDefault === null)
 			return $this->responseBuilder->invalidFillDefault($response);
 
+		$transition = Transition::create($this->input['transition'] ?? null, $this->input['transition_duration'] ?? null);
+		if ($transition === null)
+			return $this->responseBuilder->invalidTransition($response);
+
 		// the number of the items which are played, 0 for all
 		$picking = $this->optionalInt('shuffle_picking');
 		if ($picking === null)
 			return $this->responseBuilder->missingPickingValue($response);
 
-		$data = $this->playlistsService->storeSettings($this->playlistId, $this->scalarText('shuffle') === '1', $picking, $fillDefault);
+		$data = $this->playlistsService->storeSettings($this->playlistId, $this->scalarText('shuffle') === '1', $picking, new PlaylistProperties($fillDefault, $transition));
 		if ($data['affected'] === 0)
 			return $this->responseBuilder->playlistNotFound($response);
 

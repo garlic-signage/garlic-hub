@@ -23,6 +23,7 @@ namespace App\Modules\Playlists\Helper\ItemSettings;
 
 use App\Modules\Playlists\Helper\ExportSmil\Utils\Properties;
 use App\Modules\Playlists\Helper\ItemFit;
+use App\Modules\Playlists\Helper\Transition;
 
 /**
  * Checks the settings sent by the editor and reduces them to the known ones. The editor sends only the fields it has:
@@ -34,7 +35,7 @@ class Schema
 
 	/**
 	 * @param array<mixed> $input
-	 * @return array{disabled?:bool, locked?:bool, loggable?:bool, fit?:string, media_align?:string}|null null when the input is invalid
+	 * @return array{disabled?:bool, locked?:bool, loggable?:bool, fit?:string, media_align?:string, transition?:Transition}|null null when the input is invalid
 	 */
 	public function parse(array $input): ?array
 	{
@@ -64,6 +65,15 @@ class Schema
 				return null;
 
 			$settings['media_align'] = $input['media_align'];
+		}
+
+		if (array_key_exists('transition', $input))
+		{
+			$transition = Transition::create($input['transition'], $input['transition_duration'] ?? null);
+			if ($transition === null)
+				return null;
+
+			$settings['transition'] = $transition;
 		}
 
 		return $settings;

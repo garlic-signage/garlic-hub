@@ -56,7 +56,13 @@ abstract class Media extends Base implements ItemInterface
 		return $this->collectAttributes().
 			'region="screen" src="'.Xml::escape($this->link).'" '. $this->determineDuration().
 			$this->properties->getFit().
-			$this->properties->getMediaAlign();
+			$this->properties->getMediaAlign().
+			$this->collectTransition();
+	}
+
+	protected function collectTransition(): string
+	{
+		return $this->properties->getTransition();
 	}
 
 	protected function collectParameters(): string

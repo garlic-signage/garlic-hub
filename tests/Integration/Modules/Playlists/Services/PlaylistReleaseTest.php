@@ -25,7 +25,7 @@ use App\Framework\Exceptions\AccessDeniedException;
 use App\Framework\Exceptions\TranslatableModuleException;
 use App\Framework\Localization\Translate\Translator;
 use App\Modules\Auth\UserSession;
-use App\Modules\Playlists\Helper\FillDefault;
+use App\Modules\Playlists\Helper\PlaylistProperties;
 use App\Modules\Playlists\Dashboard\PlaylistsDashboard;
 use App\Modules\Playlists\Services\AclValidator;
 use App\Modules\Playlists\Services\ExportService;
@@ -158,7 +158,7 @@ class PlaylistReleaseTest extends ContainerTestCase
 		$this->actingAs(2);
 		$this->release->requestRelease(1);
 
-		$this->container->get(PlaylistsService::class)->storeSettings(1, true, 0, FillDefault::INHERIT);
+		$this->container->get(PlaylistsService::class)->storeSettings(1, true, 0, PlaylistProperties::fromStored(''));
 
 		static::assertSame('in_progress', $this->releaseStatus(1));
 	}

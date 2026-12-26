@@ -111,7 +111,7 @@ class UpdateFailuresTest extends TestCase
 		$playlistsService->method('storeSettings')->willReturn(['affected' => 0, 'playlist_metrics' => []]);
 		$orchestrator = $this->playlists($playlistsService);
 
-		$orchestrator->setInput(['playlist_id' => '1', 'shuffle' => '1', 'shuffle_picking' => '2', 'fill_default' => ''])->validate(new Response());
+		$orchestrator->setInput(['playlist_id' => '1', 'shuffle' => '1', 'shuffle_picking' => '2', 'fill_default' => '', 'transition' => ''])->validate(new Response());
 
 		$this->assertError($orchestrator->delete(new Response()), 'Playlist not found.');
 		$this->assertError($orchestrator->storeSettings(new Response()), 'Playlist not found.');

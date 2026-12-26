@@ -23,7 +23,7 @@ namespace Tests\Integration\Modules\Playlists\Services;
 
 use App\Framework\Exceptions\AccessDeniedException;
 use App\Framework\Exceptions\NotFoundException;
-use App\Modules\Playlists\Helper\FillDefault;
+use App\Modules\Playlists\Helper\PlaylistProperties;
 use App\Modules\Playlists\Services\PlaylistsService;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Integration\Support\ContainerTestCase;
@@ -135,7 +135,7 @@ class PlaylistAccessTest extends ContainerTestCase
 	{
 		$this->actingAs(2);
 
-		$this->playlistsService->storeSettings(1, true, 0, FillDefault::INHERIT);
+		$this->playlistsService->storeSettings(1, true, 0, PlaylistProperties::fromStored(''));
 
 		static::assertSame(1, (int) $this->connection->fetchOne('SELECT shuffle FROM playlists WHERE playlist_id = 1'));
 	}
@@ -146,7 +146,7 @@ class PlaylistAccessTest extends ContainerTestCase
 
 		try
 		{
-			$this->playlistsService->storeSettings(2, true, 0, FillDefault::INHERIT);
+			$this->playlistsService->storeSettings(2, true, 0, PlaylistProperties::fromStored(''));
 			static::fail('Expected AccessDeniedException');
 		}
 		catch (AccessDeniedException)

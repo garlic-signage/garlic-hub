@@ -27,8 +27,11 @@
 			{{/regions}}
 		</layout>
 		{{/layout}}
+		{{#transitions}}
+		<transition xml:id="{{TRANSITION_ID}}" type="{{TRANSITION_TYPE}}" dur="{{TRANSITION_DURATION}}s" />
+		{{/transitions}}
 	</head>
-	<body fillDefault="remove">
+	<body fillDefault="{{FILL_DEFAULT}}">
 		<excl repeatCount="indefinite">
 			{{#standby_times}}
 			<priorityClass>

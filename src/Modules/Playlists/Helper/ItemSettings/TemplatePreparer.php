@@ -27,6 +27,8 @@ use App\Framework\Localization\Translate\Translator;
 use App\Framework\TemplateEngine\AdapterInterface;
 use App\Modules\Playlists\Helper\ExportSmil\Utils\Properties;
 use App\Modules\Playlists\Helper\ItemFit;
+use App\Modules\Playlists\Helper\Transition;
+use App\Modules\Playlists\Helper\TransitionOptions;
 
 /**
  * The form with the settings of an item. It has only the fields the item and the user may have.
@@ -38,7 +40,7 @@ readonly class TemplatePreparer
 	public function __construct(private Translator $translator, private AdapterInterface $template) {}
 
 	/**
-	 * @param array{disabled:bool, locked:bool, loggable:bool, fit:string, media_align:string, can_lock:bool, can_log:bool, can_scale:bool, ...} $settings
+	 * @param array{disabled:bool, locked:bool, loggable:bool, fit:string, media_align:string, transition:Transition, can_lock:bool, can_log:bool, can_scale:bool, can_transition:bool, ...} $settings
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
@@ -60,6 +62,12 @@ readonly class TemplatePreparer
 				'LANG_MEDIA_ALIGN' => $this->translator->translate('item_media_align', self::MODULE_NAME),
 				'fits'   => $this->options('fit_selects', array_column(ItemFit::cases(), 'value'), $settings['fit']),
 				'aligns' => $this->options('media_align_selects', Properties::MEDIA_ALIGNS, $settings['media_align'])
+			] : [],
+			'can_transition' => $settings['can_transition'] ? [
+				'LANG_TRANSITION'          => $this->translator->translate('transition', self::MODULE_NAME),
+				'LANG_TRANSITION_DURATION' => $this->translator->translate('transition_duration', self::MODULE_NAME),
+				'TRANSITION_DURATION'      => $settings['transition']->duration,
+				'transitions'              => TransitionOptions::build($this->translator, 'inherit_playlist', $settings['transition']->type)
 			] : []
 		]);
 	}

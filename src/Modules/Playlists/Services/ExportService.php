@@ -36,8 +36,10 @@ use App\Modules\Playlists\Helper\ExportSmil\PlaylistContent;
 use App\Modules\Playlists\Helper\FillDefault;
 use App\Modules\Playlists\Helper\ItemType;
 use App\Modules\Playlists\Helper\PlaylistMode;
+use App\Modules\Playlists\Helper\PlaylistProperties;
 use App\Modules\Playlists\Helper\ReleaseStatus;
 use App\Modules\Playlists\Helper\TemplateItemName;
+use App\Modules\Playlists\Helper\Transition;
 use Doctrine\DBAL\Exception;
 use League\Flysystem\FilesystemException;
 use Psr\Log\LoggerInterface;
@@ -160,10 +162,25 @@ class ExportService extends AbstractBaseService
 
 		$this->playlistContent->init($playlist, $results['items'])->build();
 		$this->localSmilWriter->initExport($playlist['playlist_id']);
-		$this->localSmilWriter->writeSMILFiles($this->playlistContent, FillDefault::tryFrom((string) ($playlist['fill_default'] ?? '')) ?? FillDefault::INHERIT);
+		$this->localSmilWriter->writeSMILFiles($this->playlistContent, $this->determineFillDefault($playlist));
 		$this->nameLegacyTemplateImages($results['items']);
 
 		return $results['playlist_metrics']->toPlaylistTableArray();
+	}
+
+	/**
+	 * A transition needs the picture of the medium before: with an own one, of the playlist or of a medium, the
+	 * pictures stay, unless the playlist says something else. For the default the index does it.
+	 *
+	 * @param array<string,mixed> $playlist
+	 */
+	private function determineFillDefault(array $playlist): FillDefault
+	{
+		$fillDefault = PlaylistProperties::fromStored($playlist['properties'] ?? null)->fillDefault;
+		if ($fillDefault === FillDefault::INHERIT && Transition::findAll($this->playlistContent->getContentElements()) !== [])
+			return FillDefault::TRANSITION;
+
+		return $fillDefault;
 	}
 
 	/**

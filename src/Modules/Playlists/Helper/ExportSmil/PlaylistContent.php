@@ -35,6 +35,7 @@ use App\Modules\Playlists\Helper\ItemDatasource;
 use App\Modules\Playlists\Helper\ItemFlags;
 use App\Modules\Playlists\Helper\ItemType;
 use App\Modules\Playlists\Helper\PlaylistMode;
+use App\Modules\Playlists\Helper\PlaylistProperties;
 use App\Modules\Playlists\Helper\TemplateItemName;
 
 /**
@@ -114,8 +115,13 @@ class PlaylistContent
 			}
 		}
 
+		$transition = PlaylistProperties::fromStored($this->playlist['properties'] ?? null)->transition->toProperties();
 		foreach ($this->items as $item)
 		{
+			// the medium without an own transition has the one of the playlist
+			if ($transition !== [] && !isset($item['properties']['transition']))
+				$item['properties'] = $transition + $item['properties'];
+
 			switch ($item['item_type'])
 			{
 				case ItemType::MEDIAPOOL->value;

@@ -49,6 +49,11 @@ class ResponseBuilder extends BaseResponseBuilder
 		return $this->jsonResponseHandler->jsonError($response, 'Fill default not valid.');
 	}
 
+	public function invalidTransition(ResponseInterface $response): ResponseInterface
+	{
+		return $this->jsonResponseHandler->jsonError($response, 'Transition not valid.');
+	}
+
 	public function zoneSaveFailed(ResponseInterface $response): ResponseInterface
 	{
 		return $this->jsonResponseHandler->jsonError($response, 'Multizone could not be saved');

@@ -28,6 +28,7 @@ use App\Framework\TemplateEngine\AdapterInterface;
 use App\Modules\Player\Entities\PlayerEntity;
 use App\Modules\Player\IndexCreation\Builder\TemplatePreparer;
 use App\Modules\Playlists\Collector\Builder\PlaylistBuilderFactory;
+use App\Modules\Playlists\Helper\Transition;
 use Exception;
 use League\Flysystem\FilesystemException;
 
@@ -74,6 +75,10 @@ class IndexCreator
 		$templateData = $this->templatePreparer
 			->setPlayerEntity($playerEntity)
 			->setPlaylistStructure($playlistStructure)
+			->setDefaultTransition(Transition::create(
+				$config->getConfigValue('transition', 'playlists', 'Defaults'),
+				$config->getConfigValue('transition_duration', 'playlists', 'Defaults')
+			))
 			->prepare($indexTemplate)
 			->getTemplateData()
 		;

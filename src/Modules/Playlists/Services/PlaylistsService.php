@@ -32,7 +32,7 @@ use App\Framework\Exceptions\UserException;
 use App\Framework\Helper\Serialization;
 use App\Framework\Services\AbstractBaseService;
 use App\Modules\Auth\UserSession;
-use App\Modules\Playlists\Helper\FillDefault;
+use App\Modules\Playlists\Helper\PlaylistProperties;
 use App\Modules\Playlists\Helper\ReleaseStatus;
 use App\Modules\Playlists\Repositories\PlaylistsRepository;
 use Doctrine\DBAL\Exception;
@@ -84,10 +84,10 @@ class PlaylistsService extends AbstractBaseService
 	 * @throws ModuleException
 	 * @throws FrameworkException
 	 */
-	public function storeSettings(int $playlistId, bool $shuffle, int $shufflePicking, FillDefault $fillDefault): array
+	public function storeSettings(int $playlistId, bool $shuffle, int $shufflePicking, PlaylistProperties $properties): array
 	{
 		$playlist = $this->loadPureById($playlistId);
-		$settings = ['shuffle' => (int) $shuffle, 'shuffle_picking' => $shufflePicking, 'fill_default' => $fillDefault->value];
+		$settings = ['shuffle' => (int) $shuffle, 'shuffle_picking' => $shufflePicking, 'properties' => $properties->toStored()];
 		$affected = $this->update($playlistId, $settings + ['release_status' => ReleaseStatus::IN_PROGRESS->value]);
 		// prevent reloading playlist with new values
 		$playlistMetrics = $this->playlistMetricsCalculator->calculateFromPlaylistData($settings + $playlist)->toFrontendArray();

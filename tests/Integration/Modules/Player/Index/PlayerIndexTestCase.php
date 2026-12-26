@@ -40,15 +40,20 @@ use App\Modules\Player\IndexCreation\UserAgentHandler;
 use App\Modules\Player\Repositories\PlayerIndexRepository;
 use App\Modules\Player\Reports\ConnectLog;
 use App\Modules\Player\Services\PlayerIndexService;
+use App\Modules\Playlists\Collector\Builder\BuildHelper;
 use App\Modules\Playlists\Collector\Builder\PlaylistBuilderFactory;
 use App\Modules\Playlists\Collector\ContentReader;
+use App\Modules\Playlists\Collector\ExternalContentReader;
+use App\Modules\Playlists\Collector\SimplePlaylistStructureFactory;
 use App\Shared\Branding\BrandingFiles;
 use App\Shared\Branding\BrandingStore;
 use App\Shared\Branding\PlaceholderImage;
+use GuzzleHttp\Client;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
+use Psr\Log\NullLogger;
 use Tests\Integration\Support\ContainerTestCase;
 
 /**
@@ -96,8 +101,12 @@ abstract class PlayerIndexTestCase extends ContainerTestCase
 	{
 		$config  = $this->config($edition, $container);
 		$logger  = new Logger('test', [$this->logs]);
+		$files   = new Filesystem(new LocalFilesystemAdapter($this->directory));
 		$creator = new IndexCreator(
-			$this->container->get(PlaylistBuilderFactory::class),
+			new PlaylistBuilderFactory(
+				new BuildHelper(new ContentReader($config, $files), new ExternalContentReader($files, new Client(), 'var/smil/playlists'), new NullLogger()),
+				new SimplePlaylistStructureFactory()
+			),
 			new IndexTemplateSelector(),
 			new IndexFile(new Filesystem(new LocalFilesystemAdapter($this->directory)), $logger),
 			new TemplatePreparer(new PreparerFactory()),
@@ -110,6 +119,16 @@ abstract class PlayerIndexTestCase extends ContainerTestCase
 			$logger,
 			new ConnectLog($config, $this->directory . '/connects', $logger)
 		);
+	}
+
+	/**
+	 * The items of the playlist 1 as its export writes them.
+	 */
+	protected function writePlaylistItems(string $items): void
+	{
+		mkdir($this->directory . '/var/smil/playlists/1', 0775, true);
+		foreach (['items' => $items, 'prefetch' => '', 'exclusive' => ''] as $file => $content)
+			file_put_contents($this->directory . '/var/smil/playlists/1/' . $file . '.smil', $content);
 	}
 
 	/**

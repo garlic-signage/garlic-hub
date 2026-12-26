@@ -18,11 +18,18 @@
 */
 'use strict';
 
+import {TransitionFields} from "../TransitionFields.js";
+
 /**
  * The form has only the fields the item and the user may have, a missing one is not sent.
  */
 export class ItemSettingsForm
 {
+	init()
+	{
+		ItemSettingsForm.#transitionFields().init();
+	}
+
 	collectValues()
 	{
 		const values = {};
@@ -39,6 +46,13 @@ export class ItemSettingsForm
 				values[name] = select.value;
 		}
 
-		return values;
+		const transitionFields = ItemSettingsForm.#transitionFields();
+
+		return transitionFields.exists() ? {...values, ...transitionFields.collectValues()} : values;
+	}
+
+	static #transitionFields()
+	{
+		return new TransitionFields("item_transition", "item_transition_duration");
 	}
 }

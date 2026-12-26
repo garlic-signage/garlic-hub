@@ -196,6 +196,7 @@ class ShowSettingsControllerTest extends TestCase
 			self::setting(new SettingField('Defaults', 'muted', SettingType::SWITCH, 'muted'), '0', '1'),
 			self::setting(new SettingField('Defaults', 'volume', SettingType::NUMBER, 'volume', 0, 100), '80', '100'),
 			self::setting(new SettingField('Defaults', 'duration', SettingType::NUMBER, 'duration'), '15', '15'),
+			self::setting(new SettingField('Defaults', 'fade', SettingType::DECIMAL, 'fade', 0.1, 10), '1.5', '1'),
 			self::setting(new SettingField('Defaults', 'fit', SettingType::SELECT, 'fit', options: ['meet', 'slice', 'fill']), 'slice', 'meet'),
 			['changed' => true] + self::setting(new SettingField('Defaults', 'key', SettingType::SECRET, 'key'), '', ''),
 		]]);
@@ -205,8 +206,9 @@ class ShowSettingsControllerTest extends TestCase
 		static::assertSame([['PLACEHOLDER' => '••••••••']], array_pop($fields)['is_secret']);
 		static::assertSame([
 			['is_switch' => ['CHECKED' => ''], 'is_number' => [], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: system.value_on'],
-			['is_switch' => [], 'is_number' => ['MIN' => 0, 'MAX' => 100], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 100'],
-			['is_switch' => [], 'is_number' => ['MIN' => '', 'MAX' => ''], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 15'],
+			['is_switch' => [], 'is_number' => ['MIN' => 0, 'MAX' => 100, 'STEP' => '1'], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 100'],
+			['is_switch' => [], 'is_number' => ['MIN' => '', 'MAX' => '', 'STEP' => '1'], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 15'],
+			['is_switch' => [], 'is_number' => ['MIN' => 0.1, 'MAX' => 10, 'STEP' => '0.1'], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 1'],
 			['is_switch' => [], 'is_number' => [], 'is_text' => [], 'is_select' => ['options' => [
 				['OPTION' => 'meet', 'LANG_OPTION' => 'meet', 'SELECTED' => ''],
 				['OPTION' => 'slice', 'LANG_OPTION' => 'slice', 'SELECTED' => 'selected'],

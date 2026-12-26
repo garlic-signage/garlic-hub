@@ -38,6 +38,8 @@ function page(release = '0')
 			<input type="checkbox" value="1" id="toggleShuffle">
 			<select id="shufflePicking"></select>
 			<select id="fillDefault"><option value=""></option><option value="freeze"></option><option value="transition"></option></select>
+			<select id="transition"><option value=""></option><option value="none"></option><option value="fade"></option></select>
+			<input type="number" id="transitionDuration">
 			<button type="button" id="cancelPlaylistSettings"></button>
 		</form>
 	</dialog>
@@ -144,7 +146,7 @@ async function click(element, type = 'click')
 
 function playlist(changes = {})
 {
-	return {shuffle: 0, shuffle_picking: 0, export_time: '2026-11-10 10:00:00', last_update: '2026-11-10 09:00:00', release_status: '', ...changes};
+	return {shuffle: 0, shuffle_picking: 0, fill_default: '', transition: '', transition_duration: 1, export_time: '2026-11-10 10:00:00', last_update: '2026-11-10 09:00:00', release_status: '', ...changes};
 }
 
 Deno.test('the metrics show duration, number of items and size', () =>
@@ -166,6 +168,8 @@ async function openSettings(page, changes = {}, metrics = METRICS)
 	page.dialog.showModal = () => page.dialog.setAttribute('open', '');
 	page.dialog.close     = () => page.dialog.removeAttribute('open');
 	page.fill  = page.document.getElementById('fillDefault');
+	page.transition = page.document.getElementById('transition');
+	page.duration   = page.document.getElementById('transitionDuration');
 	page.gear  = page.document.getElementById('playlistSettings');
 	page.error = page.document.getElementById('playlistSettingsError');
 	page.properties.setOptions(playlist(changes));
@@ -219,14 +223,30 @@ Deno.test('the settings are saved together, close the dialog and ask for the exp
 	page.shuffle.checked = true;
 	page.picking.value   = '2';
 	page.fill.value      = 'transition';
+	page.transition.value = 'fade';
+	page.duration.value   = '1.5';
 	assertEquals(isNotified(page), false);
 
 	await save(page);
 
-	assertEquals(page.service.calls, [['storeSettings', 7, {shuffle: 1, shuffle_picking: 2, fill_default: 'transition'}]]);
+	assertEquals(page.service.calls, [['storeSettings', 7, {shuffle: 1, shuffle_picking: 2, fill_default: 'transition', transition: 'fade', transition_duration: 1.5}]]);
 	assertEquals([isOpen(page), isNotified(page), text(page, 'playlistDuration'), page.gear.classList.contains('icon-values-setted')], [false, true, '00:01:00', true]);
 	await click(page.gear);
-	assertEquals([page.shuffle.checked, page.picking.value, page.fill.value], [true, '2', 'transition']);
+	assertEquals([page.shuffle.checked, page.picking.value, page.fill.value, page.transition.value, page.duration.value], [true, '2', 'transition', 'fade', '1.5']);
+});
+
+Deno.test('only a transition has a duration, and it colours the gear', async () =>
+{
+	using page = createPage();
+	await openSettings(page, {transition: 'fade', transition_duration: 2.5});
+	assertEquals([page.transition.value, page.duration.value, page.duration.disabled, page.gear.classList.contains('icon-values-setted')], ['fade', '2.5', false, true]);
+
+	for (const [type, disabled] of [['none', true], ['fade', false], ['', true]])
+	{
+		page.transition.value = type;
+		await click(page.transition, 'change');
+		assertEquals(page.duration.disabled, disabled, type);
+	}
 });
 
 Deno.test('cancel and close save nothing, the next time the stored settings are there', async () =>

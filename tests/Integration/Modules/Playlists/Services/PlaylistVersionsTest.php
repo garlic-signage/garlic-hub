@@ -406,7 +406,7 @@ class PlaylistVersionsTest extends ContainerTestCase
 		$snapshot = json_decode((string) $this->connection->fetchOne('SELECT snapshot FROM unit_versions'), true);
 		static::assertIsArray($snapshot);
 		static::assertIsArray($snapshot['playlist']);
-		static::assertEqualsCanonicalizing(['time_limit', 'shuffle', 'shuffle_picking', 'fill_default', 'layout', 'external_playlist_link'], array_keys($snapshot['playlist']));
+		static::assertEqualsCanonicalizing(['time_limit', 'shuffle', 'shuffle_picking', 'properties', 'layout', 'external_playlist_link'], array_keys($snapshot['playlist']));
 	}
 
 	public function testOtherFieldsInAVersionDoNotComeBack(): void

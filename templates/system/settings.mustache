@@ -14,7 +14,7 @@
 				<input type="checkbox" id="{{ID}}" name="settings[{{NAME}}]" value="1" {{CHECKED}} data-depends-on="{{DEPENDS_ON}}" data-depends-option="{{DEPENDS_OPTION}}" {{DISABLED}}>
 				{{/is_switch}}
 				{{#is_number}}
-				<input type="number" id="{{ID}}" name="settings[{{NAME}}]" value="{{VALUE}}" min="{{MIN}}" max="{{MAX}}" data-depends-on="{{DEPENDS_ON}}" data-depends-option="{{DEPENDS_OPTION}}" {{DISABLED}}>
+				<input type="number" id="{{ID}}" name="settings[{{NAME}}]" value="{{VALUE}}" min="{{MIN}}" max="{{MAX}}" step="{{STEP}}" data-depends-on="{{DEPENDS_ON}}" data-depends-option="{{DEPENDS_OPTION}}" {{DISABLED}}>
 				{{/is_number}}
 				{{#is_text}}
 				<input type="text" id="{{ID}}" name="settings[{{NAME}}]" value="{{VALUE}}" data-depends-on="{{DEPENDS_ON}}" data-depends-option="{{DEPENDS_OPTION}}" {{DISABLED}}>

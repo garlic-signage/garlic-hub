@@ -154,7 +154,7 @@ readonly class ShowSettingsController
 				'DEPENDS_OPTION' => $field->dependsOnOption ?? '',
 				'DISABLED'      => $disabled[$name] ? 'disabled' : '',
 				'is_switch'     => $field->type === SettingType::SWITCH ? ['CHECKED' => $setting['value'] === '1' ? 'checked' : ''] : [],
-				'is_number'     => $field->type === SettingType::NUMBER ? ['MIN' => $field->min ?? '', 'MAX' => $field->max ?? ''] : [],
+				'is_number'     => in_array($field->type, [SettingType::NUMBER, SettingType::DECIMAL], true) ? ['MIN' => $field->min ?? '', 'MAX' => $field->max ?? '', 'STEP' => $field->type === SettingType::DECIMAL ? '0.1' : '1'] : [],
 				'is_text'       => $field->type === SettingType::TEXT ? [[]] : [],
 				'is_url'        => $field->type === SettingType::URL ? [['REQUIRED' => $field->required ? 'required' : '']] : [],
 				'is_secret'     => $field->type === SettingType::SECRET ? [['PLACEHOLDER' => $setting['changed'] ? '••••••••' : '']] : [],

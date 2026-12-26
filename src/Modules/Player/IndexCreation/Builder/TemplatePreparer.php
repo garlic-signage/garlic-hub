@@ -27,6 +27,8 @@ use App\Modules\Player\Enums\TemplateIndexFiles;
 use App\Modules\Player\IndexCreation\Builder\Preparers\PlaylistPreparer;
 use App\Modules\Player\IndexCreation\Builder\Preparers\PreparerFactory;
 use App\Modules\Playlists\Collector\Contracts\PlaylistStructureInterface;
+use App\Modules\Playlists\Helper\FillDefault;
+use App\Modules\Playlists\Helper\Transition;
 use Exception;
 
 /**
@@ -38,6 +40,7 @@ class TemplatePreparer
 	private PlayerEntity $playerEntity;
 	private PlaylistStructureInterface $playlistStructure;
 	private readonly PreparerFactory $preparerFactory;
+	private ?Transition $defaultTransition = null;
 
 	/** @var list<array<string,mixed>> */
 	private array $meta = [];
@@ -70,6 +73,15 @@ class TemplatePreparer
 	}
 
 	/**
+	 * The transition of the settings, for the media without an own one.
+	 */
+	public function setDefaultTransition(?Transition $defaultTransition): static
+	{
+		$this->defaultTransition = $defaultTransition;
+		return $this;
+	}
+
+	/**
 	 * @return array<string, mixed>
 	 */
 	public function getTemplateData(): array
@@ -86,6 +98,7 @@ class TemplatePreparer
 		{
 			case TemplateIndexFiles::GARLIC:
 				$this->prepareForGarlic();
+				$this->prepareTransitions();
 				break;
 			case TemplateIndexFiles::XMP2XXX:
 				$this->prepareForIAdea();
@@ -112,6 +125,23 @@ class TemplatePreparer
 
 		$this->playlist = $playlist->prepare();
 		$this->setTemplateData();
+	}
+
+	/**
+	 * The definitions of the transitions which the media name. With a default the pictures stay until the next medium,
+	 * otherwise there is nothing to fade from.
+	 */
+	private function prepareTransitions(): void
+	{
+		$isDefaultPlayed = $this->defaultTransition?->isPlayed() === true;
+		$transitions     = $isDefaultPlayed ? [Transition::DEFAULT_ID => $this->defaultTransition] : [];
+		$transitions    += Transition::findAll($this->playlistStructure->getItems() . $this->playlistStructure->getExclusive());
+
+		$this->templateData['transitions'] = [];
+		foreach ($transitions as $id => $transition)
+			$this->templateData['transitions'][] = ['TRANSITION_ID' => $id, 'TRANSITION_TYPE' => $transition->type->value, 'TRANSITION_DURATION' => $transition->duration];
+
+		$this->templateData['FILL_DEFAULT'] = ($isDefaultPlayed ? FillDefault::TRANSITION : FillDefault::REMOVE)->value;
 	}
 
 	/**

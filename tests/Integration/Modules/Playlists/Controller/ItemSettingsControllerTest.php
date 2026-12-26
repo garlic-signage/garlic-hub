@@ -74,11 +74,11 @@ class ItemSettingsControllerTest extends PlaylistsControllerTestCase
 	public static function forms(): array
 	{
 		return [
-			'an image'                    => [2, 1, ['disabled', 'loggable', 'fit', 'media_align']],
-			'a video'                     => [2, 2, ['disabled', 'loggable', 'fit', 'media_align']],
+			'an image'                    => [2, 1, ['disabled', 'loggable', 'fit', 'media_align', 'transition', 'transition_duration']],
+			'a video'                     => [2, 2, ['disabled', 'loggable', 'fit', 'media_align', 'transition', 'transition_duration']],
 			'a nested playlist'           => [2, 3, ['disabled']],
-			'a pdf'                       => [2, 4, ['disabled', 'loggable']],
-			'an image for the admin'      => [1, 1, ['disabled', 'locked', 'loggable', 'fit', 'media_align']],
+			'a pdf'                       => [2, 4, ['disabled', 'loggable', 'transition', 'transition_duration']],
+			'an image for the admin'      => [1, 1, ['disabled', 'locked', 'loggable', 'fit', 'media_align', 'transition', 'transition_duration']],
 			'a playlist for the admin'    => [1, 3, ['disabled', 'locked']],
 		];
 	}
@@ -139,6 +139,38 @@ class ItemSettingsControllerTest extends PlaylistsControllerTestCase
 		static::assertSame(4, $this->flags(1));
 	}
 
+	public function testTheTransitionIsSavedAndGoesBackToTheOneOfThePlaylist(): void
+	{
+		$this->actingAs(2);
+		static::assertStringContainsString('<option value="" selected>', $this->form(1));
+
+		$saved = $this->save(1, ['fit' => 'slice', 'transition' => 'fade', 'transition_duration' => 2.5]);
+		static::assertEquals(['fit' => 'slice', 'transition' => 'fade', 'transition_duration' => 2.5], unserialize($saved['properties']));
+		$html = $this->form(1);
+		static::assertStringContainsString('<option value="fade" selected>', $html);
+		static::assertStringContainsString('value="2.5"', $html);
+
+		// a missing field stays as it is
+		static::assertSame($saved['properties'], $this->save(1, ['disabled' => false])['properties']);
+		static::assertEquals(['fit' => 'slice', 'transition' => 'none'], unserialize($this->save(1, ['transition' => 'none'])['properties']));
+		static::assertSame(['fit' => 'slice'], unserialize($this->save(1, ['transition' => ''])['properties']));
+	}
+
+	/**
+	 * A nested playlist has its own transition, audio shows nothing.
+	 */
+	public function testANestedPlaylistAndAudioHaveNoTransition(): void
+	{
+		$this->connection->executeStatement("UPDATE playlists_items SET mimetype = 'audio/mpeg' WHERE item_id = 2");
+		$this->actingAs(2);
+
+		foreach ([2, 3] as $itemId)
+		{
+			static::assertStringNotContainsString('item_transition', $this->form($itemId));
+			static::assertSame('', $this->save($itemId, ['transition' => 'fade', 'transition_duration' => 1])['properties']);
+		}
+	}
+
 	public function testWhatTheItemOrTheUserMayNotHaveIsIgnored(): void
 	{
 		$this->actingAs(2);
@@ -159,6 +191,9 @@ class ItemSettingsControllerTest extends PlaylistsControllerTestCase
 			'an unknown scaling'   => [['fit' => 'stretch']],
 			'a scaling as list'    => [['fit' => ['fill']]],
 			'an unknown alignment' => [['media_align' => 'left']],
+			'an unknown transition' => [['transition' => 'dissolve', 'transition_duration' => 1]],
+			'a fade without a duration' => [['transition' => 'fade']],
+			'a fade which is too long' => [['transition' => 'fade', 'transition_duration' => 11]],
 			'an alignment as list' => [['media_align' => ['center']]],
 		];
 	}

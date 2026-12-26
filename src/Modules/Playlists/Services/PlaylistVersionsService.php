@@ -49,7 +49,7 @@ class PlaylistVersionsService
 {
 	private const string MODULE_NAME = 'playlists';
 	// what the composer changes, not the name, the owner or the mode
-	private const array PLAYLIST_FIELDS = ['time_limit', 'shuffle', 'shuffle_picking', 'fill_default', 'layout', 'external_playlist_link'];
+	private const array PLAYLIST_FIELDS = ['time_limit', 'shuffle', 'shuffle_picking', 'properties', 'layout', 'external_playlist_link'];
 
 	public function __construct(
 		private readonly PlaylistsService $playlistsService,

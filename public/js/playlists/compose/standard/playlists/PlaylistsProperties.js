@@ -17,6 +17,7 @@
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 import {Utils} from "../../../../core/Utils.js";
+import {TransitionFields} from "../TransitionFields.js";
 
 export class PlaylistsProperties
 {
@@ -26,12 +27,13 @@ export class PlaylistsProperties
 	#toggleShuffle    = document.getElementById("toggleShuffle");
 	#shufflePicking   = document.getElementById("shufflePicking");
 	#fillDefault      = document.getElementById("fillDefault");
+	#transitionFields = new TransitionFields("transition", "transitionDuration");
 	#playerExport     = document.getElementById("playerExport");
 	#settingsButton   = document.getElementById("playlistSettings");
 	#settingsDialog   = document.getElementById("playlistSettingsDialog");
 	#settingsError    = document.getElementById("playlistSettingsError");
 	// as they are stored, the fields of the dialog can differ
-	#settings         = {shuffle: 0, shuffle_picking: 0, fill_default: ""};
+	#settings         = {shuffle: 0, shuffle_picking: 0, fill_default: "", transition: "", transition_duration: 1};
 	#countItems       = 0;
 	#playlistsService = null;
 	#flashMessageHandler = null;
@@ -48,6 +50,7 @@ export class PlaylistsProperties
 	{
 		this.#settingsButton.addEventListener("click", () => this.#openSettings());
 		this.#toggleShuffle.addEventListener("change", () => { this.#shufflePicking.disabled = !this.#toggleShuffle.checked; });
+		this.#transitionFields.init();
 		for (const id of ["closePlaylistSettings", "cancelPlaylistSettings"])
 			document.getElementById(id).addEventListener("click", () => this.#settingsDialog.close());
 
@@ -110,7 +113,13 @@ export class PlaylistsProperties
 
 	setOptions(playlist)
 	{
-		this.#settings = {shuffle: Number(playlist.shuffle), shuffle_picking: Number(playlist.shuffle_picking), fill_default: playlist.fill_default ?? ""};
+		this.#settings = {
+			shuffle: Number(playlist.shuffle),
+			shuffle_picking: Number(playlist.shuffle_picking),
+			fill_default: playlist.fill_default,
+			transition: playlist.transition,
+			transition_duration: playlist.transition_duration
+		};
 		this.#showSettingsState();
 		PlaylistsProperties.showExportState(playlist);
 	}
@@ -181,6 +190,7 @@ export class PlaylistsProperties
 		this.#toggleShuffle.checked   = this.#settings.shuffle === 1;
 		this.#shufflePicking.disabled = !this.#toggleShuffle.checked;
 		this.#fillDefault.value       = this.#settings.fill_default;
+		this.#transitionFields.setValues(this.#settings);
 		this.#buildPicking();
 		this.#settingsDialog.showModal();
 	}
@@ -212,7 +222,8 @@ export class PlaylistsProperties
 		const settings = {
 			shuffle: this.#toggleShuffle.checked ? 1 : 0,
 			shuffle_picking: Number(this.#shufflePicking.value),
-			fill_default: this.#fillDefault.value
+			fill_default: this.#fillDefault.value,
+			...this.#transitionFields.collectValues()
 		};
 		// the flash messages are behind the dialog
 		const result = await this.#sendSafe(() => this.#playlistsService.storeSettings(playlistId, settings), (message) => this.#showSettingsError(message));
@@ -237,7 +248,7 @@ export class PlaylistsProperties
 	 */
 	#showSettingsState()
 	{
-		this.#settingsButton.classList.toggle("icon-values-setted", this.#settings.shuffle === 1 || this.#settings.fill_default !== "");
+		this.#settingsButton.classList.toggle("icon-values-setted", this.#settings.shuffle === 1 || this.#settings.fill_default !== "" || this.#settings.transition !== "");
 	}
 
 	/**

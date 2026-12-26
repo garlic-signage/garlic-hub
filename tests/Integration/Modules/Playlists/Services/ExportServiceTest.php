@@ -179,7 +179,7 @@ class ExportServiceTest extends ContainerTestCase
 		$helper = new BuildHelper(new ContentReader($this->workspace->config, $this->workspace->filesystem), new ExternalContentReader($this->workspace->filesystem, new Client(), 'var/smil/playlists'), new NullLogger());
 		static::assertStringNotContainsString('fillDefault', $helper->collectItems(1));
 
-		$this->connection->executeStatement("UPDATE playlists SET fill_default = 'freeze' WHERE playlist_id = 2");
+		$this->connection->executeStatement("UPDATE playlists SET properties = ? WHERE playlist_id = 2", [serialize(['fill_default' => 'freeze'])]);
 		static::assertStringNotContainsString('fillDefault', $helper->collectItems(1), 'not exported yet');
 
 		$this->exportService->exportToSmil(2);
@@ -191,6 +191,40 @@ class ExportServiceTest extends ContainerTestCase
 
 		$this->workspace->filesystem->write('var/smil/playlists/1/exclusive.smil', '<priorityClass><seq begin="0" >{ITEMS_2}</seq></priorityClass>');
 		static::assertStringContainsString('<seq begin="0" fillDefault="freeze">', $helper->collectExclusives(1));
+	}
+
+	private function exportedFile(string $file, int $playlistId = 1): string
+	{
+		return $this->workspace->filesystem->read('var/smil/playlists/' . $playlistId . '/' . $file);
+	}
+
+	/**
+	 * The items 1, 2, 4 and 5 are media, 3 is a nested playlist: its media have the transition of their playlist.
+	 */
+	public function testTheMediaNameTheTransitionOfTheSettingsThePlaylistOrTheirOwn(): void
+	{
+		$this->actingAs(2);
+		$this->exportService->exportToSmil(1);
+		static::assertSame(4, substr_count($this->exportedFile('items.smil'), ' transIn="default" '));
+		static::assertSame('', $this->exportedFile('fill_default.txt'), 'the index decides');
+
+		$this->connection->update('playlists', ['properties' => serialize(['transition' => 'fade', 'transition_duration' => 1.5])], ['playlist_id' => 1]);
+		$this->connection->update('playlists_items', ['properties' => serialize(['transition' => 'barWipe', 'transition_duration' => 2.0])], ['item_id' => 1]);
+		$this->connection->update('playlists_items', ['properties' => serialize(['transition' => 'none'])], ['item_id' => 2]);
+		$this->exportService->exportToSmil(1);
+		preg_match_all('/transIn="([^"]*)"/', $this->exportedFile('items.smil'), $matches);
+		static::assertSame(['barWipe-2000', 'fade-1500', 'fade-1500'], $matches[1]);
+		static::assertSame('transition', $this->exportedFile('fill_default.txt'), 'the picture before stays for the transition');
+	}
+
+	public function testAChosenFillDefaultStaysWithATransition(): void
+	{
+		$this->actingAs(2);
+		$this->connection->update('playlists', ['properties' => serialize(['fill_default' => 'remove', 'transition' => 'fade', 'transition_duration' => 1.0])], ['playlist_id' => 1]);
+
+		$this->exportService->exportToSmil(1);
+
+		static::assertSame('remove', $this->exportedFile('fill_default.txt'));
 	}
 
 	/**

@@ -37,6 +37,7 @@ use App\Modules\Playlists\Helper\Compose\ItemThumbnailResolver;
 use App\Modules\Playlists\Helper\ItemDatasource;
 use App\Modules\Playlists\Helper\ItemFlags;
 use App\Modules\Playlists\Helper\ItemType;
+use App\Modules\Playlists\Helper\PlaylistProperties;
 use App\Modules\Playlists\Repositories\ItemsRepository;
 use Doctrine\DBAL\Exception;
 use Psr\Log\LoggerInterface;
@@ -142,7 +143,7 @@ class ItemsService extends AbstractBaseService
 
 		$playlistMetrics = $this->playlistMetricsCalculator->calculateFromPlaylistData($playlistData)->toFrontendArray();
 
-		return ['playlist_metrics' =>  $playlistMetrics, 'playlist' => $playlistData, 'items' => $items];
+		return ['playlist_metrics' =>  $playlistMetrics, 'playlist' => PlaylistProperties::fromStored($playlistData['properties'] ?? null)->toValues() + $playlistData, 'items' => $items];
 	}
 
 	/**

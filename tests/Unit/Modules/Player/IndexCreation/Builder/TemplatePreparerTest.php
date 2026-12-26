@@ -54,7 +54,7 @@ class TemplatePreparerTest extends TestCase
 	public static function templates(): array
 	{
 		return [
-			'garlic'  => [TemplateIndexFiles::GARLIC, ['meta', 'subscriptions', 'layout', 'standby_times', 'playlist']],
+			'garlic'  => [TemplateIndexFiles::GARLIC, ['meta', 'subscriptions', 'layout', 'standby_times', 'playlist', 'transitions', 'FILL_DEFAULT']],
 			'iadea'   => [TemplateIndexFiles::XMP2XXX, ['meta', 'subscriptions', 'layout', 'standby_times', 'playlist']],
 			'simple'  => [TemplateIndexFiles::SIMPLE, ['meta', 'subscriptions', 'layout', 'playlist']],
 		];

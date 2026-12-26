@@ -38,4 +38,12 @@ class Audio extends Video
 		return $ret;
 	}
 
+	/**
+	 * There is nothing to see.
+	 */
+	protected function collectTransition(): string
+	{
+		return '';
+	}
+
 }

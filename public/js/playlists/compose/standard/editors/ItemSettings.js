@@ -52,6 +52,7 @@ export class ItemSettings
 		this.#editDialog.setTitle(this.#itemData.item_name);
 		this.#editDialog.setId(this.#itemData.item_id);
 		this.#editDialog.setContent(this.#html);
+		this.#itemSettingsForm.init();
 
 		this.#editDialog.onSave(async (e) =>
 		{

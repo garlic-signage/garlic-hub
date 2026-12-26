@@ -26,6 +26,7 @@ use App\Framework\Localization\Translate\Translator;
 use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\FrameworkException;
 use App\Modules\Playlists\Helper\FillDefault;
+use App\Modules\Playlists\Helper\TransitionOptions;
 use App\Modules\Playlists\Services\PlaylistRelease;
 use Doctrine\DBAL\Exception;
 
@@ -220,6 +221,9 @@ readonly class UiTemplatesPreparer
 					'LANG_SHUFFLE' => $this->translator->translate('shuffle', self::MODULE_NAME),
 					'LANG_FILL_DEFAULT' => $this->translator->translate('fill_default', self::MODULE_NAME),
 					'fill_default' => $this->buildFillDefaults(),
+					'LANG_TRANSITION' => $this->translator->translate('transition', self::MODULE_NAME),
+					'LANG_TRANSITION_DURATION' => $this->translator->translate('transition_duration', self::MODULE_NAME),
+					'transitions' => TransitionOptions::build($this->translator, 'inherit_settings'),
 					'LANG_JS' => Json::encodeForScript([
 						'picking_all' => $this->translator->translate('all', self::MODULE_NAME),
 						...$this->buildReleaseTexts(),

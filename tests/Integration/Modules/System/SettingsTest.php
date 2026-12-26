@@ -226,7 +226,7 @@ class SettingsTest extends ContainerTestCase
 
 	public function testTheAdminChangesTheDefaultsOfThePlaylists(): void
 	{
-		$this->service->save(1, 'playlists', ['Defaults.duration' => '20', 'Defaults.volume' => '100', 'Defaults.fit' => 'fill', 'Defaults.media_align' => 'center']);
+		$this->service->save(1, 'playlists', ['Defaults.duration' => '20', 'Defaults.volume' => '100', 'Defaults.fit' => 'fill', 'Defaults.media_align' => 'center', 'Defaults.transition' => 'none', 'Defaults.transition_duration' => '1']);
 
 		static::assertSame(['Defaults' => ['duration' => '20', 'fit' => 'fill']], $this->overrides->load('playlists'));
 	}
@@ -245,12 +245,23 @@ class SettingsTest extends ContainerTestCase
 	public function testASelectAcceptsOnlyItsOptions(): void
 	{
 		$this->expectException(TranslatableModuleException::class);
-		$this->service->save(1, 'playlists', ['Defaults.duration' => '15', 'Defaults.volume' => '100', 'Defaults.fit' => 'stretch', 'Defaults.media_align' => 'center']);
+		$this->service->save(1, 'playlists', ['Defaults.duration' => '15', 'Defaults.volume' => '100', 'Defaults.fit' => 'stretch', 'Defaults.media_align' => 'center', 'Defaults.transition' => 'none', 'Defaults.transition_duration' => '1']);
+	}
+
+	public function testTheAdminSetsTheDefaultTransition(): void
+	{
+		$values = ['Defaults.duration' => '15', 'Defaults.volume' => '100', 'Defaults.fit' => 'meetBest', 'Defaults.media_align' => 'center'];
+
+		$this->service->save(1, 'playlists', $values + ['Defaults.transition' => 'barWipe', 'Defaults.transition_duration' => '1.5']);
+		static::assertSame(['Defaults' => ['transition' => 'barWipe', 'transition_duration' => '1.5']], $this->overrides->load('playlists'));
+
+		$this->expectException(TranslatableModuleException::class);
+		$this->service->save(1, 'playlists', $values + ['Defaults.transition' => 'fade', 'Defaults.transition_duration' => '0']);
 	}
 
 	public function testTheSelectShowsTheStoredOption(): void
 	{
-		$this->service->save(1, 'playlists', ['Defaults.duration' => '15', 'Defaults.volume' => '100', 'Defaults.fit' => 'slice', 'Defaults.media_align' => 'center']);
+		$this->service->save(1, 'playlists', ['Defaults.duration' => '15', 'Defaults.volume' => '100', 'Defaults.fit' => 'slice', 'Defaults.media_align' => 'center', 'Defaults.transition' => 'none', 'Defaults.transition_duration' => '1']);
 		$this->actingAs(1);
 
 		$response = $this->controller()->show(new ServerRequestFactory()->createServerRequest('GET', '/system/settings'), new Response());

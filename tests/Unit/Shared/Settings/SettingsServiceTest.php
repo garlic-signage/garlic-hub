@@ -83,6 +83,7 @@ class SettingsServiceTest extends TestCase
 					new SettingField('General', 'count', SettingType::NUMBER, 'count', 5, 10),
 					new SettingField('General', 'any', SettingType::NUMBER, 'any'),
 					new SettingField('General', 'size', SettingType::NUMBER, 'size', factor: 1048576),
+					new SettingField('General', 'seconds', SettingType::DECIMAL, 'seconds', 0.1, 10),
 					new SettingField('General', 'fit', SettingType::SELECT, 'fit', options: ['meet', 'slice']),
 					new SettingField('General', 'address', SettingType::URL, 'address'),
 					new SettingField('General', 'target', SettingType::URL, 'target', dependsOn: 'General.fit', dependsOnOption: 'slice', required: true),
@@ -91,7 +92,7 @@ class SettingsServiceTest extends TestCase
 			}
 		};
 		$defaults = new RecordingConfigLoader(['demo' => ['General' => [
-			'enabled' => '0', 'extra' => '', 'title' => 'Hub ; the name', 'count' => '5', 'any' => '0', 'size' => '1048576', 'fit' => 'meet', 'address' => '', 'target' => '', 'secret' => ''
+			'enabled' => '0', 'extra' => '', 'title' => 'Hub ; the name', 'count' => '5', 'any' => '0', 'size' => '1048576', 'seconds' => '1', 'fit' => 'meet', 'address' => '', 'target' => '', 'secret' => ''
 		]]]);
 
 		$this->service = new SettingsService($aclHelperStub, $defaults, $overridesStub, ['demo' => $schema], $auditLogStub, new Crypt($this->key = Key::createNewRandomKey()));
@@ -103,7 +104,7 @@ class SettingsServiceTest extends TestCase
 	 */
 	private static function values(array $changes = []): array
 	{
-		return array_merge(['General.enabled' => '0', 'General.extra' => '', 'General.title' => 'Hub', 'General.count' => '5', 'General.any' => '0', 'General.size' => '1', 'General.fit' => 'meet', 'General.address' => '', 'General.target' => '', 'General.secret' => ''], $changes);
+		return array_merge(['General.enabled' => '0', 'General.extra' => '', 'General.title' => 'Hub', 'General.count' => '5', 'General.any' => '0', 'General.size' => '1', 'General.seconds' => '1', 'General.fit' => 'meet', 'General.address' => '', 'General.target' => '', 'General.secret' => ''], $changes);
 	}
 
 	/**
@@ -169,8 +170,8 @@ class SettingsServiceTest extends TestCase
 		$settings = $this->service->findSettings(self::ADMIN, 'demo');
 
 		static::assertSame(self::values(), $this->formValues());
-		static::assertSame(['0', '', 'Hub', '5', '0', '1', 'meet', '', '', ''], array_column($settings, 'default'));
-		static::assertSame(array_fill(0, 10, false), array_column($settings, 'changed'));
+		static::assertSame(['0', '', 'Hub', '5', '0', '1', '1', 'meet', '', '', ''], array_column($settings, 'default'));
+		static::assertSame(array_fill(0, 11, false), array_column($settings, 'changed'));
 	}
 
 	#[Group('units')]
@@ -273,6 +274,15 @@ class SettingsServiceTest extends TestCase
 		static::assertSame('', $this->formValues()['General.address']);
 	}
 
+	public function testADecimalHasOnePlace(): void
+	{
+		foreach (['1.5' => '1.5', '2.0' => '2', '0.1' => '0.1', '1.26' => '1.3'] as $value => $stored)
+		{
+			$this->service->save(self::ADMIN, 'demo', self::values(['General.seconds' => (string) $value]));
+			static::assertSame($stored, $this->formValues()['General.seconds']);
+		}
+	}
+
 	/**
 	 * @return array<string,array{string,mixed}>
 	 */
@@ -287,6 +297,10 @@ class SettingsServiceTest extends TestCase
 			'number as float'        => ['General.count', 6.0],
 			'number with a dot'      => ['General.count', '6.5'],
 			'number as array'        => ['General.count', ['6']],
+			'decimal below the min'  => ['General.seconds', '0'],
+			'decimal above the max'  => ['General.seconds', '10.1'],
+			'decimal as text'        => ['General.seconds', '1,5'],
+			'decimal as array'       => ['General.seconds', ['1']],
 			'select of nothing'      => ['General.fit', 'stretch'],
 			'address without scheme' => ['General.address', 'logs.example.com'],
 			'address of a file'      => ['General.address', 'file:///etc/passwd'],
