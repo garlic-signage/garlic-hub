@@ -18,6 +18,7 @@
 */
 "use strict";
 import {PageTabs} from "../../core/PageTabs.js";
+import {TransitionRows} from "./TransitionRows.js";
 
 /**
  * The settings page: every tab is a form which is sent to the server. A setting which depends on a switch
@@ -28,6 +29,10 @@ document.addEventListener("DOMContentLoaded", function()
 {
 	const page = document.getElementById("systemSettings");
 	PageTabs.init(page);
+
+	const transitionsForm = document.getElementById("transitionsForm");
+	if (transitionsForm !== null)
+		new TransitionRows(transitionsForm).init();
 
 	const dependents = [...page.querySelectorAll("[data-depends-on]:not([data-depends-on=''])")];
 	const update     = () =>

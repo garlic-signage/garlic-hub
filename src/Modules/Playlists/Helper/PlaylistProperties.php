@@ -28,7 +28,7 @@ use App\Framework\Helper\Serialization;
  */
 final readonly class PlaylistProperties
 {
-	public function __construct(public FillDefault $fillDefault, public Transition $transition) {}
+	public function __construct(public FillDefault $fillDefault, public TransitionChoice $transition) {}
 
 	public static function fromStored(?string $stored): self
 	{
@@ -37,7 +37,7 @@ final readonly class PlaylistProperties
 
 		return new self(
 			(is_string($fillDefault) ? FillDefault::tryFrom($fillDefault) : null) ?? FillDefault::INHERIT,
-			Transition::fromProperties($properties)
+			TransitionChoice::fromProperties($properties)
 		);
 	}
 
@@ -50,14 +50,13 @@ final readonly class PlaylistProperties
 	}
 
 	/**
-	 * @return array{fill_default: string, transition: string, transition_duration: float} for the dialog of the composer
+	 * @return array{fill_default: string, transition: string} for the dialog of the composer
 	 */
 	public function toValues(): array
 	{
 		return [
-			'fill_default'        => $this->fillDefault->value,
-			'transition'          => $this->transition->type->value,
-			'transition_duration' => $this->transition->duration
+			'fill_default' => $this->fillDefault->value,
+			'transition'   => $this->transition->value
 		];
 	}
 }

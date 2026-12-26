@@ -31,13 +31,17 @@ use App\Modules\Auth\UserSession;
 use App\Shared\Settings\SettingField;
 use App\Shared\Settings\SettingsService;
 use App\Shared\Settings\SettingType;
+use App\Shared\Transitions\Transition;
+use App\Shared\Transitions\TransitionService;
+use App\Shared\Transitions\TransitionType;
+use App\Shared\Transitions\WipeDirection;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Flash\Messages;
 use Throwable;
 
 /**
- * The settings page: a tab per module in which the user is module admin, a form per tab.
+ * The settings page: a tab per module in which the user is module admin, a form per tab. The transitions of the playlists have a tab of their own.
  */
 readonly class ShowSettingsController
 {
@@ -45,6 +49,7 @@ readonly class ShowSettingsController
 
 	public function __construct(
 		private SettingsService $settingsService,
+		private TransitionService $transitionService,
 		private UserSession $userSession,
 		private Translator $translator,
 		private CsrfToken $csrfToken,
@@ -68,6 +73,8 @@ readonly class ShowSettingsController
 		foreach ($modules as $module)
 		{
 			$tabs[] = $this->prepareTab($module, $this->settingsService->findSettings($UID, $module));
+			if ($module === 'playlists')
+				$tabs[] = $this->prepareTransitionsTab();
 		}
 
 		$title = $this->translator->translate('settings', self::MODULE_NAME);
@@ -125,6 +132,80 @@ readonly class ShowSettingsController
 	}
 
 	/**
+	 * @throws Throwable
+	 */
+	public function storeTransitions(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+	{
+		$input = RequestInput::of($request->getParsedBody());
+		$rows  = $input->all()['transitions'] ?? [];
+
+		try
+		{
+			$this->transitionService->save($this->userSession->getUID(), is_array($rows) ? $rows : [], $input->text('default'));
+			$this->flash->addMessage('success', $this->translator->translate('settings_saved', self::MODULE_NAME));
+		}
+		catch (TranslatableModuleException $e)
+		{
+			$this->flash->addMessage('error', $this->translator->translateException($e));
+		}
+		catch (CoreException $e)
+		{
+			$this->flash->addMessage('error', $this->translator->translate('settings_not_saved', self::MODULE_NAME, ['{reason}' => $e->getMessage()]));
+		}
+
+		return $response->withHeader('Location', '/system/settings#transitions')->withStatus(302);
+	}
+
+	/**
+	 * @return array<string,mixed>
+	 */
+	private function prepareTransitionsTab(): array
+	{
+		$list  = $this->transitionService->load();
+		$texts = [];
+		foreach (['name', 'type', 'direction', 'duration', 'default', 'none', 'add', 'hint'] as $key)
+			$texts['LANG_TRANSITION_' . strtoupper($key)] = $this->translator->translate('transition_' . $key, self::MODULE_NAME);
+		$texts['LANG_REMOVE'] = $this->translator->translate('remove', 'main');
+
+		$rows = [];
+		foreach ($list->transitions as $transition)
+			$rows[] = $this->prepareTransitionRow((string) $transition->id, $transition, $transition->id === $list->defaultId);
+
+		return [
+			'MODULE'      => 'transitions',
+			'LANG_MODULE' => $this->translator->translate('transitions', self::MODULE_NAME),
+			'transitions' => [[
+				'NONE_CHECKED' => $list->findDefault() === null ? 'checked' : '',
+				'rows'         => $rows,
+				// the script copies it for a new transition
+				'new_row'      => [$this->prepareTransitionRow('new', null, false)]
+			] + $texts]
+		];
+	}
+
+	/**
+	 * @return array<string,mixed>
+	 */
+	private function prepareTransitionRow(string $key, ?Transition $transition, bool $isDefault): array
+	{
+		$options = fn(string $name, array $cases, ?string $selected): array => array_map(fn(TransitionType|WipeDirection $case): array => [
+			'OPTION'      => $case->value,
+			'LANG_OPTION' => $this->translator->translate('transition_' . $name . '_' . $case->value, self::MODULE_NAME),
+			'SELECTED'    => $case->value === $selected ? 'selected' : ''
+		], $cases);
+
+		return [
+			'ROW'        => $key,
+			'ID'         => $transition->id ?? '',
+			'NAME'       => $transition->name ?? '',
+			'DURATION'   => $transition->duration ?? 1,
+			'CHECKED'    => $isDefault ? 'checked' : '',
+			'types'      => $options('type', TransitionType::cases(), $transition?->type->value),
+			'directions' => $options('direction', WipeDirection::cases(), $transition?->direction->value)
+		];
+	}
+
+	/**
 	 * @param list<array{field:SettingField, value:string, default:string, changed:bool}> $settings
 	 * @return array<string,mixed>
 	 */
@@ -154,7 +235,7 @@ readonly class ShowSettingsController
 				'DEPENDS_OPTION' => $field->dependsOnOption ?? '',
 				'DISABLED'      => $disabled[$name] ? 'disabled' : '',
 				'is_switch'     => $field->type === SettingType::SWITCH ? ['CHECKED' => $setting['value'] === '1' ? 'checked' : ''] : [],
-				'is_number'     => in_array($field->type, [SettingType::NUMBER, SettingType::DECIMAL], true) ? ['MIN' => $field->min ?? '', 'MAX' => $field->max ?? '', 'STEP' => $field->type === SettingType::DECIMAL ? '0.1' : '1'] : [],
+				'is_number'     => $field->type === SettingType::NUMBER ? ['MIN' => $field->min ?? '', 'MAX' => $field->max ?? ''] : [],
 				'is_text'       => $field->type === SettingType::TEXT ? [[]] : [],
 				'is_url'        => $field->type === SettingType::URL ? [['REQUIRED' => $field->required ? 'required' : '']] : [],
 				'is_secret'     => $field->type === SettingType::SECRET ? [['PLACEHOLDER' => $setting['changed'] ? '••••••••' : '']] : [],

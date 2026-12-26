@@ -19,6 +19,8 @@
 */
 declare(strict_types=1);
 
+use App\Shared\Transitions\TransitionService;
+use App\Shared\Transitions\TransitionStore;
 use App\Commands\MigrateCommand;
 use App\Commands\ScheduleRunCommand;
 use App\Framework\Controller\JsonResponseHandler;
@@ -191,6 +193,14 @@ $dependencies[LayoutDataProvider::class] = DI\factory(function (ContainerInterfa
 			return is_array($user) && isset($user['UID']) && $aclHelper->isModuleAdmin((int) $user['UID'], 'system');
 		}
 	);
+});
+$dependencies[TransitionStore::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new TransitionStore($container->get(Config::class)->getPaths('settingsOverrideDir'));
+});
+$dependencies[TransitionService::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new TransitionService($container->get(TransitionStore::class), $container->get(AclHelper::class), $container->get(AuditLog::class));
 });
 $dependencies[BrandingService::class] = DI\factory(function (ContainerInterface $container)
 {

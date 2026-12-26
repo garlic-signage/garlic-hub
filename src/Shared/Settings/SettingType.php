@@ -25,8 +25,6 @@ enum SettingType: string
 {
 	case SWITCH = 'switch';
 	case NUMBER = 'number';
-	/** a number with one decimal place */
-	case DECIMAL = 'decimal';
 	case TEXT   = 'text';
 	case URL    = 'url';
 	case SELECT = 'select';

@@ -138,7 +138,7 @@ class AuditLogTest extends ContainerTestCase
 	{
 		$this->enable();
 
-		$this->container->get(SettingsService::class)->save(1, 'playlists', ['Defaults.duration' => '20', 'Defaults.volume' => '100', 'Defaults.fit' => 'meetBest', 'Defaults.media_align' => 'center', 'Defaults.transition' => 'none', 'Defaults.transition_duration' => '1']);
+		$this->container->get(SettingsService::class)->save(1, 'playlists', ['Defaults.duration' => '20', 'Defaults.volume' => '100', 'Defaults.fit' => 'meetBest', 'Defaults.media_align' => 'center']);
 
 		static::assertSame([
 			['UID' => 1, 'module' => 'playlists', 'action' => 'settings_changed', 'unit_id' => null, 'target_UID' => null, 'details' => ['changed' => ['Defaults.duration' => '20']]],
@@ -149,7 +149,7 @@ class AuditLogTest extends ContainerTestCase
 	{
 		$this->enable();
 
-		$this->container->get(SettingsService::class)->save(1, 'playlists', ['Defaults.duration' => '15', 'Defaults.volume' => '100', 'Defaults.fit' => 'meetBest', 'Defaults.media_align' => 'center', 'Defaults.transition' => 'none', 'Defaults.transition_duration' => '1']);
+		$this->container->get(SettingsService::class)->save(1, 'playlists', ['Defaults.duration' => '15', 'Defaults.volume' => '100', 'Defaults.fit' => 'meetBest', 'Defaults.media_align' => 'center']);
 
 		static::assertSame([], $this->entries());
 	}

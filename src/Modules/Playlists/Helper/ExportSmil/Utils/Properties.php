@@ -23,7 +23,7 @@ namespace App\Modules\Playlists\Helper\ExportSmil\Utils;
 
 use App\Framework\Config\Config;
 use App\Framework\Exceptions\CoreException;
-use App\Modules\Playlists\Helper\Transition;
+use App\Modules\Playlists\Helper\TransitionChoice;
 
 /**
  * A class to manage and represent properties including fit, media alignment, volume, and the transition.
@@ -34,7 +34,7 @@ class Properties
 	private string $fit;
 	private string $mediaAlign;
 	private string $volume;
-	private Transition $transition;
+	private TransitionChoice $transition;
 	public const array MEDIA_ALIGNS = ['topLeft', 'topMid', 'topRight', 'midLeft', 'center', 'midRight', 'bottomLeft', 'bottomMid', 'bottomRight'];
 	/** @var string[] */
 	private array $fits = ['fill', 'meet', 'meetBest', 'slice', 'scroll'];
@@ -49,7 +49,7 @@ class Properties
 		$this->fit        = $properties['fit'] ?? $this->config->getConfigValue('fit', 'playlists', 'Defaults');
 		$this->mediaAlign = $properties['media_align'] ?? $this->config->getConfigValue('media_align', 'playlists', 'Defaults');
 		$this->volume     = $properties['volume'] ?? $this->config->getConfigValue('volume', 'playlists', 'Defaults');
-		$this->transition = Transition::fromProperties($properties);
+		$this->transition = TransitionChoice::fromProperties($properties);
 	}
 
 	public function getFit(): string
@@ -75,7 +75,7 @@ class Properties
 
 	public function getTransition(): string
 	{
-		return $this->transition->toAttribute();
+		return $this->transition->toAttributes();
 	}
 
 }

@@ -19,6 +19,7 @@
 */
 declare(strict_types=1);
 
+use App\Shared\Transitions\TransitionStore;
 use App\Framework\Controller\JsonResponseHandler;
 use App\Framework\Database\BaseRepositories\Transactions;
 use App\Framework\Database\DuckDb;
@@ -323,7 +324,8 @@ $dependencies[IndexCreator::class] = DI\factory(function (ContainerInterface $co
 		new IndexTemplateSelector(),
 		new IndexFile($container->get('LocalFileSystem'), $container->get('ModuleLogger')),
 		new TemplatePreparer(new PreparerFactory()),
-		$container->get(AdapterInterface::class)
+		$container->get(AdapterInterface::class),
+		$container->get(TransitionStore::class)
 	);
 });
 

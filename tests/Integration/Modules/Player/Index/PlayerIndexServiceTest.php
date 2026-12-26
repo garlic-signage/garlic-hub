@@ -21,7 +21,9 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Modules\Player\Index;
 
-use App\Framework\Config\ConfigOverrides;
+use App\Shared\Transitions\Transition;
+use App\Shared\Transitions\TransitionList;
+use App\Shared\Transitions\TransitionStore;
 use App\Framework\Config\Config;
 use App\Modules\Player\Enums\PlayerModel;
 use App\Modules\Player\Enums\PlayerStatus;
@@ -153,21 +155,27 @@ class PlayerIndexServiceTest extends PlayerIndexTestCase
 	}
 
 	/**
-	 * The media of the exported playlist name the default and one own transition.
+	 * The media only name the transitions, so a change in the settings needs no export.
 	 */
-	public function testTheIndexDefinesTheTransitionsOfTheMedia(): void
+	public function testTheIndexDefinesTheTransitionsOfTheSettings(): void
 	{
 		$this->givePlayer(PlayerStatus::RELEASED->value, 1);
-		$this->writePlaylistItems('<img src="a.jpg" transIn="default" /><img src="b.jpg" transIn="barWipe-1500" />');
-
+		$this->writePlaylistItems('<img src="a.jpg" transIn="default" />');
 		$index = (string) file_get_contents($this->service()->handleIndexRequest(2, self::AGENT, [], false));
-		static::assertSame(['<transition xml:id="barWipe-1500" type="barWipe" dur="1.5s" />'], $this->transitions($index));
+		static::assertSame([], $this->transitions($index));
 		static::assertStringContainsString('<body fillDefault="remove">', $index);
 
-		// a change of the settings needs no export
-		$this->container->get(ConfigOverrides::class)->save('playlists', ['Defaults' => ['transition' => 'fade', 'transition_duration' => '0.5']]);
+		$slow = Transition::create(3, ['name' => 'Slow', 'type' => 'fade', 'duration' => 3]);
+		$wipe = Transition::create(4, ['name' => 'Up', 'type' => 'barWipe', 'direction' => 'bottomToTop', 'duration' => 0.8]);
+		static::assertNotNull($slow);
+		static::assertNotNull($wipe);
+		new TransitionStore($this->directory . '/settings')->save(new TransitionList([$slow, $wipe], 3, 5));
 		$index = (string) file_get_contents($this->service()->handleIndexRequest(2, self::AGENT, [], false));
-		static::assertSame(['<transition xml:id="default" type="fade" dur="0.5s" />', '<transition xml:id="barWipe-1500" type="barWipe" dur="1.5s" />'], $this->transitions($index));
+		static::assertSame([
+			'<transition xml:id="default" type="fade" dur="3s" />',
+			'<transition xml:id="transition-3" type="fade" dur="3s" />',
+			'<transition xml:id="transition-4" type="barWipe" subtype="topToBottom" direction="reverse" dur="0.8s" />'
+		], $this->transitions($index));
 		static::assertStringContainsString('<body fillDefault="transition">', $index);
 	}
 

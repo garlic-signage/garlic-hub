@@ -27,6 +27,7 @@ use App\Framework\Exceptions\FrameworkException;
 use App\Modules\Playlists\Helper\Compose\MultizonePresets;
 use App\Modules\Playlists\Helper\Compose\RightsChecker;
 use App\Modules\Playlists\Helper\Compose\UiTemplatesPreparer;
+use App\Modules\Playlists\Helper\TransitionOptions;
 use App\Modules\Playlists\Services\PlaylistRelease;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Exception;
@@ -52,7 +53,10 @@ class UiTemplatesPreparerTest extends TestCase
 		$this->playlistReleaseStub = $this->createStub(PlaylistRelease::class);
 		$this->multizonePresetsStub = $this->createStub(MultizonePresets::class);
 
-		$this->preparer = new UiTemplatesPreparer($this->translatorStub, $this->rightsCheckerStub, $this->playlistReleaseStub, $this->multizonePresetsStub);
+		$transitionOptionsStub = $this->createStub(TransitionOptions::class);
+		$transitionOptionsStub->method('build')->willReturnMap([['inherit_settings', '', [['OPTION' => '', 'LANG_OPTION' => 'Default', 'SELECTED' => 'selected']]]]);
+
+		$this->preparer = new UiTemplatesPreparer($this->translatorStub, $this->rightsCheckerStub, $this->playlistReleaseStub, $this->multizonePresetsStub, $transitionOptionsStub);
 	}
 
 
@@ -302,15 +306,13 @@ class UiTemplatesPreparerTest extends TestCase
 		$this->translatorStub->method('translateArrayForOptions')
 			->willReturnMap([
 				['release_status_selects', UiTemplatesPreparer::MODULE_NAME, ['in_progress' => 'In progress', 'ready' => 'Waiting for release', 'released' => 'Released']],
-				['fill_default_selects', UiTemplatesPreparer::MODULE_NAME, ['inherit' => 'Default', 'remove' => 'Disappears', 'freeze' => 'Stays', 'hold' => 'Holds', 'transition' => 'Bridges', 'auto' => 'Auto']],
-				['transition_selects', UiTemplatesPreparer::MODULE_NAME, ['inherit_settings' => 'Default', 'cut' => 'None', 'fade' => 'Fade', 'barWipe' => 'Wipe']]
+				['fill_default_selects', UiTemplatesPreparer::MODULE_NAME, ['inherit' => 'Default', 'remove' => 'Disappears', 'freeze' => 'Stays', 'hold' => 'Holds', 'transition' => 'Bridges', 'auto' => 'Auto']]
 			]);
 
 		$this->translatorStub->method('translate')
 			->willReturnMap([
 				['fill_default', UiTemplatesPreparer::MODULE_NAME, [], 'After the end'],
 				['transition', UiTemplatesPreparer::MODULE_NAME, [], 'Transition'],
-				['transition_duration', UiTemplatesPreparer::MODULE_NAME, [], 'Seconds'],
 				['composer', UiTemplatesPreparer::MODULE_NAME, [], 'Composer'],
 				['settings', UiTemplatesPreparer::MODULE_NAME, [], 'Playlist settings'],
 				['insert', UiTemplatesPreparer::MODULE_NAME, [], 'Insert'],
@@ -408,11 +410,7 @@ class UiTemplatesPreparerTest extends TestCase
 						['OPTION' => 'hold', 'LANG_OPTION' => 'Holds'], ['OPTION' => 'transition', 'LANG_OPTION' => 'Bridges'], ['OPTION' => 'auto', 'LANG_OPTION' => 'Auto']
 					],
 					'LANG_TRANSITION' => 'Transition',
-					'LANG_TRANSITION_DURATION' => 'Seconds',
-					'transitions' => [
-						['OPTION' => '', 'LANG_OPTION' => 'Default', 'SELECTED' => ''], ['OPTION' => 'none', 'LANG_OPTION' => 'None', 'SELECTED' => ''],
-						['OPTION' => 'fade', 'LANG_OPTION' => 'Fade', 'SELECTED' => ''], ['OPTION' => 'barWipe', 'LANG_OPTION' => 'Wipe', 'SELECTED' => '']
-					],
+					'transitions' => [['OPTION' => '', 'LANG_OPTION' => 'Default', 'SELECTED' => 'selected']],
 					'LANG_JS' => '{"picking_all":"All","request_release":"Ready for release","release_requested":"Waiting for release","released":"Released","ai_inserted":"Inserted"}',
 					'LANG_PICKING_MEDIA_PER_CYCLE' => 'Picking Media Per Cycle',
 					'LANG_PLAYER_EXPORT' => $exportLabel,

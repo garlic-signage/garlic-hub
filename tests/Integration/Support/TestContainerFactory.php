@@ -84,7 +84,7 @@ final class TestContainerFactory
 		file_put_contents($paths['keysDir'] . '/encryption.key', Key::createNewRandomKey()->saveToAsciiSafeString());
 
 		// every test starts with the defaults: the changed settings of a test before are gone
-		foreach (glob($paths['settingsOverrideDir'] . '/*.ini') ?: [] as $override)
+		foreach ([...(glob($paths['settingsOverrideDir'] . '/*.ini') ?: []), ...(glob($paths['settingsOverrideDir'] . '/transitions.json') ?: [])] as $override)
 			unlink($override);
 
 		$builder = new ContainerBuilder();

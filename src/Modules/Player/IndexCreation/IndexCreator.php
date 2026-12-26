@@ -28,7 +28,7 @@ use App\Framework\TemplateEngine\AdapterInterface;
 use App\Modules\Player\Entities\PlayerEntity;
 use App\Modules\Player\IndexCreation\Builder\TemplatePreparer;
 use App\Modules\Playlists\Collector\Builder\PlaylistBuilderFactory;
-use App\Modules\Playlists\Helper\Transition;
+use App\Shared\Transitions\TransitionStore;
 use Exception;
 use League\Flysystem\FilesystemException;
 
@@ -44,19 +44,22 @@ class IndexCreator
 	private readonly IndexFile $indexFile;
 	private readonly TemplatePreparer $templatePreparer;
 	private readonly AdapterInterface $templateService;
+	private readonly TransitionStore $transitionStore;
 	private string $indexFilePath = '';
 
 	public function __construct(PlaylistBuilderFactory $playlistBuilderFactory,
 		IndexTemplateSelector $templateSelector,
 		IndexFile $indexFile,
 		TemplatePreparer $templatePreparer,
-		AdapterInterface $templateService)
+		AdapterInterface $templateService,
+		TransitionStore $transitionStore)
 	{
 		$this->playlistBuilderFactory = $playlistBuilderFactory;
 		$this->templateSelector = $templateSelector;
 		$this->indexFile = $indexFile;
 		$this->templatePreparer = $templatePreparer;
 		$this->templateService = $templateService;
+		$this->transitionStore = $transitionStore;
 	}
 
 	/**
@@ -75,10 +78,7 @@ class IndexCreator
 		$templateData = $this->templatePreparer
 			->setPlayerEntity($playerEntity)
 			->setPlaylistStructure($playlistStructure)
-			->setDefaultTransition(Transition::create(
-				$config->getConfigValue('transition', 'playlists', 'Defaults'),
-				$config->getConfigValue('transition_duration', 'playlists', 'Defaults')
-			))
+			->setTransitionList($this->transitionStore->load())
 			->prepare($indexTemplate)
 			->getTemplateData()
 		;

@@ -27,7 +27,7 @@ use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Exceptions\ModuleException;
 use App\Framework\Exceptions\UserException;
 use App\Modules\Playlists\Helper\ConditionalPlay\ResponseBuilder;
-use App\Modules\Playlists\Helper\Transition;
+use App\Modules\Playlists\Helper\TransitionChoice;
 use App\Modules\Playlists\Services\ItemSettingsService;
 use Doctrine\DBAL\Exception;
 use Psr\Http\Message\ResponseInterface;
@@ -41,7 +41,7 @@ class Orchestrator
 	use ReadsInput;
 
 	private int $itemId = 0;
-	/** @var array{disabled?:bool, locked?:bool, loggable?:bool, fit?:string, media_align?:string, transition?:Transition} */
+	/** @var array{disabled?:bool, locked?:bool, loggable?:bool, fit?:string, media_align?:string, transition?:TransitionChoice} */
 	private array $settings = [];
 
 	public function __construct(

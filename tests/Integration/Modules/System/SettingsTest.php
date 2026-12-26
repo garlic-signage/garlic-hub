@@ -140,7 +140,7 @@ class SettingsTest extends ContainerTestCase
 		$response = $this->controller()->show(new ServerRequestFactory()->createServerRequest('GET', '/system/settings'), new Response());
 
 		static::assertInstanceOf(PageResponse::class, $response);
-		$fields = $response->getTemplateData()['tabs'][4]['fields'];
+		$fields = $response->getTemplateData()['tabs'][5]['fields'];
 		static::assertSame(['setting_system_Scheduler_enabled', 'disabled'], [$fields[1]['DEPENDS_ON'], $fields[1]['DISABLED']]);
 		static::assertSame(['setting_system_Audit_enabled', 'disabled'], [$fields[2]['DEPENDS_ON'], $fields[2]['DISABLED']]);
 	}
@@ -154,7 +154,7 @@ class SettingsTest extends ContainerTestCase
 		$response = $this->controller()->show(new ServerRequestFactory()->createServerRequest('GET', '/system/settings'), new Response());
 
 		static::assertInstanceOf(PageResponse::class, $response);
-		static::assertSame('disabled', $response->getTemplateData()['tabs'][4]['fields'][2]['DISABLED']);
+		static::assertSame('disabled', $response->getTemplateData()['tabs'][5]['fields'][2]['DISABLED']);
 	}
 
 	public function testASettingIsResetToItsDefault(): void
@@ -226,7 +226,7 @@ class SettingsTest extends ContainerTestCase
 
 	public function testTheAdminChangesTheDefaultsOfThePlaylists(): void
 	{
-		$this->service->save(1, 'playlists', ['Defaults.duration' => '20', 'Defaults.volume' => '100', 'Defaults.fit' => 'fill', 'Defaults.media_align' => 'center', 'Defaults.transition' => 'none', 'Defaults.transition_duration' => '1']);
+		$this->service->save(1, 'playlists', ['Defaults.duration' => '20', 'Defaults.volume' => '100', 'Defaults.fit' => 'fill', 'Defaults.media_align' => 'center']);
 
 		static::assertSame(['Defaults' => ['duration' => '20', 'fit' => 'fill']], $this->overrides->load('playlists'));
 	}
@@ -245,23 +245,12 @@ class SettingsTest extends ContainerTestCase
 	public function testASelectAcceptsOnlyItsOptions(): void
 	{
 		$this->expectException(TranslatableModuleException::class);
-		$this->service->save(1, 'playlists', ['Defaults.duration' => '15', 'Defaults.volume' => '100', 'Defaults.fit' => 'stretch', 'Defaults.media_align' => 'center', 'Defaults.transition' => 'none', 'Defaults.transition_duration' => '1']);
-	}
-
-	public function testTheAdminSetsTheDefaultTransition(): void
-	{
-		$values = ['Defaults.duration' => '15', 'Defaults.volume' => '100', 'Defaults.fit' => 'meetBest', 'Defaults.media_align' => 'center'];
-
-		$this->service->save(1, 'playlists', $values + ['Defaults.transition' => 'barWipe', 'Defaults.transition_duration' => '1.5']);
-		static::assertSame(['Defaults' => ['transition' => 'barWipe', 'transition_duration' => '1.5']], $this->overrides->load('playlists'));
-
-		$this->expectException(TranslatableModuleException::class);
-		$this->service->save(1, 'playlists', $values + ['Defaults.transition' => 'fade', 'Defaults.transition_duration' => '0']);
+		$this->service->save(1, 'playlists', ['Defaults.duration' => '15', 'Defaults.volume' => '100', 'Defaults.fit' => 'stretch', 'Defaults.media_align' => 'center']);
 	}
 
 	public function testTheSelectShowsTheStoredOption(): void
 	{
-		$this->service->save(1, 'playlists', ['Defaults.duration' => '15', 'Defaults.volume' => '100', 'Defaults.fit' => 'slice', 'Defaults.media_align' => 'center', 'Defaults.transition' => 'none', 'Defaults.transition_duration' => '1']);
+		$this->service->save(1, 'playlists', ['Defaults.duration' => '15', 'Defaults.volume' => '100', 'Defaults.fit' => 'slice', 'Defaults.media_align' => 'center']);
 		$this->actingAs(1);
 
 		$response = $this->controller()->show(new ServerRequestFactory()->createServerRequest('GET', '/system/settings'), new Response());
@@ -309,8 +298,8 @@ class SettingsTest extends ContainerTestCase
 
 		static::assertInstanceOf(PageResponse::class, $response);
 		$data = $response->getTemplateData();
-		static::assertSame(['users', 'mediapool', 'player', 'playlists', 'system'], array_column($data['tabs'], 'MODULE'));
-		static::assertSame(['Scheduler.enabled', 'Audit.enabled', 'Audit.retention_days', 'Versioning.enabled', 'Versioning.max_versions'], array_column($data['tabs'][4]['fields'], 'NAME'));
+		static::assertSame(['users', 'mediapool', 'player', 'playlists', 'transitions', 'system'], array_column($data['tabs'], 'MODULE'));
+		static::assertSame(['Scheduler.enabled', 'Audit.enabled', 'Audit.retention_days', 'Versioning.enabled', 'Versioning.max_versions'], array_column($data['tabs'][5]['fields'], 'NAME'));
 	}
 
 	public function testAUserWithoutRightsIsSentBack(): void

@@ -39,7 +39,7 @@ use App\Modules\Playlists\Helper\PlaylistMode;
 use App\Modules\Playlists\Helper\PlaylistProperties;
 use App\Modules\Playlists\Helper\ReleaseStatus;
 use App\Modules\Playlists\Helper\TemplateItemName;
-use App\Modules\Playlists\Helper\Transition;
+use App\Modules\Playlists\Helper\TransitionChoice;
 use Doctrine\DBAL\Exception;
 use League\Flysystem\FilesystemException;
 use Psr\Log\LoggerInterface;
@@ -177,7 +177,7 @@ class ExportService extends AbstractBaseService
 	private function determineFillDefault(array $playlist): FillDefault
 	{
 		$fillDefault = PlaylistProperties::fromStored($playlist['properties'] ?? null)->fillDefault;
-		if ($fillDefault === FillDefault::INHERIT && Transition::findAll($this->playlistContent->getContentElements()) !== [])
+		if ($fillDefault === FillDefault::INHERIT && TransitionChoice::isIn($this->playlistContent->getContentElements()))
 			return FillDefault::TRANSITION;
 
 		return $fillDefault;

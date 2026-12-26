@@ -48,6 +48,7 @@ use App\Modules\Playlists\Collector\SimplePlaylistStructureFactory;
 use App\Shared\Branding\BrandingFiles;
 use App\Shared\Branding\BrandingStore;
 use App\Shared\Branding\PlaceholderImage;
+use App\Shared\Transitions\TransitionStore;
 use GuzzleHttp\Client;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
@@ -110,7 +111,8 @@ abstract class PlayerIndexTestCase extends ContainerTestCase
 			new IndexTemplateSelector(),
 			new IndexFile(new Filesystem(new LocalFilesystemAdapter($this->directory)), $logger),
 			new TemplatePreparer(new PreparerFactory()),
-			$this->container->get(AdapterInterface::class)
+			$this->container->get(AdapterInterface::class),
+			new TransitionStore($this->directory . '/settings')
 		);
 
 		return new PlayerIndexService(

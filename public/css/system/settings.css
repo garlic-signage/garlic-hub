@@ -7,3 +7,9 @@
 #systemSettings .setting :disabled {opacity: 0.5;}
 #systemSettings .setting-changed {font-weight: bold;}
 #systemSettings .form-submits {margin-top: 1rem;}
+/* the transitions: a row for each */
+#transitionsForm table {border-collapse: collapse; margin-bottom: 1rem;}
+#transitionsForm th, #transitionsForm td {padding: 0.4rem 0.75rem 0.4rem 0; text-align: left;}
+#transitionsForm input[type="text"] {width: 14rem;}
+#transitionsForm input[type="number"] {width: 6rem;}
+#transitionsForm :disabled {opacity: 0.3;}

@@ -19,6 +19,8 @@
 */
 declare(strict_types=1);
 
+use App\Modules\Playlists\Helper\TransitionOptions;
+use App\Shared\Transitions\TransitionStore;
 use App\Framework\Controller\JsonResponseHandler;
 use App\Shared\Acl\AclHelper;
 use App\Shared\Acl\AclGrantService;
@@ -248,7 +250,8 @@ $dependencies[ShowComposeController::class] = DI\factory(function (ContainerInte
 			new RightsChecker(
 				$container->get(Translator::class), $container->get(AclValidator::class)),
 			$container->get(PlaylistRelease::class),
-			new MultizonePresets($container->get(Config::class)->getPaths('configDir') . '/multizone_presets.json', new \App\Modules\Playlists\Helper\Playlists\ZonesSchema())
+			new MultizonePresets($container->get(Config::class)->getPaths('configDir') . '/multizone_presets.json', new \App\Modules\Playlists\Helper\Playlists\ZonesSchema()),
+			new TransitionOptions($container->get(Translator::class), $container->get(TransitionStore::class))
 		),
 		$container->get(Messages::class),
 		$container->get(PlaylistFillingService::class)
@@ -452,7 +455,7 @@ $dependencies[ItemSettingsController::class] = DI\factory(function (ContainerInt
 	return new ItemSettingsController(
 		new \App\Modules\Playlists\Helper\ItemSettings\Orchestrator(
 			new ResponseBuilder($container->get(JsonResponseHandler::class), $container->get(Translator::class)),
-			new \App\Modules\Playlists\Helper\ItemSettings\TemplatePreparer($container->get(Translator::class), $container->get(AdapterInterface::class)),
+			new \App\Modules\Playlists\Helper\ItemSettings\TemplatePreparer($container->get(Translator::class), $container->get(AdapterInterface::class), new TransitionOptions($container->get(Translator::class), $container->get(TransitionStore::class))),
 			new ItemSettingsService(
 				$container->get(ItemsService::class),
 				$container->get(PlaylistsService::class),

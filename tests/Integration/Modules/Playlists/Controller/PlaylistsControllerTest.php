@@ -157,7 +157,7 @@ class PlaylistsControllerTest extends PlaylistsControllerTestCase
 		{
 			try
 			{
-				$this->controller->$method($this->request('DELETE', body: ['playlist_id' => '2', 'shuffle' => 1, 'shuffle_picking' => 0, 'fill_default' => 'freeze', 'transition' => 'fade', 'transition_duration' => 1]), $this->newResponse());
+				$this->controller->$method($this->request('DELETE', body: ['playlist_id' => '2', 'shuffle' => 1, 'shuffle_picking' => 0, 'fill_default' => 'freeze', 'transition' => '3']), $this->newResponse());
 				static::fail($method . ' did not throw AccessDeniedException');
 			}
 			catch (AccessDeniedException)
@@ -181,7 +181,7 @@ class PlaylistsControllerTest extends PlaylistsControllerTestCase
 	 */
 	private function storeSettings(array $changes = []): ResponseInterface
 	{
-		return $this->controller->storeSettings($this->request('PATCH', body: $changes + ['playlist_id' => '1', 'shuffle' => 1, 'shuffle_picking' => 2, 'fill_default' => 'freeze', 'transition' => '', 'transition_duration' => 1]), $this->newResponse());
+		return $this->controller->storeSettings($this->request('PATCH', body: $changes + ['playlist_id' => '1', 'shuffle' => 1, 'shuffle_picking' => 2, 'fill_default' => 'freeze', 'transition' => '']), $this->newResponse());
 	}
 
 	/**
@@ -212,9 +212,9 @@ class PlaylistsControllerTest extends PlaylistsControllerTestCase
 			static::assertEquals(['shuffle' => 0, 'shuffle_picking' => 0, 'properties' => $value === '' ? [] : ['fill_default' => $value]], $this->storedSettings());
 		}
 
-		$this->assertSuccess($this->storeSettings(['fill_default' => '', 'transition' => 'barWipe', 'transition_duration' => 1.5]));
-		static::assertSame(['transition' => 'barWipe', 'transition_duration' => 1.5], $this->storedSettings()['properties']);
-		$this->assertSuccess($this->storeSettings(['fill_default' => '', 'transition' => 'none', 'transition_duration' => 0]));
+		$this->assertSuccess($this->storeSettings(['fill_default' => '', 'transition' => '3']));
+		static::assertSame(['transition' => '3'], $this->storedSettings()['properties']);
+		$this->assertSuccess($this->storeSettings(['fill_default' => '', 'transition' => 'none']));
 		static::assertSame(['transition' => 'none'], $this->storedSettings()['properties']);
 		$this->assertSuccess($this->storeSettings(['fill_default' => '']));
 		static::assertSame([], $this->storedSettings()['properties']);
@@ -226,10 +226,8 @@ class PlaylistsControllerTest extends PlaylistsControllerTestCase
 
 		foreach (['stay', ['freeze'], null] as $value)
 			$this->assertError($this->storeSettings(['fill_default' => $value]), 'Fill default not valid.');
-		foreach (['dissolve', ['fade'], null] as $value)
+		foreach (['fade', '0', '-1', '3x', ['3'], null] as $value)
 			$this->assertError($this->storeSettings(['transition' => $value]), 'Transition not valid.');
-		foreach ([0, 0.05, 10.1, 'abc', [1], null] as $value)
-			$this->assertError($this->storeSettings(['transition' => 'fade', 'transition_duration' => $value]), 'Transition not valid.');
 		foreach (['abc', '-5', -1, ['2'], null] as $value)
 			$this->assertError($this->storeSettings(['shuffle_picking' => $value]), 'No picking value found.');
 		$this->assertError($this->storeSettings(['playlist_id' => 'abc']), 'Playlist ID not valid.');

@@ -27,7 +27,7 @@ use App\Framework\Localization\Translate\Translator;
 use App\Framework\TemplateEngine\AdapterInterface;
 use App\Modules\Playlists\Helper\ExportSmil\Utils\Properties;
 use App\Modules\Playlists\Helper\ItemFit;
-use App\Modules\Playlists\Helper\Transition;
+use App\Modules\Playlists\Helper\TransitionChoice;
 use App\Modules\Playlists\Helper\TransitionOptions;
 
 /**
@@ -37,10 +37,10 @@ readonly class TemplatePreparer
 {
 	private const string MODULE_NAME = 'playlists';
 
-	public function __construct(private Translator $translator, private AdapterInterface $template) {}
+	public function __construct(private Translator $translator, private AdapterInterface $template, private TransitionOptions $transitionOptions) {}
 
 	/**
-	 * @param array{disabled:bool, locked:bool, loggable:bool, fit:string, media_align:string, transition:Transition, can_lock:bool, can_log:bool, can_scale:bool, can_transition:bool, ...} $settings
+	 * @param array{disabled:bool, locked:bool, loggable:bool, fit:string, media_align:string, transition:TransitionChoice, can_lock:bool, can_log:bool, can_scale:bool, can_transition:bool, ...} $settings
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
@@ -64,10 +64,8 @@ readonly class TemplatePreparer
 				'aligns' => $this->options('media_align_selects', Properties::MEDIA_ALIGNS, $settings['media_align'])
 			] : [],
 			'can_transition' => $settings['can_transition'] ? [
-				'LANG_TRANSITION'          => $this->translator->translate('transition', self::MODULE_NAME),
-				'LANG_TRANSITION_DURATION' => $this->translator->translate('transition_duration', self::MODULE_NAME),
-				'TRANSITION_DURATION'      => $settings['transition']->duration,
-				'transitions'              => TransitionOptions::build($this->translator, 'inherit_playlist', $settings['transition']->type)
+				'LANG_TRANSITION' => $this->translator->translate('transition', self::MODULE_NAME),
+				'transitions'     => $this->transitionOptions->build('inherit_playlist', $settings['transition']->value)
 			] : []
 		]);
 	}

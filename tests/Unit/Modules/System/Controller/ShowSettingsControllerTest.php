@@ -31,6 +31,8 @@ use App\Modules\System\Controller\ShowSettingsController;
 use App\Shared\Settings\SettingField;
 use App\Shared\Settings\SettingsService;
 use App\Shared\Settings\SettingType;
+use App\Shared\Transitions\TransitionList;
+use App\Shared\Transitions\TransitionService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
@@ -82,7 +84,10 @@ class ShowSettingsControllerTest extends TestCase
 			$this->calls[] = ['reset', $module, $name];
 		});
 
-		$this->controller = new ShowSettingsController($this->settingsServiceStub, new UserSession($session), $translator, $csrfTokenStub, new Messages($this->flashStorage));
+		$transitionServiceStub = $this->createStub(TransitionService::class);
+		$transitionServiceStub->method('load')->willReturn(new TransitionList());
+
+		$this->controller = new ShowSettingsController($this->settingsServiceStub, $transitionServiceStub, new UserSession($session), $translator, $csrfTokenStub, new Messages($this->flashStorage));
 	}
 
 	/**
@@ -152,7 +157,7 @@ class ShowSettingsControllerTest extends TestCase
 	{
 		$response = $this->show([
 			'system'    => [self::setting(new SettingField('Scheduler', 'enabled', SettingType::SWITCH, 'scheduler_enabled'), '1', '0', true)],
-			'playlists' => [self::setting(new SettingField('Defaults', 'name', SettingType::TEXT, 'default_name'), 'Neu', 'New')]
+			'mediapool' => [self::setting(new SettingField('Defaults', 'name', SettingType::TEXT, 'default_name'), 'Neu', 'New')]
 		]);
 
 		static::assertInstanceOf(PageResponse::class, $response);
@@ -178,10 +183,10 @@ class ShowSettingsControllerTest extends TestCase
 					])]
 				],
 				[
-					'MODULE'      => 'playlists',
-					'LANG_MODULE' => 'menu.playlists',
-					'fields'      => [self::field('Defaults.name', 'setting_playlists_Defaults_name', 'Neu', 'New', [
-						'LANG_LABEL' => 'playlists.default_name',
+					'MODULE'      => 'mediapool',
+					'LANG_MODULE' => 'menu.mediapool',
+					'fields'      => [self::field('Defaults.name', 'setting_mediapool_Defaults_name', 'Neu', 'New', [
+						'LANG_LABEL' => 'mediapool.default_name',
 						'is_text'    => [[]]
 					])]
 				]
@@ -196,7 +201,6 @@ class ShowSettingsControllerTest extends TestCase
 			self::setting(new SettingField('Defaults', 'muted', SettingType::SWITCH, 'muted'), '0', '1'),
 			self::setting(new SettingField('Defaults', 'volume', SettingType::NUMBER, 'volume', 0, 100), '80', '100'),
 			self::setting(new SettingField('Defaults', 'duration', SettingType::NUMBER, 'duration'), '15', '15'),
-			self::setting(new SettingField('Defaults', 'fade', SettingType::DECIMAL, 'fade', 0.1, 10), '1.5', '1'),
 			self::setting(new SettingField('Defaults', 'fit', SettingType::SELECT, 'fit', options: ['meet', 'slice', 'fill']), 'slice', 'meet'),
 			['changed' => true] + self::setting(new SettingField('Defaults', 'key', SettingType::SECRET, 'key'), '', ''),
 		]]);
@@ -206,9 +210,8 @@ class ShowSettingsControllerTest extends TestCase
 		static::assertSame([['PLACEHOLDER' => '••••••••']], array_pop($fields)['is_secret']);
 		static::assertSame([
 			['is_switch' => ['CHECKED' => ''], 'is_number' => [], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: system.value_on'],
-			['is_switch' => [], 'is_number' => ['MIN' => 0, 'MAX' => 100, 'STEP' => '1'], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 100'],
-			['is_switch' => [], 'is_number' => ['MIN' => '', 'MAX' => '', 'STEP' => '1'], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 15'],
-			['is_switch' => [], 'is_number' => ['MIN' => 0.1, 'MAX' => 10, 'STEP' => '0.1'], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 1'],
+			['is_switch' => [], 'is_number' => ['MIN' => 0, 'MAX' => 100], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 100'],
+			['is_switch' => [], 'is_number' => ['MIN' => '', 'MAX' => ''], 'is_text' => [], 'is_select' => [], 'LANG_DEFAULT' => 'system.default_value: 15'],
 			['is_switch' => [], 'is_number' => [], 'is_text' => [], 'is_select' => ['options' => [
 				['OPTION' => 'meet', 'LANG_OPTION' => 'meet', 'SELECTED' => ''],
 				['OPTION' => 'slice', 'LANG_OPTION' => 'slice', 'SELECTED' => 'selected'],

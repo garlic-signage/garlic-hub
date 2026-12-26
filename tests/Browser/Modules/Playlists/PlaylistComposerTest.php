@@ -97,14 +97,13 @@ class PlaylistComposerTest extends BrowserTestCase
 		$driver = $this->client()->getWebDriver();
 		new WebDriverSelect($driver->findElement(WebDriverBy::id('shufflePicking')))->selectByValue('2');
 		new WebDriverSelect($driver->findElement(WebDriverBy::id('fillDefault')))->selectByValue('transition');
-		new WebDriverSelect($driver->findElement(WebDriverBy::id('transition')))->selectByValue('fade');
-		$this->client()->executeScript('document.getElementById("transitionDuration").value = "1.5"');
+		new WebDriverSelect($driver->findElement(WebDriverBy::id('transition')))->selectByValue('none');
 		$this->click('#playlistSettingsForm button[type="submit"]');
 		$this->waitForGone('#playlistSettingsDialog');
 
 		$this->waitForVisible('#playlistSettings.icon-values-setted');
 		static::assertNotSame($duration, $this->text('#playlistDuration'));
-		static::assertSame(['1', '2', serialize(['fill_default' => 'transition', 'transition' => 'fade', 'transition_duration' => 1.5])], array_map(strval(...), (array) $this->connection->fetchNumeric('SELECT shuffle, shuffle_picking, properties FROM playlists WHERE playlist_id = 1')));
+		static::assertSame(['1', '2', serialize(['fill_default' => 'transition', 'transition' => 'none'])], array_map(strval(...), (array) $this->connection->fetchNumeric('SELECT shuffle, shuffle_picking, properties FROM playlists WHERE playlist_id = 1')));
 		$this->assertNoErrors();
 	}
 
@@ -120,13 +119,13 @@ class PlaylistComposerTest extends BrowserTestCase
 		$this->click('#item_disabled');
 		$this->click('#item_loggable');
 		new WebDriverSelect($this->client()->getWebDriver()->findElement(WebDriverBy::id('item_fit')))->selectByValue('fill');
-		new WebDriverSelect($this->client()->getWebDriver()->findElement(WebDriverBy::id('item_transition')))->selectByValue('barWipe');
+		new WebDriverSelect($this->client()->getWebDriver()->findElement(WebDriverBy::id('item_transition')))->selectByValue('none');
 		$this->click('#editItemForm button[type="submit"]');
 		$this->waitForGone('#editItemDialog');
 
 		$this->waitForVisible('#itemId-1.disabled .edit-settings.icon-values-setted');
 		static::assertNotSame($duration, $this->text('#playlistDuration'));
-		static::assertSame(['flags' => 5, 'properties' => serialize(['transition' => 'barWipe', 'transition_duration' => 1.0, 'fit' => 'fill'])], $this->connection->fetchAssociative('SELECT flags, properties FROM playlists_items WHERE item_id = 1'));
+		static::assertSame(['flags' => 5, 'properties' => serialize(['transition' => 'none', 'fit' => 'fill'])], $this->connection->fetchAssociative('SELECT flags, properties FROM playlists_items WHERE item_id = 1'));
 		$this->assertNoErrors();
 	}
 

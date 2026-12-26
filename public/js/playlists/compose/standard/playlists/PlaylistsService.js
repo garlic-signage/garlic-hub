@@ -74,7 +74,7 @@ export class PlaylistsService extends BaseService
 
 	/**
 	 * @param playlistId
-	 * @param {{shuffle: number, shuffle_picking: number, fill_default: string, transition: string, transition_duration: number}} settings
+	 * @param {{shuffle: number, shuffle_picking: number, fill_default: string, transition: string}} settings
 	 */
 	async storeSettings(playlistId, settings)
 	{

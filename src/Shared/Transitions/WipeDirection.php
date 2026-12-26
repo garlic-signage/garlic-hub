@@ -2,7 +2,7 @@
 /*
  garlic-hub: Digital Signage Management Platform
 
- Copyright (C) 2025 Nikolaos Sagiadinos <garlic@saghiadinos.de>
+ Copyright (C) 2026 Nikolaos Sagiadinos <garlic@saghiadinos.de>
  This file is part of the garlic-hub source code
 
  This program is free software: you can redistribute it and/or modify
@@ -19,17 +19,26 @@
 */
 declare(strict_types=1);
 
-namespace App\Modules\Playlists\Helper;
+namespace App\Shared\Transitions;
 
-/**
- * How the next medium comes in. The values are the types of the <transition> of SMIL, a barWipe goes from left to right.
- */
-enum TransitionType: string
+enum WipeDirection: string
 {
-	/** the playlist takes the one of the settings, a medium the one of its playlist */
-	case INHERIT  = '';
-	/** a cut */
-	case NONE     = 'none';
-	case FADE     = 'fade';
-	case BAR_WIPE = 'barWipe';
+	case LEFT_TO_RIGHT = 'leftToRight';
+	case RIGHT_TO_LEFT = 'rightToLeft';
+	case TOP_TO_BOTTOM = 'topToBottom';
+	case BOTTOM_TO_TOP = 'bottomToTop';
+
+	/**
+	 * SMIL knows two directions and the reverse of them.
+	 */
+	public function toAttributes(): string
+	{
+		return match ($this)
+		{
+			self::LEFT_TO_RIGHT => 'subtype="leftToRight"',
+			self::RIGHT_TO_LEFT => 'subtype="leftToRight" direction="reverse"',
+			self::TOP_TO_BOTTOM => 'subtype="topToBottom"',
+			self::BOTTOM_TO_TOP => 'subtype="topToBottom" direction="reverse"'
+		};
+	}
 }

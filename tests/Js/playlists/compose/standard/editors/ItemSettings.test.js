@@ -52,7 +52,7 @@ async function openEditor(answer)
 		fetchEditor: async (id)       => { calls.push(['fetchEditor', id]); return EDITOR; },
 		store:       async (id, data) => { calls.push(['store', id, data]); return answer; }
 	};
-	const editor  = new ItemSettings(dialog, {init: () => calls.push(['init']), collectValues: () => ({disabled: true})}, service);
+	const editor  = new ItemSettings(dialog, {collectValues: () => ({disabled: true})}, service);
 	const saved   = [];
 	assertEquals(await editor.fetch(42), EDITOR);
 	editor.initDialog((data) => saved.push(data));
@@ -78,7 +78,7 @@ Deno.test('the settings are saved, the item is told and the export is due', asyn
 	await dialog.save(event);
 
 	assertEquals(event.defaultPrevented, true);
-	assertEquals(calls, [['fetchEditor', 42], ['init'], ['store', 42, {disabled: true}]]);
+	assertEquals(calls, [['fetchEditor', 42], ['store', 42, {disabled: true}]]);
 	assertEquals(dialog.calls.at(-1), ['closeDialog']);
 	assertEquals(saved, [SAVED]);
 	assertEquals(dom.document.getElementById('playerExport').classList.contains('notify-save'), true);
@@ -101,32 +101,16 @@ Deno.test('the form sends all its fields', () =>
 {
 	using _dom = createDom(`<input type="checkbox" id="item_disabled" checked><input type="checkbox" id="item_locked"><input type="checkbox" id="item_loggable" checked>
 		<select id="item_fit"><option value="fill">1</option><option value="meet" selected>2</option></select>
-		<select id="item_media_align"><option value="center" selected>1</option></select>`);
+		<select id="item_media_align"><option value="center" selected>1</option></select>
+		<select id="item_transition"><option value="3" selected>1</option></select>`);
 
-	assertEquals(new ItemSettingsForm().collectValues(), {disabled: true, locked: false, loggable: true, fit: 'meet', media_align: 'center'});
-});
-
-Deno.test('the transition is sent with its duration, a cut has none', () =>
-{
-	using dom = createDom(`<input type="checkbox" id="item_disabled"><select id="item_transition"><option value="none">1</option><option value="fade" selected>2</option></select>
-		<input type="number" id="item_transition_duration" value="1.5">`);
-	const form     = new ItemSettingsForm();
-	const select   = dom.document.getElementById('item_transition');
-	const duration = dom.document.getElementById('item_transition_duration');
-
-	form.init();
-	assertEquals([form.collectValues(), duration.disabled], [{disabled: false, transition: 'fade', transition_duration: 1.5}, false]);
-
-	select.value = 'none';
-	select.dispatchEvent(new Event('change'));
-	assertEquals(duration.disabled, true);
+	assertEquals(new ItemSettingsForm().collectValues(), {disabled: true, locked: false, loggable: true, fit: 'meet', media_align: 'center', transition: '3'});
 });
 
 Deno.test('a field which is not in the form is not sent', () =>
 {
 	using _dom = createDom(`<input type="checkbox" id="item_disabled">`);
 
-	new ItemSettingsForm().init();
 	assertEquals(new ItemSettingsForm().collectValues(), {disabled: false});
 });
 

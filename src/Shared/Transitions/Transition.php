@@ -1,0 +1,78 @@
+<?php
+/*
+ garlic-hub: Digital Signage Management Platform
+
+ Copyright (C) 2026 Nikolaos Sagiadinos <garlic@saghiadinos.de>
+ This file is part of the garlic-hub source code
+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU Affero General Public License, version 3,
+ as published by the Free Software Foundation.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU Affero General Public License for more details.
+
+ You should have received a copy of the GNU Affero General Public License
+ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+declare(strict_types=1);
+
+namespace App\Shared\Transitions;
+
+/**
+ * A transition as the admin defined it in the settings. The media only name it by its id, the index has the definition.
+ */
+final readonly class Transition
+{
+	public const float MIN_DURATION   = 0.1;
+	public const float MAX_DURATION   = 10.0;
+	private const string NAME_PATTERN = '/^\P{C}{1,50}$/uD';
+
+	private function __construct(
+		public int $id,
+		public string $name,
+		public TransitionType $type,
+		public WipeDirection $direction,
+		public float $duration
+	) {}
+
+	/**
+	 * @param array<mixed> $values name, type, duration in seconds, and direction for a wipe
+	 * @return self|null null when a value is invalid
+	 */
+	public static function create(int $id, array $values): ?self
+	{
+		$text      = static fn(string $key): string => is_string($values[$key] ?? null) ? trim($values[$key]) : '';
+		$name      = $text('name');
+		$type      = TransitionType::tryFrom($text('type'));
+		$direction = $type === TransitionType::BAR_WIPE ? WipeDirection::tryFrom($text('direction')) : WipeDirection::LEFT_TO_RIGHT;
+		$duration  = $values['duration'] ?? null;
+
+		if ($id < 1 || $type === null || $direction === null || preg_match(self::NAME_PATTERN, $name) !== 1)
+			return null;
+		if (!is_numeric($duration) || $duration < self::MIN_DURATION || $duration > self::MAX_DURATION)
+			return null;
+
+		return new self($id, $name, $type, $direction, (float) $duration);
+	}
+
+	/**
+	 * @return array{id:int, name:string, type:string, direction:string, duration:float}
+	 */
+	public function toValues(): array
+	{
+		return ['id' => $this->id, 'name' => $this->name, 'type' => $this->type->value, 'direction' => $this->direction->value, 'duration' => $this->duration];
+	}
+
+	/**
+	 * The definition in the index.
+	 */
+	public function toSmil(string $xmlId): string
+	{
+		$direction = $this->type === TransitionType::BAR_WIPE ? $this->direction->toAttributes() . ' ' : '';
+
+		return '<transition xml:id="' . $xmlId . '" type="' . $this->type->value . '" ' . $direction . 'dur="' . $this->duration . 's" />';
+	}
+}

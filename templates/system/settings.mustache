@@ -4,6 +4,7 @@
 
 	{{#tabs}}
 	<section class="tab-content" data-module="{{MODULE}}">
+		{{^transitions}}
 		<form action="/system/settings" method="post">
 			<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
 			<input type="hidden" name="module" value="{{MODULE}}">
@@ -14,7 +15,7 @@
 				<input type="checkbox" id="{{ID}}" name="settings[{{NAME}}]" value="1" {{CHECKED}} data-depends-on="{{DEPENDS_ON}}" data-depends-option="{{DEPENDS_OPTION}}" {{DISABLED}}>
 				{{/is_switch}}
 				{{#is_number}}
-				<input type="number" id="{{ID}}" name="settings[{{NAME}}]" value="{{VALUE}}" min="{{MIN}}" max="{{MAX}}" step="{{STEP}}" data-depends-on="{{DEPENDS_ON}}" data-depends-option="{{DEPENDS_OPTION}}" {{DISABLED}}>
+				<input type="number" id="{{ID}}" name="settings[{{NAME}}]" value="{{VALUE}}" min="{{MIN}}" max="{{MAX}}" data-depends-on="{{DEPENDS_ON}}" data-depends-option="{{DEPENDS_OPTION}}" {{DISABLED}}>
 				{{/is_number}}
 				{{#is_text}}
 				<input type="text" id="{{ID}}" name="settings[{{NAME}}]" value="{{VALUE}}" data-depends-on="{{DEPENDS_ON}}" data-depends-option="{{DEPENDS_OPTION}}" {{DISABLED}}>
@@ -48,6 +49,39 @@
 			<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
 			<input type="hidden" name="module" value="{{MODULE}}">
 		</form>
+		{{/transitions}}
+		{{#transitions}}
+		<form action="/system/transitions" method="post" id="transitionsForm">
+			<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
+			<table>
+				<thead>
+					<tr>
+						<th>{{LANG_TRANSITION_DEFAULT}}</th>
+						<th>{{LANG_TRANSITION_NAME}}</th>
+						<th>{{LANG_TRANSITION_TYPE}}</th>
+						<th>{{LANG_TRANSITION_DIRECTION}}</th>
+						<th>{{LANG_TRANSITION_DURATION}}</th>
+						<th></th>
+					</tr>
+				</thead>
+				<tbody id="transitionRows">
+					<tr>
+						<td><input type="radio" id="transitionNone" name="default" value="" {{NONE_CHECKED}}></td>
+						<td colspan="5"><label for="transitionNone">{{LANG_TRANSITION_NONE}}</label></td>
+					</tr>
+					{{#rows}}
+					{{> transition_row}}
+					{{/rows}}
+				</tbody>
+			</table>
+			<template id="transitionRow">{{#new_row}}{{> transition_row}}{{/new_row}}</template>
+			<button type="button" id="addTransition"><i class="bi bi-plus-circle"></i> {{LANG_TRANSITION_ADD}}</button>
+			<p class="setting-default">{{LANG_TRANSITION_HINT}}</p>
+			<div class="form-submits">
+				<button type="submit" class="primary">{{LANG_SAVE}}</button>
+			</div>
+		</form>
+		{{/transitions}}
 	</section>
 	{{/tabs}}
 </section>

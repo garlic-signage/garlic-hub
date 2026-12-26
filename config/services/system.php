@@ -19,6 +19,7 @@
 */
 declare(strict_types=1);
 
+use App\Shared\Transitions\TransitionService;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\Security\CsrfToken;
 use App\Modules\Auth\UserSession;
@@ -112,6 +113,7 @@ $dependencies[ShowSettingsController::class] = DI\factory(function (ContainerInt
 {
 	return new ShowSettingsController(
 		$container->get(SettingsService::class),
+		$container->get(TransitionService::class),
 		$container->get(UserSession::class),
 		$container->get(Translator::class),
 		$container->get(CsrfToken::class),

@@ -40,8 +40,8 @@ const REQUESTS = [
 		url: '/async/playlists/acls/7', method: 'GET', body: null
 	},
 	{
-		name: 'storeSettings', call: (service) => service.storeSettings(7, {shuffle: 1, shuffle_picking: 3, fill_default: 'freeze', transition: '', transition_duration: 1}),
-		url: '/async/playlists/settings', method: 'PATCH', body: {playlist_id: 7, shuffle: 1, shuffle_picking: 3, fill_default: 'freeze', transition: '', transition_duration: 1}
+		name: 'storeSettings', call: (service) => service.storeSettings(7, {shuffle: 1, shuffle_picking: 3, fill_default: 'freeze', transition: '3'}),
+		url: '/async/playlists/settings', method: 'PATCH', body: {playlist_id: 7, shuffle: 1, shuffle_picking: 3, fill_default: 'freeze', transition: '3'}
 	},
 	{
 		name: 'export', call: (service) => service.export(7),

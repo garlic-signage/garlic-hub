@@ -26,6 +26,7 @@ use App\Framework\Localization\Translate\Translator;
 use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\FrameworkException;
 use App\Modules\Playlists\Helper\FillDefault;
+use App\Modules\Playlists\Helper\PlaylistProperties;
 use App\Modules\Playlists\Helper\TransitionOptions;
 use App\Modules\Playlists\Services\PlaylistRelease;
 use Doctrine\DBAL\Exception;
@@ -42,13 +43,15 @@ readonly class UiTemplatesPreparer
 	private RightsChecker $rightsChecker;
 	private PlaylistRelease $playlistRelease;
 	private MultizonePresets $multizonePresets;
+	private TransitionOptions $transitionOptions;
 
-	public function __construct(Translator $translator, RightsChecker $rightsChecker, PlaylistRelease $playlistRelease, MultizonePresets $multizonePresets)
+	public function __construct(Translator $translator, RightsChecker $rightsChecker, PlaylistRelease $playlistRelease, MultizonePresets $multizonePresets, TransitionOptions $transitionOptions)
 	{
 		$this->translator = $translator;
 		$this->rightsChecker = $rightsChecker;
 		$this->playlistRelease = $playlistRelease;
 		$this->multizonePresets = $multizonePresets;
+		$this->transitionOptions = $transitionOptions;
 	}
 
 	/**
@@ -222,8 +225,7 @@ readonly class UiTemplatesPreparer
 					'LANG_FILL_DEFAULT' => $this->translator->translate('fill_default', self::MODULE_NAME),
 					'fill_default' => $this->buildFillDefaults(),
 					'LANG_TRANSITION' => $this->translator->translate('transition', self::MODULE_NAME),
-					'LANG_TRANSITION_DURATION' => $this->translator->translate('transition_duration', self::MODULE_NAME),
-					'transitions' => TransitionOptions::build($this->translator, 'inherit_settings'),
+					'transitions' => $this->transitionOptions->build('inherit_settings', PlaylistProperties::fromStored($playlist['properties'] ?? null)->transition->value),
 					'LANG_JS' => Json::encodeForScript([
 						'picking_all' => $this->translator->translate('all', self::MODULE_NAME),
 						...$this->buildReleaseTexts(),

@@ -2,7 +2,7 @@
 /*
  garlic-hub: Digital Signage Management Platform
 
- Copyright (C) 2025 Nikolaos Sagiadinos <garlic@saghiadinos.de>
+ Copyright (C) 2026 Nikolaos Sagiadinos <garlic@saghiadinos.de>
  This file is part of the garlic-hub source code
 
  This program is free software: you can redistribute it and/or modify
@@ -24,33 +24,37 @@ namespace App\Modules\Playlists\Helper;
 use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Localization\Translate\Translator;
+use App\Shared\Transitions\TransitionStore;
 
 /**
- * The options of the select with the transitions, for a playlist and for an item.
+ * The options of the select with the transitions of the settings, for a playlist and for an item.
  */
-final class TransitionOptions
+readonly class TransitionOptions
 {
+	public function __construct(private Translator $translator, private TransitionStore $transitionStore) {}
+
 	/**
-	 * @param string $inherit the key of the text for no own transition
+	 * @param string $inherit the key of the text for no own choice
 	 * @return list<array{OPTION:string, LANG_OPTION:string, SELECTED:string}>
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
-	public static function build(Translator $translator, string $inherit, ?TransitionType $selected = null): array
+	public function build(string $inherit, string $selected): array
 	{
-		$names = $translator->translateArrayForOptions('transition_selects', 'playlists');
+		$names   = $this->translator->translateArrayForOptions('transition_selects', 'playlists');
+		// "none" is no key in an ini file
+		$options = [TransitionChoice::INHERIT => $names[$inherit] ?? $inherit, TransitionChoice::NONE => $names['cut'] ?? 'cut'];
+		foreach ($this->transitionStore->load()->transitions as $transition)
+			$options[(string) $transition->id] = $transition->name;
 
-		return array_map(static function (TransitionType $type) use ($names, $inherit, $selected): array
-		{
-			// "none" is no key in an ini file
-			$key = match ($type)
-			{
-				TransitionType::INHERIT => $inherit,
-				TransitionType::NONE    => 'cut',
-				default                 => $type->value
-			};
+		// a deleted transition is a cut
+		if (!isset($options[$selected]))
+			$selected = TransitionChoice::NONE;
 
-			return ['OPTION' => $type->value, 'LANG_OPTION' => $names[$key] ?? $key, 'SELECTED' => $type === $selected ? 'selected' : ''];
-		}, TransitionType::cases());
+		$result = [];
+		foreach ($options as $value => $name)
+			$result[] = ['OPTION' => (string) $value, 'LANG_OPTION' => $name, 'SELECTED' => (string) $value === $selected ? 'selected' : ''];
+
+		return $result;
 	}
 }

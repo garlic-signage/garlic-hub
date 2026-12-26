@@ -28,7 +28,8 @@ use App\Modules\Player\IndexCreation\Builder\Preparers\PlaylistPreparer;
 use App\Modules\Player\IndexCreation\Builder\Preparers\PreparerFactory;
 use App\Modules\Playlists\Collector\Contracts\PlaylistStructureInterface;
 use App\Modules\Playlists\Helper\FillDefault;
-use App\Modules\Playlists\Helper\Transition;
+use App\Modules\Playlists\Helper\TransitionChoice;
+use App\Shared\Transitions\TransitionList;
 use Exception;
 
 /**
@@ -40,7 +41,7 @@ class TemplatePreparer
 	private PlayerEntity $playerEntity;
 	private PlaylistStructureInterface $playlistStructure;
 	private readonly PreparerFactory $preparerFactory;
-	private ?Transition $defaultTransition = null;
+	private TransitionList $transitionList;
 
 	/** @var list<array<string,mixed>> */
 	private array $meta = [];
@@ -58,6 +59,7 @@ class TemplatePreparer
 	public function __construct(PreparerFactory $preparerFactory)
 	{
 		$this->preparerFactory = $preparerFactory;
+		$this->transitionList  = new TransitionList();
 	}
 
 	public function setPlayerEntity(PlayerEntity $playerEntity): static
@@ -72,12 +74,9 @@ class TemplatePreparer
 		return $this;
 	}
 
-	/**
-	 * The transition of the settings, for the media without an own one.
-	 */
-	public function setDefaultTransition(?Transition $defaultTransition): static
+	public function setTransitionList(TransitionList $transitionList): static
 	{
-		$this->defaultTransition = $defaultTransition;
+		$this->transitionList = $transitionList;
 		return $this;
 	}
 
@@ -128,20 +127,18 @@ class TemplatePreparer
 	}
 
 	/**
-	 * The definitions of the transitions which the media name. With a default the pictures stay until the next medium,
-	 * otherwise there is nothing to fade from.
+	 * The definitions of all transitions of the settings, the media only name them. With a default the pictures stay
+	 * until the next medium, otherwise there is nothing to fade from.
 	 */
 	private function prepareTransitions(): void
 	{
-		$isDefaultPlayed = $this->defaultTransition?->isPlayed() === true;
-		$transitions     = $isDefaultPlayed ? [Transition::DEFAULT_ID => $this->defaultTransition] : [];
-		$transitions    += Transition::findAll($this->playlistStructure->getItems() . $this->playlistStructure->getExclusive());
+		$default     = $this->transitionList->findDefault();
+		$definitions = $default === null ? [] : [$default->toSmil(TransitionChoice::DEFAULT_ID)];
+		foreach ($this->transitionList->transitions as $transition)
+			$definitions[] = $transition->toSmil(TransitionChoice::xmlId($transition->id));
 
-		$this->templateData['transitions'] = [];
-		foreach ($transitions as $id => $transition)
-			$this->templateData['transitions'][] = ['TRANSITION_ID' => $id, 'TRANSITION_TYPE' => $transition->type->value, 'TRANSITION_DURATION' => $transition->duration];
-
-		$this->templateData['FILL_DEFAULT'] = ($isDefaultPlayed ? FillDefault::TRANSITION : FillDefault::REMOVE)->value;
+		$this->templateData['transitions']  = array_map(static fn(string $definition): array => ['TRANSITION' => $definition], $definitions);
+		$this->templateData['FILL_DEFAULT'] = ($default === null ? FillDefault::REMOVE : FillDefault::TRANSITION)->value;
 	}
 
 	/**

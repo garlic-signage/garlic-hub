@@ -27,6 +27,9 @@ use App\Modules\Playlists\Controller\ItemSettingsController;
 use App\Modules\Playlists\Services\ConditionalPlayService;
 use App\Modules\Playlists\Services\ItemsService;
 use App\Modules\Playlists\Services\PlaylistVersionsService;
+use App\Shared\Transitions\Transition;
+use App\Shared\Transitions\TransitionList;
+use App\Shared\Transitions\TransitionStore;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -74,11 +77,11 @@ class ItemSettingsControllerTest extends PlaylistsControllerTestCase
 	public static function forms(): array
 	{
 		return [
-			'an image'                    => [2, 1, ['disabled', 'loggable', 'fit', 'media_align', 'transition', 'transition_duration']],
-			'a video'                     => [2, 2, ['disabled', 'loggable', 'fit', 'media_align', 'transition', 'transition_duration']],
+			'an image'                    => [2, 1, ['disabled', 'loggable', 'fit', 'media_align', 'transition']],
+			'a video'                     => [2, 2, ['disabled', 'loggable', 'fit', 'media_align', 'transition']],
 			'a nested playlist'           => [2, 3, ['disabled']],
-			'a pdf'                       => [2, 4, ['disabled', 'loggable', 'transition', 'transition_duration']],
-			'an image for the admin'      => [1, 1, ['disabled', 'locked', 'loggable', 'fit', 'media_align', 'transition', 'transition_duration']],
+			'a pdf'                       => [2, 4, ['disabled', 'loggable', 'transition']],
+			'an image for the admin'      => [1, 1, ['disabled', 'locked', 'loggable', 'fit', 'media_align', 'transition']],
 			'a playlist for the admin'    => [1, 3, ['disabled', 'locked']],
 		];
 	}
@@ -141,17 +144,24 @@ class ItemSettingsControllerTest extends PlaylistsControllerTestCase
 
 	public function testTheTransitionIsSavedAndGoesBackToTheOneOfThePlaylist(): void
 	{
+		$fade = Transition::create(3, ['name' => 'Soft & slow', 'type' => 'fade', 'duration' => 3]);
+		static::assertNotNull($fade);
+		$store = $this->container->get(TransitionStore::class);
+		$store->save(new TransitionList([$fade], 0, 4));
 		$this->actingAs(2);
 		static::assertStringContainsString('<option value="" selected>', $this->form(1));
 
-		$saved = $this->save(1, ['fit' => 'slice', 'transition' => 'fade', 'transition_duration' => 2.5]);
-		static::assertEquals(['fit' => 'slice', 'transition' => 'fade', 'transition_duration' => 2.5], unserialize($saved['properties']));
-		$html = $this->form(1);
-		static::assertStringContainsString('<option value="fade" selected>', $html);
-		static::assertStringContainsString('value="2.5"', $html);
+		$saved = $this->save(1, ['fit' => 'slice', 'transition' => '3']);
+		static::assertEquals(['fit' => 'slice', 'transition' => '3'], unserialize($saved['properties']));
+		static::assertStringContainsString('<option value="3" selected>Soft &amp; slow</option>', $this->form(1));
 
 		// a missing field stays as it is
 		static::assertSame($saved['properties'], $this->save(1, ['disabled' => false])['properties']);
+
+		// deleted in the settings
+		$store->save(new TransitionList([], 0, 4));
+		static::assertStringContainsString('<option value="none" selected>', $this->form(1));
+
 		static::assertEquals(['fit' => 'slice', 'transition' => 'none'], unserialize($this->save(1, ['transition' => 'none'])['properties']));
 		static::assertSame(['fit' => 'slice'], unserialize($this->save(1, ['transition' => ''])['properties']));
 	}
@@ -167,7 +177,7 @@ class ItemSettingsControllerTest extends PlaylistsControllerTestCase
 		foreach ([2, 3] as $itemId)
 		{
 			static::assertStringNotContainsString('item_transition', $this->form($itemId));
-			static::assertSame('', $this->save($itemId, ['transition' => 'fade', 'transition_duration' => 1])['properties']);
+			static::assertSame('', $this->save($itemId, ['transition' => '3'])['properties']);
 		}
 	}
 
@@ -191,9 +201,8 @@ class ItemSettingsControllerTest extends PlaylistsControllerTestCase
 			'an unknown scaling'   => [['fit' => 'stretch']],
 			'a scaling as list'    => [['fit' => ['fill']]],
 			'an unknown alignment' => [['media_align' => 'left']],
-			'an unknown transition' => [['transition' => 'dissolve', 'transition_duration' => 1]],
-			'a fade without a duration' => [['transition' => 'fade']],
-			'a fade which is too long' => [['transition' => 'fade', 'transition_duration' => 11]],
+			'an unknown transition' => [['transition' => 'fade']],
+			'a transition as list' => [['transition' => ['3']]],
 			'an alignment as list' => [['media_align' => ['center']]],
 		];
 	}

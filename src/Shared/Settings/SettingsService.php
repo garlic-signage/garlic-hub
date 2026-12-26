@@ -207,7 +207,6 @@ class SettingsService
 		{
 			SettingType::SWITCH => $this->isOn($value) ? '1' : '0',
 			SettingType::NUMBER => $this->validateNumber($field, $value) ?? throw $invalid,
-			SettingType::DECIMAL => $this->validateDecimal($field, $value) ?? throw $invalid,
 			SettingType::TEXT   => is_string($value) && ConfigOverrides::isStorable($value) ? trim($value) : throw $invalid,
 			SettingType::SECRET => is_string($value) ? Crypto::encrypt(trim($value), $this->crypt->getEncryptionKey()) : throw $invalid,
 			SettingType::URL    => $this->validateUrl($field, $value) ?? throw $invalid,
@@ -243,14 +242,6 @@ class SettingsService
 			return null;
 
 		return (string) ($number * $field->factor);
-	}
-
-	private function validateDecimal(SettingField $field, mixed $value): ?string
-	{
-		if (!is_numeric($value) || ($field->min !== null && $value < $field->min) || ($field->max !== null && $value > $field->max))
-			return null;
-
-		return (string) round((float) $value, 1);
 	}
 
 	/**

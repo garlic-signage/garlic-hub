@@ -208,19 +208,19 @@ class ExportServiceTest extends ContainerTestCase
 		static::assertSame(4, substr_count($this->exportedFile('items.smil'), ' transIn="default" '));
 		static::assertSame('', $this->exportedFile('fill_default.txt'), 'the index decides');
 
-		$this->connection->update('playlists', ['properties' => serialize(['transition' => 'fade', 'transition_duration' => 1.5])], ['playlist_id' => 1]);
-		$this->connection->update('playlists_items', ['properties' => serialize(['transition' => 'barWipe', 'transition_duration' => 2.0])], ['item_id' => 1]);
+		$this->connection->update('playlists', ['properties' => serialize(['transition' => '3'])], ['playlist_id' => 1]);
+		$this->connection->update('playlists_items', ['properties' => serialize(['transition' => '12'])], ['item_id' => 1]);
 		$this->connection->update('playlists_items', ['properties' => serialize(['transition' => 'none'])], ['item_id' => 2]);
 		$this->exportService->exportToSmil(1);
 		preg_match_all('/transIn="([^"]*)"/', $this->exportedFile('items.smil'), $matches);
-		static::assertSame(['barWipe-2000', 'fade-1500', 'fade-1500'], $matches[1]);
+		static::assertSame(['transition-12', 'transition-3', 'transition-3'], $matches[1]);
 		static::assertSame('transition', $this->exportedFile('fill_default.txt'), 'the picture before stays for the transition');
 	}
 
 	public function testAChosenFillDefaultStaysWithATransition(): void
 	{
 		$this->actingAs(2);
-		$this->connection->update('playlists', ['properties' => serialize(['fill_default' => 'remove', 'transition' => 'fade', 'transition_duration' => 1.0])], ['playlist_id' => 1]);
+		$this->connection->update('playlists', ['properties' => serialize(['fill_default' => 'remove', 'transition' => '3'])], ['playlist_id' => 1]);
 
 		$this->exportService->exportToSmil(1);
 

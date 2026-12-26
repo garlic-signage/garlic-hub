@@ -27,7 +27,7 @@ use App\Framework\Exceptions\NotFoundException;
 use App\Framework\Exceptions\TranslatableModuleException;
 use App\Modules\Playlists\Helper\FillDefault;
 use App\Modules\Playlists\Helper\PlaylistProperties;
-use App\Modules\Playlists\Helper\Transition;
+use App\Modules\Playlists\Helper\TransitionChoice;
 use App\Modules\Playlists\Services\PlaylistFiles;
 use App\Modules\Playlists\Services\PlaylistsService;
 use PHPUnit\Framework\Attributes\Group;
@@ -90,13 +90,13 @@ class PlaylistsServiceTest extends ContainerTestCase
 		$this->actingAs(2);
 
 		// picking everything: the shuffle does not change the sums
-		$fade = Transition::fromProperties(['transition' => 'fade', 'transition_duration' => 1.5]);
+		$fade = TransitionChoice::fromProperties(['transition' => '3']);
 		$result = $this->playlistsService->storeSettings(1, true, 0, new PlaylistProperties(FillDefault::TRANSITION, $fade));
 		static::assertSame(
 			['affected' => 1, 'playlist_metrics' => ['count_items' => 5, 'count_owner_items' => 4, 'filesize' => 1170, 'duration' => 68, 'owner_duration' => 63]],
 			$result
 		);
-		static::assertSame([1, 0, ['fill_default' => 'transition', 'transition' => 'fade', 'transition_duration' => 1.5]], [(int) $this->playlist(1)['shuffle'], (int) $this->playlist(1)['shuffle_picking'], unserialize((string) $this->playlist(1)['properties'])]);
+		static::assertSame([1, 0, ['fill_default' => 'transition', 'transition' => '3']], [(int) $this->playlist(1)['shuffle'], (int) $this->playlist(1)['shuffle_picking'], unserialize((string) $this->playlist(1)['properties'])]);
 
 		// 2 of 5 items: 68 / 5 * 2 = 27, anna owns 4 of 5 items: 15.75 * 1.6 = 25
 		$result = $this->playlistsService->storeSettings(1, true, 2, PlaylistProperties::fromStored(''));

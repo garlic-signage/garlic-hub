@@ -35,7 +35,7 @@ use App\Modules\Playlists\Contracts\PlaylistReportsInterface;
 use App\Modules\Playlists\Helper\Datatable\Parameters;
 use App\Modules\Playlists\Helper\FillDefault;
 use App\Modules\Playlists\Helper\PlaylistProperties;
-use App\Modules\Playlists\Helper\Transition;
+use App\Modules\Playlists\Helper\TransitionChoice;
 use App\Modules\Playlists\Services\AclValidator;
 use App\Modules\Playlists\Services\PlaylistsDatatableService;
 use App\Modules\Playlists\Services\PlaylistsService;
@@ -156,7 +156,7 @@ class Orchestrator
 		if ($fillDefault === null)
 			return $this->responseBuilder->invalidFillDefault($response);
 
-		$transition = Transition::create($this->input['transition'] ?? null, $this->input['transition_duration'] ?? null);
+		$transition = TransitionChoice::tryFrom($this->input['transition'] ?? null);
 		if ($transition === null)
 			return $this->responseBuilder->invalidTransition($response);
 
