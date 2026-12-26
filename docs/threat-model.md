@@ -76,6 +76,8 @@ by a direct URL, only through the delivery scripts described in section 3.
    a playlist to players. It deliberately runs without the application
    bootstrap (no container, session or database). Its current access check is
    limited, see section 8.
+5. **Reports of the players (`PUT /device-logs/*.xml`)** — the web server writes the files
+   without a session, nobody can read them. See section 5.
 
 ---
 
@@ -194,6 +196,20 @@ protection of the SMIL index, not more.
 observable in transit, which defeats the mechanism entirely. Give streams an
 account of their own which may only watch, never the admin account of a camera.
 
+### Reports of the players
+
+**Behaviour.** Players put their reports as XML files to `/device-logs`. The web server takes them without a login. It
+only allows `PUT` for `*.xml` names in this one directory, 20 MB per file at most. Nobody can read or list the files
+over HTTP. The scheduler takes them in: a report belongs to the player whose UUID is in it, files of unknown players are
+deleted, broken ones are kept for a week.
+
+**Rationale.** The same as above: the players cannot present a separately issued credential.
+
+**Accepted risk.** A party that knows the UUID of a player can send false reports for it. A party that knows the URL can
+replace a file which is not taken in yet when it knows its name, and can fill the disk, all the more while the scheduler
+is off. The size of the directory and the rate of the uploads are not limited, this is left to the operator. Reports are
+only shown, no right and no content of a playlist depends on them.
+
 ---
 
 ## 6. Player Self-Registration: Design Decision
@@ -284,6 +300,7 @@ closed with a reference to this section.
 
 - Behaviour described in sections 5, 6 and 7 as a design decision, absent a
   demonstrated attack that the stated security property does not already cover.
+- False reports of a player whose UUID is known, and filling the disk through `/device-logs` (section 5).
 - Retrieval of a file from `delivery.php` with an arbitrary UUID-shaped header
   when its checksum or item id is known. This is the documented limitation in
   section 8 until signed player links are in place.
@@ -314,6 +331,8 @@ security issues:
 - Retrieval of a file through either delivery script that is not referenced by
   the documented checksum or item id schemes, and path traversal in either
   script.
+- Reading, listing or deleting files through `/device-logs`, and writing a file there which is no `*.xml` or lies
+  outside its directory.
 - A practical method of obtaining or enumerating player UUIDs.
 - Any cross-account access through the administrative interface.
 - Authentication or session handling defects on administrative routes.

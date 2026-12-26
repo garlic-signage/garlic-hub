@@ -42,6 +42,10 @@ Modules differ in the details:
   While the release is enabled in the playlist settings (off by default), owner and editor only ask for the release
   ("ready for release"), the module admin exports. Every change sets the playlist back to "in progress"
   (`Playlists\Services\PlaylistRelease`). The home page shows how many playlists wait (see below).
+  Only the admin of a playlist locks its items. All others can only view and move a locked item, and cannot restore an
+  older version of the playlist as long as it has one (`Playlists\Services\ItemsService`).
+- **Players**: who may edit a player sees its reports. The remote maintenance (commands, configuration, firmware and
+  the choice of the reports) is only for the admin of the player (`Player\Services\PlayerRemoteService`).
 - **Mediapool**: folders are shared one by one, a sub folder does not inherit the rights of its parent.
   The owner of a folder has all rights on it. An editor may upload into a shared folder but not change the
   folder. A viewer and everybody for a public folder may read it (`Mediapool\Services\AclValidator`).

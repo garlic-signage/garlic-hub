@@ -196,6 +196,7 @@ The modules:
   - `Helper/Index` — delivers the index to the player.
   - `Helper/Remote` — the remote maintenance of a player, for admins only: commands, configuration, reports and connectivity. Commands and configuration wait in the database, `PlayerTaskService` hands them to the player as a task list below `/smil-index/<uuid>/`. `PlayerModel` tells which commands and which configuration file a model has: garlic-player and the IAdeas except for the XMP-1x0. garlic-player needs a supervisor (its name stands behind an `L` in the version of the user agent). A firmware from the mediapool is for every model; it is alone in its list, because a restart would interrupt the download. The chosen reports are subscriptions in the index: the player puts the play log, the events and the system reports to garlic-hub (`report_url`) or to an external server (`report_server_url`), as the settings page says. The inventory and the executions of the commands always go to garlic-hub; the id of a task starts with its command, so the hub knows it again. The reports are off by default, the tab is missing then.
   - `Reports/` — takes the reports of the players in and evaluates them, see [Player Reports](docs/player-reports.md). `Sources/ReportSource` hides from the page `/player/reports/<id>` where the data comes from: `DuckDbReportSource` (the Parquet files) or `AnalyticsReportSource` (the API of garlic-analytics). `ConnectLog` notes every index request of a player in a file, `ConnectLogCollector` brings the files to one of the two `Sinks`.
+  - `Helper/MasterData` — the forms for the location and the owner of a player; owner and location can be copied from another player.
   - `Helper/NetworkSettings` — the form for the connectivity of a player.
   - `Helper/PlayerPlaylist` — assigns playlists to players.
   - `Dashboard/` — player tile on the start page.
@@ -204,9 +205,10 @@ The modules:
   - `Collector/` — assembles the playlist structure for a player; `Contracts/` defines what it builds for.
   - `Helper/Compose` — the playlist editor.
   - `Helper/Items`, `Helper/Trigger`, `Helper/ConditionalPlay`, `Helper/Widgets` — items and their settings.
+  - `Helper/ItemSettings` — the settings dialog of an item: disabled (only in the prefetch), locked, loggable, scaling and alignment. `Helper/ItemFlags` has the bits of the first three.
   - `Helper/Templates` — editing template items inside a playlist.
   - `Helper/Export`, `Helper/ExportSmil` — export of playlists as SMIL files.
-  - `Services/InsertItems` — inserting media, playlists or templates as items.
+  - `Services/InsertItems` — inserting media, playlists or templates as items. Only images, videos, audio files and widgets are taken from the mediapool (`MediaService::PLAYABLE_MIME_TYPES`), the selector shows only these.
 - **`Templates/`** — design templates (canvas, SVG, HTML) for playlists.
   - `Helper/Composer` — template editor and image export.
 - **`Users/`** — administration of other users (admin only): list, create, edit, initial admin, password reset tokens, the rights page of a user (`UserRightsController`) and the backend of the share dialog of all modules (`UnitSharesController`, `public/js/core/UnitShareDialog.js`).
