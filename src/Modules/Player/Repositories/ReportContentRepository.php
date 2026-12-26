@@ -53,17 +53,23 @@ readonly class ReportContentRepository
 	}
 
 	/**
+	 * Only a template has its content: the name of its image depends on it.
+	 *
 	 * @param list<int> $itemIds
-	 * @return array<int,string> item_id => name
+	 * @return array<int,array{item_id: int, item_name: string, item_type: string, content_data: string}> item_id => item
 	 * @throws Exception
 	 */
-	public function findItemNames(array $itemIds): array
+	public function findItems(array $itemIds): array
 	{
-		$names = [];
+		$items = [];
 		foreach (array_chunk($itemIds, 500) as $chunk)
-			$names += array_map(strval(...), $this->connection->fetchAllKeyValue('SELECT item_id, item_name FROM playlists_items WHERE item_id IN (?)', [$chunk], [ArrayParameterType::INTEGER]));
+		{
+			$rows = $this->connection->fetchAllAssociative("SELECT item_id, item_name, item_type, CASE WHEN item_type = 'template' THEN content_data ELSE '' END AS content_data FROM playlists_items WHERE item_id IN (?)", [$chunk], [ArrayParameterType::INTEGER]);
+			foreach ($rows as $row)
+				$items[(int) $row['item_id']] = ['item_id' => (int) $row['item_id'], 'item_name' => (string) $row['item_name'], 'item_type' => (string) $row['item_type'], 'content_data' => (string) $row['content_data']];
+		}
 
-		return $names;
+		return $items;
 	}
 
 	/**

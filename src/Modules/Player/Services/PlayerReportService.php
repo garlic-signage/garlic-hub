@@ -78,7 +78,7 @@ readonly class PlayerReportService
 	}
 
 	/**
-	 * @return array{total: int, items: list<array{name: string, checksum: string, thumb_extension: string, start_time: string, end_time: string, duration_s: int}>}
+	 * @return array{total: int, items: list<array{name: string, checksum: string, thumb_extension: string, item_thumbnail: string, start_time: string, end_time: string, duration_s: int}>}
 	 * @throws CoreException
 	 * @throws Exception
 	 */
@@ -121,7 +121,7 @@ readonly class PlayerReportService
 	}
 
 	/**
-	 * @return array{contents: list<array{content_id: string, name: string, checksum: string, thumb_extension: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>}
+	 * @return array{contents: list<array{content_id: string, name: string, checksum: string, thumb_extension: string, item_thumbnail: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>}
 	 * @throws CoreException
 	 * @throws Exception
 	 */

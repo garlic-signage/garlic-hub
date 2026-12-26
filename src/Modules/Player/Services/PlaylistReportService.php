@@ -49,7 +49,7 @@ readonly class PlaylistReportService implements PlaylistReportsInterface
 
 	/**
 	 * @param list<string> $uuids
-	 * @return array{contents: list<array{content_id: string, name: string, checksum: string, thumb_extension: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>}
+	 * @return array{contents: list<array{content_id: string, name: string, checksum: string, thumb_extension: string, item_thumbnail: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>}
 	 * @throws CoreException
 	 * @throws Exception
 	 */

@@ -313,6 +313,11 @@ $dependencies[PlaylistMetricsCalculator::class] = DI\factory(function (Container
 		$container->get(UserSession::class)
 	);
 });
+$dependencies[ItemThumbnailResolver::class] = DI\factory(fn(ContainerInterface $container) => new ItemThumbnailResolver(
+	$container->get(Config::class),
+	$container->get(MediaUrlSigner::class),
+	$container->get(TemplateItemName::class)
+));
 $dependencies[ItemsService::class] = DI\factory(function (ContainerInterface $container)
 {
 	return new ItemsService(
@@ -321,11 +326,7 @@ $dependencies[ItemsService::class] = DI\factory(function (ContainerInterface $co
 		$container->get(MediaService::class),
 		$container->get(PlaylistsService::class),
 		$container->get(PlaylistMetricsCalculator::class),
-		new ItemThumbnailResolver(
-			$container->get(Config::class),
-			$container->get(MediaUrlSigner::class),
-			$container->get(TemplateItemName::class)
-		),
+		$container->get(ItemThumbnailResolver::class),
 		new ItemPreviewResolver($container->get(Config::class), $container->get(MediaUrlSigner::class)),
 		$container->get('ModuleLogger')
 	);

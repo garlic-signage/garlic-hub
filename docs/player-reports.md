@@ -22,7 +22,8 @@ bin/console apikey:create garlic-hub --scope=ingest --scope=read
 The play log has only the media which are set to *loggable* in the settings of the playlist item, this is off by default.
 The export of a playlist writes `logContentId` for a loggable medium: `<playlist_id>-<item_id>-<checksum>` for a file in the
 mediapool, `<playlist_id>-<item_id>` for templates and external media. The playlist is the one which has the item, not the one
-it is nested in. The statistics add up all ids of a file. Older ids, only the checksum or `item<item_id>`, are still
+it is nested in. The statistics add up all ids of a file, a template counts per
+playlist item and shows the current preview image of the item. Older ids, only the checksum or `item<item_id>`, are still
 read. A playlist which was exported before that has to be exported again.
 
 ### Playlists

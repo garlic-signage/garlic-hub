@@ -102,6 +102,7 @@ use App\Modules\Playlists\Repositories\PlaylistsRepository;
 use App\Modules\Playlists\Repositories\ItemsRepository;
 use App\Modules\Playlists\Services\NestedPlaylists;
 use App\Modules\Playlists\Contracts\PlaylistReportsInterface;
+use App\Modules\Playlists\Helper\Compose\ItemThumbnailResolver;
 use App\Modules\Player\Repositories\PlayerTokenRepository;
 use App\Modules\Player\Services\AclValidator;
 use App\Modules\Player\Helper\Datatable\DatatablePreparer;
@@ -199,7 +200,7 @@ $dependencies[ConnectLogTask::class] = DI\factory(function (ContainerInterface $
 	return new ConnectLogTask(new ConnectLogCollector($sink, $config->getPaths('varDir') . '/reports/connects', $logger));
 });
 $dependencies[ReportContentRepository::class] = DI\factory(fn(ContainerInterface $container) => new ReportContentRepository($container->get('SqlConnection')));
-$dependencies[PlayStatistics::class] = DI\factory(fn(ContainerInterface $container) => new PlayStatistics($container->get(ReportContentRepository::class)));
+$dependencies[PlayStatistics::class] = DI\factory(fn(ContainerInterface $container) => new PlayStatistics($container->get(ReportContentRepository::class), $container->get(ItemThumbnailResolver::class)));
 $dependencies[PlayerReportService::class] = DI\factory(function (ContainerInterface $container)
 {
 	return new PlayerReportService(

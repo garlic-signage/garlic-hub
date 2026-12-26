@@ -149,7 +149,7 @@ readonly class TemplatePreparer
 	}
 
 	/**
-	 * @param array{total: int, items: list<array{name: string, checksum: string, thumb_extension: string, start_time: string, end_time: string, duration_s: int}>} $plays
+	 * @param array{total: int, items: list<array{name: string, checksum: string, thumb_extension: string, item_thumbnail: string, start_time: string, end_time: string, duration_s: int}>} $plays
 	 * @return array<string,mixed>
 	 * @throws CoreException
 	 * @throws FrameworkException
@@ -176,7 +176,7 @@ readonly class TemplatePreparer
 	}
 
 	/**
-	 * @param array{contents: list<array{content_id: string, name: string, checksum: string, thumb_extension: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>} $statistics
+	 * @param array{contents: list<array{content_id: string, name: string, checksum: string, thumb_extension: string, item_thumbnail: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>} $statistics
 	 * @return array<string,mixed>
 	 * @throws CoreException
 	 * @throws FrameworkException
@@ -466,12 +466,14 @@ readonly class TemplatePreparer
 	}
 
 	/**
-	 * @param array{checksum: string, thumb_extension: string, ...} $file
+	 * @param array{checksum: string, thumb_extension: string, item_thumbnail?: string, ...} $file
 	 * @return array{thumbnail: list<array{URL: string}>}
 	 */
 	private function prepareThumbnail(array $file): array
 	{
-		return ['thumbnail' => $file['checksum'] === '' ? [] : [['URL' => $this->mediaUrlSigner->thumbUrl($file['checksum'], $file['thumb_extension'] ?: 'jpg')]]];
+		$url = $file['checksum'] !== '' ? $this->mediaUrlSigner->thumbUrl($file['checksum'], $file['thumb_extension'] ?: 'jpg') : $file['item_thumbnail'] ?? '';
+
+		return ['thumbnail' => $url === '' ? [] : [['URL' => $url]]];
 	}
 
 	private function percentOf(int $part, int|string|null $total): int

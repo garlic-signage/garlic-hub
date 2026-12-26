@@ -51,7 +51,7 @@ readonly class CsvPreparer
 	}
 
 	/**
-	 * @param list<array{content_id: string, name: string, checksum: string, thumb_extension: string, plays: int, duration_s: int, percent: float}> $contents
+	 * @param list<array{content_id: string, name: string, checksum: string, thumb_extension: string, item_thumbnail: string, plays: int, duration_s: int, percent: float}> $contents
 	 * @return iterable<list<int|string|null>>
 	 * @throws CoreException
 	 * @throws FrameworkException

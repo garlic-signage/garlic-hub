@@ -21,9 +21,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Player\Services;
 
+use App\Framework\Exceptions\CoreException;
 use App\Modules\Player\Reports\ContentId;
 use App\Modules\Player\Reports\ReportPeriod;
 use App\Modules\Player\Repositories\ReportContentRepository;
+use App\Modules\Playlists\Helper\Compose\ItemThumbnailResolver;
+use App\Modules\Playlists\Helper\ItemType;
 use Doctrine\DBAL\Exception;
 
 /**
@@ -31,12 +34,13 @@ use Doctrine\DBAL\Exception;
  */
 readonly class PlayStatistics
 {
-	public function __construct(private ReportContentRepository $contentRepository) {}
+	public function __construct(private ReportContentRepository $contentRepository, private ItemThumbnailResolver $itemThumbnailResolver) {}
 
 	/**
 	 * @param list<array{content_id: string, plays: int, duration_s: int}> $plays
 	 * @param array<string,int> $counts period => plays
-	 * @return array{contents: list<array{content_id: string, name: string, checksum: string, thumb_extension: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>}
+	 * @return array{contents: list<array{content_id: string, name: string, checksum: string, thumb_extension: string, item_thumbnail: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>}
+	 * @throws CoreException
 	 * @throws Exception
 	 */
 	public function prepare(array $plays, array $counts, ReportPeriod $period): array
@@ -95,7 +99,8 @@ readonly class PlayStatistics
 
 	/**
 	 * @param list<string> $contentIds
-	 * @return array<string,array{name: string, checksum: string, thumb_extension: string}>
+	 * @return array<string,array{name: string, checksum: string, thumb_extension: string, item_thumbnail: string}>
+	 * @throws CoreException
 	 * @throws Exception
 	 */
 	public function describe(array $contentIds): array
@@ -105,20 +110,38 @@ readonly class PlayStatistics
 			$ids[$contentId] = ContentId::of($contentId);
 
 		$media = $this->contentRepository->findMedia(array_values(array_unique(array_filter(array_column($ids, 'checksum'), static fn(string $checksum): bool => $checksum !== ''))));
-		$items = $this->contentRepository->findItemNames(array_values(array_unique(array_filter(array_column($ids, 'itemId')))));
+		$items = $this->contentRepository->findItems(array_values(array_unique(array_filter(array_column($ids, 'itemId')))));
 
 		$contents = [];
 		foreach ($ids as $contentId => $id)
 		{
-			$name = $media[$id->checksum]['name'] ?? $items[$id->itemId] ?? '';
+			$name = $media[$id->checksum]['name'] ?? $items[$id->itemId]['item_name'] ?? '';
 			$contents[$contentId] = [
 				'name'            => $name !== '' ? $name : (strlen($id->medium) > 20 ? substr($id->medium, 0, 12) . '…' : $id->medium),
 				'checksum'        => isset($media[$id->checksum]) ? $id->checksum : '',
-				'thumb_extension' => $media[$id->checksum]['thumb_extension'] ?? ''
+				'thumb_extension' => $media[$id->checksum]['thumb_extension'] ?? '',
+				'item_thumbnail'  => $this->resolveTemplateThumbnail($items[$id->itemId] ?? null)
 			];
 		}
 
 		return $contents;
+	}
+
+	/**
+	 * The image of the content which the item has now, not the one it had when it was played.
+	 *
+	 * @param array{item_id: int, item_name: string, item_type: string, content_data: string}|null $item
+	 * @return string the url, empty without an image
+	 * @throws CoreException
+	 */
+	private function resolveTemplateThumbnail(?array $item): string
+	{
+		if ($item === null || $item['item_type'] !== ItemType::TEMPLATE->value)
+			return '';
+
+		$thumbnail = $this->itemThumbnailResolver->resolve($item);
+
+		return $thumbnail !== null && is_file($thumbnail['path']) ? $thumbnail['url'] : '';
 	}
 
 	/**
