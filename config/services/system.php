@@ -40,6 +40,7 @@ use App\Modules\System\Services\AuditDatatableService;
 use App\Shared\Acl\AclHelper;
 use App\Shared\Acl\AclUnitProvider;
 use App\Shared\Acl\EditionAclModules;
+use App\Modules\System\Controller\ShowDesignController;
 use App\Modules\System\Controller\ShowSettingsController;
 use App\Modules\System\Controller\ShowUpdateController;
 use App\Framework\System\AppVersion;
@@ -48,6 +49,7 @@ use App\Modules\System\Scheduler\AuditCleanupTask;
 use App\Modules\System\Scheduler\SystemScheduledTasks;
 use App\Shared\Audit\AuditLog;
 use App\Shared\Audit\AuditLogRepository;
+use App\Shared\Branding\BrandingService;
 use App\Shared\Settings\SettingsService;
 use Psr\Container\ContainerInterface;
 use Slim\Flash\Messages;
@@ -110,6 +112,17 @@ $dependencies[ShowSettingsController::class] = DI\factory(function (ContainerInt
 {
 	return new ShowSettingsController(
 		$container->get(SettingsService::class),
+		$container->get(UserSession::class),
+		$container->get(Translator::class),
+		$container->get(CsrfToken::class),
+		$container->get(Messages::class)
+	);
+});
+$dependencies[ShowDesignController::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new ShowDesignController(
+		$container->get(BrandingService::class),
+		$container->get(AclValidator::class),
 		$container->get(UserSession::class),
 		$container->get(Translator::class),
 		$container->get(CsrfToken::class),

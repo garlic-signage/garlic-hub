@@ -24,7 +24,6 @@ use App\Commands\ScheduleRunCommand;
 use App\Framework\Controller\JsonResponseHandler;
 use App\Shared\Acl\AclHelper;
 use App\Shared\Acl\AclGrantService;
-use App\Shared\Audit\AuditLog;
 use App\Shared\Audit\AuditLogRepository;
 use App\Shared\Audit\DatabaseAuditLog;
 use App\Shared\Audit\NullAuditLog;
@@ -97,6 +96,12 @@ use App\Framework\Utils\Html\FieldsFactory;
 use App\Framework\Utils\Html\FieldsRenderFactory;
 use App\Framework\Utils\Html\FormBuilder;
 use App\Modules\Auth\UserSession;
+use App\Modules\Mediapool\Services\BrandingImageService;
+use App\Shared\Audit\AuditLog;
+use App\Shared\Branding\BrandingFiles;
+use App\Shared\Branding\BrandingService;
+use App\Shared\Branding\BrandingStore;
+use App\Shared\Branding\BrandingStylesheet;
 use App\Shared\Layout\FlashMessagesBuilder;
 use App\Shared\Layout\HelpBuilder;
 use App\Shared\Layout\LanguageSelectBuilder;
@@ -178,11 +183,24 @@ $dependencies[LayoutDataProvider::class] = DI\factory(function (ContainerInterfa
 		$locales,
 		$translator,
 		$container->get(Config::class),
+		$container->get(BrandingService::class),
 		static function () use ($session, $aclHelper): bool
 		{
 			$user = $session->get('user');
 			return is_array($user) && isset($user['UID']) && $aclHelper->isModuleAdmin((int) $user['UID'], 'system');
 		}
+	);
+});
+$dependencies[BrandingService::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new BrandingService(
+		new BrandingStore($container->get(Config::class)->getPaths('settingsOverrideDir')),
+		new BrandingFiles($container->get(Config::class)->getPaths('brandingDir')),
+		new BrandingStylesheet(),
+		// every page needs the service, only the design page needs the mediapool
+		new ReflectionClass(BrandingImageService::class)->newLazyProxy(static fn(): BrandingImageService => $container->get(BrandingImageService::class)),
+		$container->get(AuditLog::class),
+		$container->get('AppLogger')
 	);
 });
 $dependencies[App::class] = Di\factory([AppFactory::class, 'createFromContainer']); // Slim App

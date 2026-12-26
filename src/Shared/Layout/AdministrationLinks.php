@@ -61,6 +61,7 @@ readonly class AdministrationLinks
 
 		if ($this->aclHelper->isModuleAdmin($UID, 'system'))
 		{
+			$links[] = $this->link('/system/design', $this->translator->translate('design', 'system'), 'administration_design');
 			$links[] = $this->link('/system/audit', $this->translator->translate('audit_log', 'system'), 'administration_audit');
 			// only where garlic-hub-update is installed (Raspberry Pi image)
 			if ($this->selfUpdate->isAvailable())

@@ -27,6 +27,7 @@ use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Localization\Locales\Locales;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\Security\CsrfToken;
+use App\Shared\Branding\BrandingService;
 use App\Shared\Layout\FlashMessagesBuilder;
 use App\Shared\Layout\HelpBuilder;
 use App\Shared\Layout\LanguageSelectBuilder;
@@ -79,8 +80,11 @@ class LayoutDataProviderTest extends TestCase
 		$translatorStub = $this->createStub(Translator::class);
 		$translatorStub->method('translate')->willReturnCallback(static fn(string $key, string $module): string => $module . '.' . $key);
 
+		$brandingStub = $this->createStub(BrandingService::class);
+		$brandingStub->method('findForLayout')->willReturn(['branding_css' => ['/design.css'], 'LOGO_URL' => '/logo.png', 'FAVICON_URL' => '/icon.png']);
+
 		return new LayoutDataProvider($mainMenuStub, $userMenuStub, $languageSelectStub, $flashStub, $helpStub,
-			$csrfTokenStub, $localesStub, $translatorStub, $this->configStub, static fn(): bool => $isSystemAdmin);
+			$csrfTokenStub, $localesStub, $translatorStub, $this->configStub, $brandingStub, static fn(): bool => $isSystemAdmin);
 	}
 
 	/**
@@ -106,7 +110,10 @@ class LayoutDataProviderTest extends TestCase
 			'APP_NAME'             => 'Garlic Hub',
 			'LANG_LEGAL_NOTICE'    => 'menu.legal_notice',
 			'LANG_PRIVACY'         => 'menu.privacy',
-			'LANG_TERMS'           => 'menu.terms'
+			'LANG_TERMS'           => 'menu.terms',
+			'branding_css'         => ['/design.css'],
+			'LOGO_URL'             => '/logo.png',
+			'FAVICON_URL'          => '/icon.png'
 		], $this->provider->collect($this->requestStub));
 	}
 

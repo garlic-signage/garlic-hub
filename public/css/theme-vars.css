@@ -1,0 +1,111 @@
+/*
+ The variables of the design: colors, fonts and logo, for the light and the dark mode. theme-base.css has the rules.
+ The design page overwrites some of them (App\Shared\Branding\BrandingStylesheet), its stylesheet comes last.
+*/
+@font-face {
+    font-family: OpenSans-Regular;
+    src: url("/fonts/OpenSans-Regular-webfont.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face
+{
+    font-family: OpenSans-Bold;
+    src: url("/fonts/OpenSans-Bold-webfont.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+}
+
+@font-face
+{
+    font-family: OpenSans-Italic;
+    src: url("/fonts/OpenSans-Italic-webfont.woff2") format("woff2");
+    font-weight: 400;
+    font-style: italic;
+}
+:root
+{
+    color-scheme: light dark;
+    --gh-body-bg: #F7FAFC;
+    --gh-surface-color: #fff;
+    --gh-input-bg: #fff;
+    --gh-form-background: #eee;
+    --gh-input-placeholder: #888;
+    --gh-border-color: #aaa;
+    --gh-border-color-hover: #000;
+    --gh-item-hover: #888;
+    --gh-button-bg: #ddd;
+    --gh-hover-bg: #f0f0f0;
+    --gh-table-header-bg: #e0eaf4;
+    --gh-primary-color: #03393a;
+    --gh-secondary-color: #007a50;
+    --gh-on-secondary-color: #fff;
+    --gh-third-color: rgba(0, 122, 80, 0.32);
+    --gh-accent-color: #007a50;
+    --gh-accent-hover-color: #006140;
+    --gh-on-accent-color: #fff;
+    --gh-primary-text-color: #000;
+    --gh-alert-color: #c0392b;
+    --gh-success-color: #1a7f44;
+    --gh-warning-color: #c77700;
+    --gh-info-color: #0a6c9c;
+    --gh-danger-color: #c0392b;
+    --gh-light-color: #f2f3f6;
+    --gh-dark-color: #000;
+    --gh-link-color: #000;
+    --gh-link-hover-color: #000;
+    --gh-link-visited-color: #000;
+    --gh-link-text-color: #066b6c;
+    --gh-primary-bgcolor: rgba(0, 122, 80, 0.05);
+    --gh-logo: url("/images/logo.svg");
+    --gh-border-radius: 6px;
+    --gh-font-size: 16px;
+    --gh-font-regular: OpenSans-Regular;
+    --gh-font-bold: OpenSans-Bold;
+    --gh-font-italic: OpenSans-Italic;
+    --gh-font-icons: Bootstrap-Icons;
+    --gh-box-shadow: 0 8px 16px 0 rgba(0,0,0,0.2);
+    --gh-success-bg: #e6f4ec;
+    --gh-success-fg: #1a7f44;
+    --gh-warning-bg: #fdf0e0;
+    --gh-warning-fg: #c77700;
+    --gh-info-bg:    #e3f0f7;
+    --gh-info-fg:    #0a6c9c;
+    --gh-danger-bg:  #f9e7e5;
+    --gh-danger-fg:  #c0392b;
+}
+
+/* Dark Mode */
+@media (prefers-color-scheme: dark)
+{
+    :root
+    {
+        --gh-body-bg: #14181c;
+        --gh-surface-color: #1e242a;
+        --gh-input-bg: #232b32;
+        --gh-form-background: #1a2025;
+        --gh-input-placeholder: #8a939c;
+        --gh-border-color: #3a434d;
+        --gh-border-color-hover: #6b7884;
+        --gh-item-hover: #6b7884;
+        --gh-button-bg: #2a323a;
+        --gh-hover-bg: #2a323a;
+        --gh-table-header-bg: #232c34;
+        --gh-primary-text-color: #e6e8ea;
+        --gh-light-color: #1e242a;
+        --gh-dark-color: #e6e8ea;
+        --gh-link-text-color: #4db8b9;
+        --gh-secondary-color: #1a9e6a;
+        --gh-primary-bgcolor: rgba(0, 122, 80, 0.12);
+        --gh-box-shadow: 0 8px 16px 0 rgba(0,0,0,0.6);
+
+        --gh-success-bg: #16301f;
+        --gh-warning-bg: #322412;
+        --gh-info-bg:    #122734;
+        --gh-danger-bg:  #321a18;
+        --gh-success-fg: #4cc47e;
+        --gh-warning-fg: #e0a04a;
+        --gh-info-fg:    #4ba8d6;
+        --gh-danger-fg:  #e06a5e;
+    }
+}

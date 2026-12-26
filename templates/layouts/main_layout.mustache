@@ -5,14 +5,18 @@
 		<title>{{APP_NAME}}: {{LANG_PAGE_TITLE}}</title>
 		<meta name="csrf-token" content="{{CSRF_TOKEN}}">
         <meta name="robots" content="noindex, nofollow">
-        <link rel="icon" href="/images/logo.svg" type="image/svg+xml">
+        <link rel="icon" href="{{FAVICON_URL}}">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<link rel="stylesheet" href="/css/external/normalize.css">
 		<link rel="stylesheet" href="/css/external/bootstrap-icons.min.css">
+		<link rel="stylesheet" href="/css/theme-vars.css">
 		<link rel="stylesheet" href="/css/theme-base.css">
 		{{#additional_css}}
 		<link rel="stylesheet" href="{{.}}">
 		{{/additional_css}}
+		{{#branding_css}}
+		<link rel="stylesheet" href="{{.}}">
+		{{/branding_css}}
 		{{#header_scripts}}
 		<script src="{{.}}"></script>
 		{{/header_scripts}}
@@ -40,7 +44,7 @@
 	<header>
 		<nav>
 			<div>
-				<a href="/"><img class="logo" width="150" src="/images/logo.svg" alt="garlic-hub logo"></a>
+				<a href="/"><img class="logo" width="150" src="{{LOGO_URL}}" alt="{{APP_NAME}}"></a>
 			</div>
 			<ul class="menu main-menu">
 				{{#main_menu}}

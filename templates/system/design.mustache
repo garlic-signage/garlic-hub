@@ -1,0 +1,40 @@
+<h1>{{LANG_PAGE_HEADER}}</h1>
+<section id="systemDesign" class="main-element-group">
+	<form action="/system/design" method="post">
+		<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
+		<h2>{{LANG_COLORS}}</h2>
+		{{#colors}}
+		<div class="design-row">
+			<label for="design_{{NAME}}">{{LANG_LABEL}}</label>
+			<input type="color" id="design_{{NAME}}" name="{{NAME}}" value="{{VALUE}}" data-default="{{DEFAULT}}">
+			<span class="design-usage">{{LANG_USAGE}}</span>
+		</div>
+		{{/colors}}
+		<button type="button" class="reset-colors">{{LANG_RESET_COLORS}}</button>
+		<h2>{{LANG_IMAGES}}</h2>
+		{{#images}}
+		<div class="design-row design-image">
+			<span class="design-label">{{LANG_LABEL}}</span>
+			<input type="hidden" name="{{NAME}}" value="{{VALUE}}">
+			<img src="{{URL}}" data-default="{{DEFAULT_URL}}" alt="{{LANG_LABEL}}">
+			<button type="button" class="choose-image">{{LANG_CHOOSE}}</button>
+			<button type="button" class="remove-image">{{LANG_REMOVE}}</button>
+		</div>
+		{{/images}}
+		<div class="form-submits">
+			<button type="submit" class="primary">{{LANG_SAVE}}</button>
+		</div>
+	</form>
+	{{> media_selector}}
+	<dialog id="mediaSelectorDialog">
+		<header>
+			<span class="dialog-name">{{LANG_IMAGES}}</span>
+			<button type="button" class="close-button bi bi-x" aria-label="{{LANG_CLOSE}}"></button>
+		</header>
+		<section id="mediaSelectorInstance"></section>
+		<footer>
+			<button type="button" class="apply-image primary">{{LANG_APPLY}}</button>
+			<button type="button" class="cancel-image">{{LANG_CANCEL}}</button>
+		</footer>
+	</dialog>
+</section>

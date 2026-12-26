@@ -69,6 +69,7 @@ final class TestContainerFactory
 			'migrationDir'   => $root . '/migrations',
 			'commandDir'     => $root . '/src/Commands',
 			'settingsOverrideDir' => $runtimeDir . '/settings',
+			'brandingDir'    => $runtimeDir . '/branding',
 		];
 		$env = [
 			'APP_ENV'              => 'test',

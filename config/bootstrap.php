@@ -86,6 +86,8 @@ $paths = [
 	'migrationDir' => $systemDir . '/migrations',
 	// the settings an admin changed, the defaults are in configDir/settings
 	'settingsOverrideDir' => $systemDir . '/var/settings',
+	// colors, logo and favicon an admin changed, delivered by the web server
+	'brandingDir' => $systemDir . '/public/var/branding',
 	'commandDir' => $systemDir . '/src/Commands'
 ];
 

@@ -121,6 +121,8 @@ $app->group('', function (RouteCollectorProxy $group) use ($container)
 	$group->get('/administration', resolve([\App\Modules\System\Controller\ShowAdministrationController::class, 'show'], $container));
 	$group->get('/system/settings', resolve([\App\Modules\System\Controller\ShowSettingsController::class, 'show'], $container));
 	$group->post('/system/settings', resolve([\App\Modules\System\Controller\ShowSettingsController::class, 'store'], $container));
+	$group->get('/system/design', resolve([\App\Modules\System\Controller\ShowDesignController::class, 'show'], $container));
+	$group->post('/system/design', resolve([\App\Modules\System\Controller\ShowDesignController::class, 'store'], $container));
 	$group->get('/system/update', resolve([\App\Modules\System\Controller\ShowUpdateController::class, 'show'], $container));
 	$group->post('/system/update', resolve([\App\Modules\System\Controller\ShowUpdateController::class, 'request'], $container));
 

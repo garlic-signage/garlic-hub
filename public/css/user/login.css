@@ -10,8 +10,19 @@
 	gap: 0.5rem;
 	margin: 0;
 	padding: 110px 2rem 0 2rem;
-	background: transparent url("/images/logo.svg") no-repeat center top+15px;
-	background-size: 250px;
+	position: relative;
+	background: transparent;
+}
+#login_form fieldset::before, #two_factor_form fieldset::before
+{
+	content: "";
+	position: absolute;
+	top: 15px;
+	left: calc(50% - 125px);
+	width: 250px;
+	height: 80px;
+	background: var(--gh-logo) no-repeat center top;
+	background-size: contain;
 }
 #login_form button, #two_factor_form button{margin-top:0.5em; width:100%;}
 #two_factor_form a {text-align: center;}

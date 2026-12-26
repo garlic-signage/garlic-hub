@@ -26,6 +26,7 @@ use App\Framework\Http\Session;
 use App\Framework\Localization\Locales\Locales;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\Security\CsrfToken;
+use App\Shared\Branding\BrandingService;
 use App\Shared\Layout\FlashMessagesBuilder;
 use App\Shared\Layout\HelpBuilder;
 use App\Shared\Layout\LanguageSelectBuilder;
@@ -110,7 +111,7 @@ class LayoutDataProviderTest extends ContainerTestCase
 
 		static::assertSame(['/system/settings', '/administration'], array_column($access, 'LINK_USER_ACCESS'));
 		static::assertSame(['System settings', 'Administration'], array_column($access, 'LANG_USER_ACCESS'));
-		static::assertSame(['/users', '/users/sso', '/users/llm', '/templates', '/system/audit'], array_column($this->container->get(AdministrationLinks::class)->build(1), 'LINK'));
+		static::assertSame(['/users', '/users/sso', '/users/llm', '/templates', '/system/design', '/system/audit'], array_column($this->container->get(AdministrationLinks::class)->build(1), 'LINK'));
 	}
 
 	/**
@@ -130,7 +131,7 @@ class LayoutDataProviderTest extends ContainerTestCase
 			'a player admin'             => [[['player', 8]], [], []],
 			// only the module admin of system changes the settings, of every module
 			'module admin of mediapool'  => [[['mediapool', 8]], [], []],
-			'module admin of system'     => [[['system', 8]], ['/system/settings', '/administration'], ['/system/audit']],
+			'module admin of system'     => [[['system', 8]], ['/system/settings', '/administration'], ['/system/design', '/system/audit']],
 		];
 	}
 
@@ -161,7 +162,7 @@ class LayoutDataProviderTest extends ContainerTestCase
 
 		try
 		{
-			static::assertSame(['/system/audit', '/system/update'], array_column($this->container->get(AdministrationLinks::class)->build(2), 'LINK'));
+			static::assertSame(['/system/design', '/system/audit', '/system/update'], array_column($this->container->get(AdministrationLinks::class)->build(2), 'LINK'));
 		}
 		finally
 		{
@@ -248,6 +249,7 @@ class LayoutDataProviderTest extends ContainerTestCase
 			$this->container->get(Locales::class),
 			$this->container->get(Translator::class),
 			$config,
+			$this->container->get(BrandingService::class),
 			static fn(): bool => false
 		);
 

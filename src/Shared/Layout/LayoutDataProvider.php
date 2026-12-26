@@ -28,6 +28,7 @@ use App\Framework\Localization\Locales\Locales;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\Security\CsrfToken;
 use App\Framework\TemplateEngine\LayoutDataProviderInterface;
+use App\Shared\Branding\BrandingService;
 use Closure;
 use Doctrine\DBAL\Exception;
 use Psr\Http\Message\ServerRequestInterface;
@@ -50,6 +51,7 @@ readonly class LayoutDataProvider implements LayoutDataProviderInterface
 		private Locales $locales,
 		private Translator $translator,
 		private Config $config,
+		private BrandingService $brandingService,
 		private Closure $isSystemAdmin
 	) {}
 
@@ -77,6 +79,7 @@ readonly class LayoutDataProvider implements LayoutDataProviderInterface
 			'LANG_PRIVACY'         => $this->translator->translate('privacy', 'menu'),
 			'LANG_TERMS'           => $this->translator->translate('terms', 'menu')
 		];
+		$data += $this->brandingService->findForLayout();
 
 		// the numbers of the request are for the developer and the system admin, they tell others nothing
 		// useful but something about the load of the server

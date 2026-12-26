@@ -1,0 +1,13 @@
+/* the design page: colors, logo and favicon */
+#systemDesign .design-row {display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.4rem 0;}
+#systemDesign .design-row label, #systemDesign .design-label {flex: 0 0 12rem; margin: 0;}
+#systemDesign .design-row input[type="color"] {width: 4rem; height: 2.2rem; padding: 0.15rem;}
+#systemDesign .design-usage {color: var(--gh-input-placeholder); font-size: 0.9em;}
+#systemDesign .design-image img {width: 150px; height: 60px; object-fit: contain;}
+#systemDesign .form-submits {margin-top: 1rem;}
+#systemDesign [hidden] {display: none;}
+@media (prefers-color-scheme: dark)
+{
+	/* like in the header */
+	#systemDesign .design-image img[src="/images/logo.svg"] {filter: brightness(2.0);}
+}

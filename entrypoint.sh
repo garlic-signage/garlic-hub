@@ -12,10 +12,11 @@ chmod -R 775 /var/www/public/var /var/www/var
 
 # Anything still in public/var after the migration was not moved (target already existed, or
 # the data is of a kind this version does not know). It is no longer served or read, so say so loudly.
-if [ -d /var/www/public/var ] && [ -n "$(find /var/www/public/var -mindepth 1 -print -quit 2>/dev/null)" ]; then
+# Only the files of the design belong there (public/var/branding).
+if [ -d /var/www/public/var ] && [ -n "$(find /var/www/public/var -mindepth 1 -not -path "/var/www/public/var/branding*" -print -quit 2>/dev/null)" ]; then
     echo "WARNING: /var/www/public/var still contains data that was NOT migrated to /var/www/var:" >&2
-    find /var/www/public/var -mindepth 1 -maxdepth 2 >&2
-    echo "WARNING: garlic-hub no longer reads from public/var. Move the files by hand or they stay unreachable." >&2
+    find /var/www/public/var -mindepth 1 -maxdepth 2 -not -path "/var/www/public/var/branding*" >&2
+    echo "WARNING: garlic-hub no longer reads these files from public/var. Move the files by hand or they stay unreachable." >&2
 fi
 
 mkdir -p \
