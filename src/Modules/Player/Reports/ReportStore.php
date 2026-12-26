@@ -62,6 +62,38 @@ readonly class ReportStore
 	}
 
 	/**
+	 * Counts the plays per player, content and hour. Every file of the play log gets a file with the same name, so
+	 * only the ones which are not counted yet are read. The file with the name of the day has all of them.
+	 *
+	 * @throws CoreException
+	 */
+	public function countPlays(): void
+	{
+		foreach ($this->findDays(ReportType::PLAYLOG) as $day)
+		{
+			if ($this->has(ReportType::PLAYLOG_HOURLY, $day))
+				continue;
+
+			foreach (glob($this->directory . '/' . ReportType::PLAYLOG->value . '/' . $day . '/*.parquet') ?: [] as $file)
+			{
+				$batch  = basename($file, '.parquet');
+				$target = $this->directory . '/' . ReportType::PLAYLOG_HOURLY->value . '/' . $day . '/' . $batch . '.parquet';
+				if (is_file($target))
+					continue;
+
+				$temporary = $this->temporaryDirectory . '/' . ReportType::PLAYLOG_HOURLY->value . '-' . $batch . '.parquet';
+				$this->copy(
+					ReportType::PLAYLOG_HOURLY,
+					"(SELECT player_id, content_id, date_trunc('hour', start_time)::TIMESTAMP AS hour, 1 AS plays, greatest(date_diff('second', start_time, end_time), 0) AS duration_s FROM read_parquet(" . DuckDb::quote($file) . '))',
+					$temporary
+				);
+				self::createDirectory(dirname($target));
+				self::rename($temporary, $target);
+			}
+		}
+	}
+
+	/**
 	 * The files of a day which is over become one.
 	 *
 	 * @param list<string> $openDays days with a batch which is not finished
@@ -158,7 +190,10 @@ readonly class ReportStore
 	private function copy(ReportType $type, string $source, string $target): void
 	{
 		self::createDirectory($this->temporaryDirectory);
-		$this->duckDb->run('COPY (SELECT * FROM ' . $source . ' ORDER BY player_id, ' . $type->timeColumn() . ') TO ' . DuckDb::quote($target) . ' (FORMAT parquet, COMPRESSION zstd);');
+		$select = $type === ReportType::PLAYLOG_HOURLY
+			? 'SELECT player_id, content_id, hour, sum(plays)::BIGINT AS plays, sum(duration_s)::BIGINT AS duration_s FROM ' . $source . ' GROUP BY player_id, content_id, hour'
+			: 'SELECT * FROM ' . $source;
+		$this->duckDb->run('COPY (' . $select . ' ORDER BY player_id, ' . $type->timeColumn() . ') TO ' . DuckDb::quote($target) . ' (FORMAT parquet, COMPRESSION zstd);');
 	}
 
 	/**

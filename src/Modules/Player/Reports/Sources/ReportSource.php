@@ -40,6 +40,14 @@ interface ReportSource
 	public const int MAX_CONTENTS = 1000;
 
 	/**
+	 * The single plays, the newest first.
+	 *
+	 * @return array{total: int, items: list<array{content_id: string, start_time: string, end_time: string, duration_s: int}>}
+	 * @throws CoreException
+	 */
+	public function findPlayLog(string $uuid, ReportPeriod $period, int $limit, int $offset): array;
+
+	/**
 	 * How often and how long the player played a content, the most played first.
 	 *
 	 * @return list<array{content_id: string, plays: int, duration_s: int}>

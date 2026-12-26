@@ -133,7 +133,11 @@ $dependencies[ReportIngestService::class] = DI\factory(function (ContainerInterf
 	$config = $container->get(Config::class);
 	$days   = [];
 	foreach (ReportType::withHistory() as $type)
-		$days[$type->value] = (int) $config->getConfigValue($type->value . '_days', 'player', 'Reports');
+	{
+		// the hours are counted from the play log, so both are kept for the same time
+		$name               = $type === ReportType::PLAYLOG_HOURLY ? ReportType::PLAYLOG->value : $type->value;
+		$days[$type->value] = (int) $config->getConfigValue($name . '_days', 'player', 'Reports');
+	}
 
 	return new ReportIngestService(
 		$container->get(PlayerRepository::class),

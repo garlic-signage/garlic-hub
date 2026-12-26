@@ -135,8 +135,8 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 			. $this->played('before', '2026-12-22T22:59:59Z', '2026-12-22T23:00:20Z')
 			. '</contentPlayLog>');
 
-		$response = $this->show();
-		$played   = $this->data($response)['played'][0];
+		$response = $this->show(['tab' => 'statistics']);
+		$played   = $this->data($response)['statistics'][0];
 
 		static::assertSame(['Weihnachten & Co.jpg', 'item999'], array_column($played['row'], 'NAME'));
 		static::assertSame([3, 1], array_column($played['row'], 'PLAYS'));
@@ -149,6 +149,44 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 		static::assertStringContainsString('Weihnachten &amp; Co.jpg', $this->html($response));
 	}
 
+	public function testTheSinglePlaysAreListedWithTheNewestFirst(): void
+	{
+		$this->takeIn('playlog-a', '<contentPlayLog>'
+			. $this->played('item1', '2026-12-23T23:30:00Z', '2026-12-23T23:30:10Z')
+			. $this->played('item2', '2026-12-24T09:00:05Z', '2026-12-24T09:01:20Z')
+			. $this->played('item1', '2026-12-24T09:01:20Z', '2026-12-24T09:01:30Z')
+			. $this->played('before', '2026-12-22T22:59:59Z', '2026-12-22T23:00:20Z')
+			. '</contentPlayLog>');
+
+		$response = $this->show();
+		$data     = $this->data($response);
+
+		static::assertSame([
+			['item1', '2026-12-24 10:01:20', '2026-12-24 10:01:30', '0:00:10'],
+			['item2', '2026-12-24 10:00:05', '2026-12-24 10:01:20', '0:01:15'],
+			['item1', '2026-12-24 00:30:00', '2026-12-24 00:30:10', '0:00:10'],
+		], array_map(static fn(array $row): array => [$row['NAME'], $row['START'], $row['END'], $row['DURATION']], $data['played'][0]['row']));
+		static::assertSame([], $data['pager']);
+		static::assertStringContainsString('2026-12-24 10:01:20', $this->html($response));
+	}
+
+	public function testMoreThanAHundredPlaysHavePages(): void
+	{
+		$log = '';
+		for ($second = 0; $second < 101; $second++)
+			$log .= $this->played('item' . $second, gmdate('Y-m-d\TH:i:s\Z', 1798102800 + $second), gmdate('Y-m-d\TH:i:s\Z', 1798102801 + $second));
+		$this->takeIn('playlog-a', '<contentPlayLog>' . $log . '</contentPlayLog>');
+
+		$first = $this->data($this->show());
+		static::assertCount(100, $first['played'][0]['row']);
+		static::assertSame([1, 2, []], [$first['pager'][0]['PAGE'], $first['pager'][0]['PAGES'], $first['pager'][0]['previous']]);
+		static::assertSame('/player/reports/1?tab=played&from=2026-12-23&until=2026-12-24&page=2', $first['pager'][0]['next'][0]['LINK']);
+
+		$response = $this->show(['page' => '2']);
+		static::assertSame(['item0'], array_column($this->data($response)['played'][0]['row'], 'NAME'));
+		static::assertStringContainsString('2 / 2', $this->html($response));
+	}
+
 	public function testMoreContentsThanColoursAreTheRest(): void
 	{
 		$log = '';
@@ -156,7 +194,7 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 			$log .= str_repeat($this->played('item' . $content, '2026-12-24T09:00:00Z', '2026-12-24T09:00:10Z'), 11 - $content);
 		$this->takeIn('playlog-a', '<contentPlayLog>' . $log . '</contentPlayLog>');
 
-		$played = $this->data($this->show())['played'][0];
+		$played = $this->data($this->show(['tab' => 'statistics']))['statistics'][0];
 		$pie    = json_decode($played['PIE'], true);
 
 		static::assertCount(10, $played['row']);
@@ -272,7 +310,7 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 	 */
 	public static function tabs(): array
 	{
-		return ['played' => ['played'], 'events' => ['events'], 'system' => ['system'], 'connection' => ['connection'], 'inventory' => ['inventory']];
+		return ['played' => ['played'], 'statistics' => ['statistics'], 'events' => ['events'], 'system' => ['system'], 'connection' => ['connection'], 'inventory' => ['inventory']];
 	}
 
 	#[DataProvider('tabs')]
@@ -281,7 +319,7 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 		$data = $this->data($this->show(['tab' => $tab]));
 
 		static::assertSame($this->text('reports_empty'), $data['empty'][0]['LANG_EMPTY']);
-		static::assertSame(['played', 'events', 'system', 'connection', 'inventory'][array_search('active', array_column($data['tabs'], 'ACTIVE'), true)], $tab);
+		static::assertSame(['played', 'statistics', 'events', 'system', 'connection', 'inventory'][array_search('active', array_column($data['tabs'], 'ACTIVE'), true)], $tab);
 	}
 
 	public function testAnExternalServerWithoutItsApiLeavesTheInventory(): void
@@ -296,7 +334,7 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 		$this->useReports(['Reports.server' => 'external', 'Reports.report_server_url' => 'https://reports.example.com', 'Reports.report_api_url' => 'http://127.0.0.1:1', 'Reports.report_api_key' => 'key']);
 
 		$data = $this->data($this->show());
-		static::assertCount(5, $data['tabs']);
+		static::assertCount(6, $data['tabs']);
 		static::assertArrayNotHasKey('played', $data);
 
 		// the connects wait for it

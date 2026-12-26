@@ -113,7 +113,8 @@ readonly class ShowReportsController
 
 		return match ($tab)
 		{
-			'played' => $this->templatePreparer->preparePlayed($this->reportService->findPlayed($uuid, $period)),
+			'played' => $this->templatePreparer->preparePlayed((int) $player['player_id'], $this->reportService->findPlayed($uuid, $period, $page), $period, $page),
+			'statistics' => $this->templatePreparer->prepareStatistics($this->reportService->findStatistics($uuid, $period)),
 			'events' => $this->templatePreparer->prepareEvents((int) $player['player_id'], $this->reportService->findEvents($uuid, $period, $minType, $page), $period, $minType, $page),
 			'system' => $this->templatePreparer->prepareSystem($this->reportService->findSystem($uuid, $period), $period),
 			'connection' => $this->templatePreparer->prepareConnection($this->reportService->findConnection($uuid, $period, new DateTimeImmutable()), $period),

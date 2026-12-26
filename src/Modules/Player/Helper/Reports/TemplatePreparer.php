@@ -95,21 +95,48 @@ readonly class TemplatePreparer
 	}
 
 	/**
-	 * @param array{contents: list<array{name: string, checksum: string, thumb_extension: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>} $played
+	 * @param array{total: int, items: list<array{name: string, checksum: string, thumb_extension: string, start_time: string, end_time: string, duration_s: int}>} $plays
 	 * @return array<string,mixed>
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
-	public function preparePlayed(array $played): array
+	public function preparePlayed(int $playerId, array $plays, ReportPeriod $period, int $page): array
 	{
-		if ($played['contents'] === [])
+		if ($plays['items'] === [])
 			return $this->prepareEmpty();
 
 		$rows = [];
-		foreach ($played['contents'] as $content)
+		foreach ($plays['items'] as $play)
+			$rows[] = $this->prepareThumbnail($play) + ['NAME' => $play['name'], 'START' => $this->formatTime($play['start_time'], $period, 'Y-m-d H:i:s'), 'END' => $this->formatTime($play['end_time'], $period, 'Y-m-d H:i:s'), 'DURATION' => $this->formatDuration($play['duration_s'])];
+
+		return [
+			'played' => [[
+				'LANG_START'    => $this->translator->translate('from', 'main'),
+				'LANG_END'      => $this->translator->translate('until', 'main'),
+				'LANG_CONTENT'  => $this->translate('reports_content'),
+				'LANG_DURATION' => $this->translate('reports_duration'),
+				'row'           => $rows
+			]],
+			'pager' => $this->preparePager($playerId, ['tab' => 'played'], $period, $plays['total'], $page)
+		];
+	}
+
+	/**
+	 * @param array{contents: list<array{name: string, checksum: string, thumb_extension: string, plays: int, duration_s: int, percent: float}>, periods: array<string,int>} $statistics
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	public function prepareStatistics(array $statistics): array
+	{
+		if ($statistics['contents'] === [])
+			return $this->prepareEmpty();
+
+		$rows = [];
+		foreach ($statistics['contents'] as $content)
 			$rows[] = $this->prepareThumbnail($content) + ['NAME' => $content['name'], 'PLAYS' => $content['plays'], 'DURATION' => $this->formatDuration($content['duration_s']), 'PERCENT' => number_format($content['percent'], 1)];
 
-		$slices = $played['contents'];
+		$slices = $statistics['contents'];
 		$others = count($slices) > self::MAX_SLICES ? array_splice($slices, self::MAX_SLICES - 1) : [];
 		$labels = array_column($slices, 'name');
 		$values = array_column($slices, 'plays');
@@ -119,13 +146,13 @@ readonly class TemplatePreparer
 			$values[] = array_sum(array_column($others, 'plays'));
 		}
 
-		return ['played' => [[
+		return ['statistics' => [[
 			'LANG_CONTENT'  => $this->translate('reports_content'),
 			'LANG_PLAYS'    => $this->translate('reports_plays'),
 			'LANG_DURATION' => $this->translate('reports_duration'),
 			'row'           => $rows,
 			'PIE'           => $this->encode(['type' => 'pie', 'labels' => $labels, 'values' => $values, 'has_others' => $others !== []]),
-			'BARS'          => $this->encode(['type' => 'bar', 'labels' => array_map(strval(...), array_keys($played['periods'])), 'series' => [['label' => $this->translate('reports_plays'), 'values' => array_values($played['periods'])]]])
+			'BARS'          => $this->encode(['type' => 'bar', 'labels' => array_map(strval(...), array_keys($statistics['periods'])), 'series' => [['label' => $this->translate('reports_plays'), 'values' => array_values($statistics['periods'])]]])
 		]]];
 	}
 
@@ -149,18 +176,29 @@ readonly class TemplatePreparer
 			$rows[] = ['TIME' => $this->formatTime($event['event_time'], $period), 'TYPE' => $event['event_type'], 'SOURCE' => $event['event_source'], 'NAME' => $event['event_name'], 'DETAILS' => implode("\n", $details)];
 		}
 
-		$pages = (int) ceil($events['total'] / PlayerReportService::EVENTS_PER_PAGE);
-		$link  = static fn(int $number): array => $number < 1 || $number > $pages ? [] : [['LINK' => '/player/reports/' . $playerId . '?' . http_build_query(['tab' => 'events', 'from' => $period->firstDay(), 'until' => $period->lastDay(), 'min_type' => $minType, 'page' => $number])]];
+		return [
+			'events' => [[
+				'LANG_TIME'    => $this->translate('reports_time'),
+				'LANG_TYPE'    => $this->translate('event_type'),
+				'LANG_SOURCE'  => $this->translate('event_source'),
+				'LANG_NAME'    => $this->translate('event_name'),
+				'LANG_DETAILS' => $this->translate('event_details'),
+				'row'          => $rows
+			]],
+			'pager' => $this->preparePager($playerId, ['tab' => 'events', 'min_type' => $minType], $period, $events['total'], $page)
+		];
+	}
 
-		return ['events' => [[
-			'LANG_TIME'    => $this->translate('reports_time'),
-			'LANG_TYPE'    => $this->translate('event_type'),
-			'LANG_SOURCE'  => $this->translate('event_source'),
-			'LANG_NAME'    => $this->translate('event_name'),
-			'LANG_DETAILS' => $this->translate('event_details'),
-			'row'          => $rows,
-			'pager'        => $pages > 1 ? [['PAGE' => $page, 'PAGES' => $pages, 'previous' => $link($page - 1), 'next' => $link($page + 1)]] : []
-		]]];
+	/**
+	 * @param array<string,string> $query what the links keep beside the period
+	 * @return list<array<string,mixed>> empty for a single page
+	 */
+	private function preparePager(int $playerId, array $query, ReportPeriod $period, int $total, int $page): array
+	{
+		$pages = (int) ceil($total / PlayerReportService::ROWS_PER_PAGE);
+		$link  = static fn(int $number): array => $number < 1 || $number > $pages ? [] : [['LINK' => '/player/reports/' . $playerId . '?' . http_build_query($query + ['from' => $period->firstDay(), 'until' => $period->lastDay(), 'page' => $number])]];
+
+		return $pages > 1 ? [['PAGE' => $page, 'PAGES' => $pages, 'previous' => $link($page - 1), 'next' => $link($page + 1)]] : [];
 	}
 
 	/**
@@ -325,11 +363,11 @@ readonly class TemplatePreparer
 		return $bytes >= 1073741824 ? number_format($bytes / 1073741824, 1) . ' GB' : number_format($bytes / 1048576, 1) . ' MB';
 	}
 
-	private function formatTime(string $time, ReportPeriod $period): string
+	private function formatTime(string $time, ReportPeriod $period, string $format = 'Y-m-d H:i'): string
 	{
 		try
 		{
-			return new DateTimeImmutable($time, new DateTimeZone('UTC'))->setTimezone($period->from->getTimezone())->format('Y-m-d H:i');
+			return new DateTimeImmutable($time, new DateTimeZone('UTC'))->setTimezone($period->from->getTimezone())->format($format);
 		}
 		catch (Exception)
 		{

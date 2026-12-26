@@ -66,9 +66,22 @@ readonly class ReportIngestService
 	{
 		$batches = $this->findBatches();
 		$files   = is_dir($this->inbox) ? array_filter(scandir($this->inbox) ?: [], static fn(string $file): bool => ReportType::fromFileName($file) !== null) : [];
-		if ($batches === [] && $files === [])
-			return;
+		if ($batches !== [] || $files !== [])
+			$this->takeIn($batches, $files, $now);
 
+		// without new files, too: what is not counted yet can be older
+		$this->store->countPlays();
+	}
+
+	/**
+	 * @param list<string> $batches the ones which were interrupted
+	 * @param array<int,string> $files
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws JsonException
+	 */
+	private function takeIn(array $batches, array $files, DateTimeImmutable $now): void
+	{
 		$players = $this->playerRepository->findIdsByUuid();
 		foreach ($batches as $batch)
 			$this->processBatch($batch, $players);
@@ -92,6 +105,7 @@ readonly class ReportIngestService
 	{
 		$now = $now->setTimezone(new DateTimeZone('UTC'));
 		$this->store->repair();
+		$this->store->countPlays();
 
 		$openDays = array_map(static fn(string $batch): string => substr($batch, 0, 10), [...$this->findBatches(), ...array_map(basename(...), glob($this->directory . '/connects/*', GLOB_ONLYDIR) ?: [])]);
 		foreach (ReportType::withHistory() as $type)

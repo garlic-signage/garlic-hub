@@ -9,7 +9,8 @@ executions of the commands always go to garlic-hub, so the scheduler is needed f
 
 ## Evaluation
 
-*Reports* in the context menu of a player has the plays per medium, the events, the system, the connection and the inventory. The
+*Reports* in the context menu of a player has the single plays, the statistics of the plays (they read only the plays
+per hour), the events, the system, the connection and the inventory. The
 executions of the commands are in the remote maintenance. The pages are the same for both servers: garlic-hub asks its
 own Parquet files or the API of garlic-analytics. For the latter the settings need the address of the API and a key with
 the scopes `read` and `ingest`. Without the address only the inventory is shown.
@@ -28,7 +29,8 @@ exported again.
 1. The player puts an XML file to `/device-logs` (Apache with `mod_dav`), it lands in `var/devicelogs`. Only the
    upload of `*.xml` files is allowed, nobody can read them.
 2. The task `player.reports` runs every ten minutes. It moves the files to `var/reports/batches/<batch>`, reads them and
-   writes one Parquet file per type. An interrupted batch is finished by the next run.
+   writes one Parquet file per type. An interrupted batch is finished by the next run. After that it counts the plays per
+   player, medium and hour to `playlog_hourly`. Files of the play log which are not counted yet are counted, too.
 3. The task `player.reports.cleanup` merges the files of a day after midnight (UTC) and deletes the days which are too old.
 
 Files of unknown players are deleted. A broken file is kept for a week in `var/reports/failed`, the reason is in the log.
@@ -36,6 +38,7 @@ Files of unknown players are deleted. A broken file is kept for a week in `var/r
 | File                  | Goes to                                      | Kept (days)                 |
 |-----------------------|----------------------------------------------|-----------------------------|
 | `playlog-*.xml`       | `var/reports/playlog/<day>/*.parquet`        | `playlog_days` = 730        |
+| plays per hour        | `var/reports/playlog_hourly/<day>/*.parquet` | `playlog_days` = 730        |
 | `event-*.xml`         | `var/reports/event/<day>/*.parquet`          | `event_days` = 90           |
 | `system-*.xml`        | `var/reports/system/<day>/*.parquet`         | `system_days` = 180         |
 | `task_execution-*.xml`| `var/reports/task_execution/<day>/*.parquet` | `task_execution_days` = 180 |

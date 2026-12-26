@@ -32,6 +32,8 @@ enum ReportType: string
 	case SYSTEM    = 'system';
 	case EXECUTION = 'task_execution';
 	case INVENTORY = 'inventory';
+	/** no file of the player: the plays of the play log per player, content and hour, the statistics read only these */
+	case PLAYLOG_HOURLY = 'playlog_hourly';
 	/** no file of the player: garlic-hub notes it itself, see ConnectLog */
 	case CONNECT   = 'connect';
 
@@ -39,15 +41,17 @@ enum ReportType: string
 	{
 		$type = preg_match('/^([a-z_]+)-[A-Za-z0-9_.-]+\.xml$/D', $fileName, $matches) === 1 ? self::tryFrom($matches[1]) : null;
 
-		return $type === self::CONNECT ? null : $type;
+		return $type === self::CONNECT || $type === self::PLAYLOG_HOURLY ? null : $type;
 	}
 
 	/**
+	 * The hours come before the play log: its merged file has another name and would be counted again.
+	 *
 	 * @return list<self>
 	 */
 	public static function withHistory(): array
 	{
-		return [self::PLAYLOG, self::EVENT, self::SYSTEM, self::EXECUTION, self::CONNECT];
+		return [self::PLAYLOG_HOURLY, self::PLAYLOG, self::EVENT, self::SYSTEM, self::EXECUTION, self::CONNECT];
 	}
 
 	/**
@@ -70,7 +74,7 @@ enum ReportType: string
 			self::SYSTEM    => 'player',
 			self::EXECUTION => 'taskState',
 			self::INVENTORY => 'contentDirectory',
-			self::CONNECT   => ''
+			self::PLAYLOG_HOURLY, self::CONNECT => ''
 		};
 	}
 
@@ -83,7 +87,7 @@ enum ReportType: string
 			self::SYSTEM    => 'systemInfo',
 			self::EXECUTION => 'task',
 			self::INVENTORY => 'object',
-			self::CONNECT   => ''
+			self::PLAYLOG_HOURLY, self::CONNECT => ''
 		};
 	}
 
@@ -97,6 +101,7 @@ enum ReportType: string
 		return match ($this)
 		{
 			self::PLAYLOG   => ['player_id' => 'VARCHAR', 'content_id' => 'VARCHAR', 'start_time' => 'TIMESTAMP', 'end_time' => 'TIMESTAMP'],
+			self::PLAYLOG_HOURLY => ['player_id' => 'VARCHAR', 'content_id' => 'VARCHAR', 'hour' => 'TIMESTAMP', 'plays' => 'BIGINT', 'duration_s' => 'BIGINT'],
 			self::EVENT     => ['player_id' => 'VARCHAR', 'event_time' => 'TIMESTAMP', 'event_type' => 'VARCHAR', 'event_source' => 'VARCHAR', 'event_name' => 'VARCHAR', 'metadata' => 'MAP(VARCHAR, VARCHAR)'],
 			self::SYSTEM    => [
 				'player_id' => 'VARCHAR', 'reported_at' => 'TIMESTAMP', 'system_start' => 'TIMESTAMP', 'time_zone' => 'VARCHAR',
@@ -117,6 +122,7 @@ enum ReportType: string
 		return match ($this)
 		{
 			self::PLAYLOG   => 'start_time',
+			self::PLAYLOG_HOURLY => 'hour',
 			self::EVENT     => 'event_time',
 			self::SYSTEM    => 'reported_at',
 			self::EXECUTION => 'updated_at',

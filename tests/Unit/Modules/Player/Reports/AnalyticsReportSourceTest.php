@@ -107,6 +107,15 @@ class AnalyticsReportSourceTest extends TestCase
 		static::assertEquals(['player_id' => self::UUID, 'from' => '2026-12-01T00:00:00+01:00', 'to' => '2026-12-03T00:00:00+01:00', 'sort' => 'plays', 'order' => 'desc', 'limit' => '1000'], $this->query());
 	}
 
+	public function testTheSinglePlaysAreAskedPageByPage(): void
+	{
+		$play = ['content_id' => 'abc', 'start_time' => '2026-12-01T10:00:00Z', 'end_time' => '2026-12-01T10:00:10Z', 'duration_s' => 10];
+
+		static::assertSame(['total' => 230, 'items' => [$play]], $this->source($this->page([$play], 230))->findPlayLog(self::UUID, $this->period, 100, 200));
+		static::assertSame('/v1/playlog', $this->sent()->getUri()->getPath());
+		static::assertEquals(['player_id' => self::UUID, 'from' => '2026-12-01T00:00:00+01:00', 'to' => '2026-12-03T00:00:00+01:00', 'order' => 'desc', 'limit' => '100', 'offset' => '200'], $this->query());
+	}
+
 	public function testThePlaysPerDayAreInTheTimeZoneOfTheHub(): void
 	{
 		static::assertSame(['2026-12-01' => 5], $this->source($this->page([['period' => '2026-12-01', 'plays' => 5, 'duration_s' => 50]]))->findPlaysPerPeriod(self::UUID, $this->period));

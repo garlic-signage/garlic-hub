@@ -28,6 +28,15 @@ trait ReportRows
 {
 	/**
 	 * @param array<string,mixed> $row
+	 * @return array{content_id: string, start_time: string, end_time: string, duration_s: int}
+	 */
+	private function toPlay(array $row): array
+	{
+		return ['content_id' => $this->text($row, 'content_id'), 'start_time' => $this->text($row, 'start_time'), 'end_time' => $this->text($row, 'end_time'), 'duration_s' => $this->number($row, 'duration_s') ?? 0];
+	}
+
+	/**
+	 * @param array<string,mixed> $row
 	 * @return array{content_id: string, plays: int, duration_s: int}
 	 */
 	private function toPlays(array $row): array

@@ -39,6 +39,13 @@ final readonly class AnalyticsReportSource implements ReportSource
 
 	public function __construct(private AnalyticsClient $client) {}
 
+	public function findPlayLog(string $uuid, ReportPeriod $period, int $limit, int $offset): array
+	{
+		$page = $this->request('/v1/playlog', $uuid, $period, ['order' => 'desc', 'limit' => $limit, 'offset' => $offset]);
+
+		return ['total' => $page['total'], 'items' => array_map($this->toPlay(...), $page['items'])];
+	}
+
 	public function findPlays(string $uuid, ReportPeriod $period): array
 	{
 		$page = $this->request('/v1/playlog/stats', $uuid, $period, ['sort' => 'plays', 'order' => 'desc', 'limit' => self::MAX_CONTENTS]);

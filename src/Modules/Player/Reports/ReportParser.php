@@ -188,7 +188,7 @@ class ReportParser
 				'transferred_size' => $this->number($fields, 'transferLength') ?? 0,
 				'last_modified'    => ($fields['lastModified'] ?? '') === '' ? null : $this->time($fields['lastModified'])
 			],
-			ReportType::CONNECT => []
+			ReportType::PLAYLOG_HOURLY, ReportType::CONNECT => []
 		};
 	}
 

@@ -40,11 +40,23 @@ final readonly class DuckDbReportSource implements ReportSource
 
 	public function __construct(private DuckDb $duckDb, private ReportStore $store) {}
 
+	public function findPlayLog(string $uuid, ReportPeriod $period, int $limit, int $offset): array
+	{
+		$count = $this->select(ReportType::PLAYLOG, $uuid, $period, 'count(*) AS total', '');
+		$rows  = $this->select(
+			ReportType::PLAYLOG, $uuid, $period,
+			'content_id, strftime(start_time, ' . self::ISO_FORMAT . ') AS start_time, strftime(end_time, ' . self::ISO_FORMAT . ") AS end_time, greatest(date_diff('second', r.start_time, r.end_time), 0) AS duration_s",
+			' ORDER BY r.start_time DESC, content_id, r.end_time LIMIT ' . $limit . ' OFFSET ' . $offset
+		);
+
+		return ['total' => $this->number($count[0] ?? [], 'total') ?? 0, 'items' => array_map($this->toPlay(...), $rows)];
+	}
+
 	public function findPlays(string $uuid, ReportPeriod $period): array
 	{
 		$rows = $this->select(
-			ReportType::PLAYLOG, $uuid, $period,
-			"content_id, count(*) AS plays, sum(greatest(date_diff('second', start_time, end_time), 0)) AS duration_s",
+			ReportType::PLAYLOG_HOURLY, $uuid, $period,
+			'content_id, sum(r.plays)::BIGINT AS plays, sum(r.duration_s)::BIGINT AS duration_s',
 			' GROUP BY content_id ORDER BY plays DESC, content_id LIMIT ' . self::MAX_CONTENTS
 		);
 
@@ -53,16 +65,16 @@ final readonly class DuckDbReportSource implements ReportSource
 
 	public function findPlaysPerPeriod(string $uuid, ReportPeriod $period): array
 	{
-		$local = "start_time AT TIME ZONE 'UTC' AT TIME ZONE " . DuckDb::quote($period->timeZone());
+		$local = "hour AT TIME ZONE 'UTC' AT TIME ZONE " . DuckDb::quote($period->timeZone());
 		$name  = match ($period->resolution())
 		{
-			'hour'  => "strftime(start_time, '%Y-%m-%dT%H:00:00Z')",
+			'hour'  => "strftime(hour, '%Y-%m-%dT%H:00:00Z')",
 			'day'   => 'strftime(' . $local . ", '%Y-%m-%d')",
 			default => 'strftime(' . $local . ", '%Y-%m')"
 		};
 
 		$plays = [];
-		foreach ($this->select(ReportType::PLAYLOG, $uuid, $period, $name . ' AS period, count(*) AS plays', ' GROUP BY period') as $row)
+		foreach ($this->select(ReportType::PLAYLOG_HOURLY, $uuid, $period, $name . ' AS period, sum(r.plays)::BIGINT AS plays', ' GROUP BY period') as $row)
 			$plays[$this->text($row, 'period')] = $this->number($row, 'plays') ?? 0;
 
 		return $plays;

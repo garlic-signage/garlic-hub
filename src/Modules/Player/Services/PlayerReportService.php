@@ -36,7 +36,7 @@ use Doctrine\DBAL\Exception;
  */
 readonly class PlayerReportService
 {
-	public const int EVENTS_PER_PAGE = 100;
+	public const int ROWS_PER_PAGE = 100;
 
 	private const int MAX_POINTS = 500;
 
@@ -62,7 +62,24 @@ readonly class PlayerReportService
 		// nobody can be asked without the address of the API
 		$isReadable = $this->config->getConfigValue('server', 'player', 'Reports') !== 'external' || $this->config->getConfigValue('report_api_url', 'player', 'Reports') !== '';
 
-		return $isReadable ? ['played', 'events', 'system', 'connection', 'inventory'] : ['inventory'];
+		return $isReadable ? ['played', 'statistics', 'events', 'system', 'connection', 'inventory'] : ['inventory'];
+	}
+
+	/**
+	 * @return array{total: int, items: list<array{name: string, checksum: string, thumb_extension: string, start_time: string, end_time: string, duration_s: int}>}
+	 * @throws CoreException
+	 * @throws Exception
+	 */
+	public function findPlayed(string $uuid, ReportPeriod $period, int $page): array
+	{
+		$log   = $this->source->findPlayLog($uuid, $period, self::ROWS_PER_PAGE, ($page - 1) * self::ROWS_PER_PAGE);
+		$names = $this->describe(array_values(array_unique(array_column($log['items'], 'content_id'))));
+
+		$plays = [];
+		foreach ($log['items'] as $play)
+			$plays[] = $names[$play['content_id']] + ['start_time' => $play['start_time'], 'end_time' => $play['end_time'], 'duration_s' => $play['duration_s']];
+
+		return ['total' => $log['total'], 'items' => $plays];
 	}
 
 	/**
@@ -70,7 +87,7 @@ readonly class PlayerReportService
 	 * @throws CoreException
 	 * @throws Exception
 	 */
-	public function findPlayed(string $uuid, ReportPeriod $period): array
+	public function findStatistics(string $uuid, ReportPeriod $period): array
 	{
 		$plays = $this->source->findPlays($uuid, $period);
 		$total = max(1, array_sum(array_column($plays, 'plays')));
@@ -94,7 +111,7 @@ readonly class PlayerReportService
 	 */
 	public function findEvents(string $uuid, ReportPeriod $period, string $minType, int $page): array
 	{
-		return $this->source->findEvents($uuid, $period, $minType, self::EVENTS_PER_PAGE, ($page - 1) * self::EVENTS_PER_PAGE);
+		return $this->source->findEvents($uuid, $period, $minType, self::ROWS_PER_PAGE, ($page - 1) * self::ROWS_PER_PAGE);
 	}
 
 	/**

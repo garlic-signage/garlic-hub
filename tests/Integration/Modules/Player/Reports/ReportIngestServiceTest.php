@@ -27,6 +27,7 @@ use App\Framework\System\ShellExecutor;
 use App\Modules\Player\Reports\ReportIngestService;
 use App\Modules\Player\Reports\ReportParser;
 use App\Modules\Player\Reports\ReportStore;
+use App\Modules\Player\Reports\ReportType;
 use App\Modules\Player\Repositories\PlayerInventoryRepository;
 use App\Modules\Player\Repositories\PlayerRepository;
 use DateTimeImmutable;
@@ -79,7 +80,7 @@ class ReportIngestServiceTest extends RepositoryTestCase
 		return new ReportIngestService(
 			new PlayerRepository($this->connection), new PlayerInventoryRepository($this->connection), new ReportParser(), $store,
 			$this->directory . '/inbox', $this->directory . '/reports',
-			['playlog' => 730, 'event' => 90, 'system' => 180, 'task_execution' => 180], new NullLogger()
+			['playlog' => 730, 'playlog_hourly' => 730, 'event' => 90, 'system' => 180, 'task_execution' => 180], new NullLogger()
 		);
 	}
 
@@ -244,6 +245,99 @@ class ReportIngestServiceTest extends RepositoryTestCase
 		static::assertSame(['2026-12-22.parquet'], $this->files('reports/playlog/2026-12-22/*'));
 		static::assertCount(2, $this->files('reports/playlog/2026-12-24/*'));
 		static::assertSame([], $this->files('reports/tmp/*'));
+	}
+
+	private function plays(string ...$startAndEnd): string
+	{
+		$plays = '';
+		foreach ($startAndEnd as $times)
+			$plays .= vsprintf('<contentPlayed><contentId>a</contentId><startTime>2026-12-%sZ</startTime><endTime>2026-12-%sZ</endTime></contentPlayed>', explode(' ', $times));
+
+		return '<contentPlayLog>' . $plays . '</contentPlayLog>';
+	}
+
+	/**
+	 * @return list<array{string,int,int}> hour, plays, seconds
+	 * @throws JsonException
+	 */
+	private function hours(): array
+	{
+		$hours = [];
+		foreach ($this->query('playlog_hourly', 'hour, plays') as $row)
+			$hours[] = [is_string($row['hour']) ? substr($row['hour'], 5, 8) : '', is_int($row['plays']) ? $row['plays'] : 0, is_int($row['duration_s']) ? $row['duration_s'] : 0];
+
+		return $hours;
+	}
+
+	/**
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws JsonException
+	 */
+	public function testThePlaysAreCountedPerHourAndOnlyOnce(): void
+	{
+		$yesterday = new DateTimeImmutable('2026-12-23 12:00:00 UTC');
+		// a play belongs to the hour it started in, one which ends before its start has no duration
+		$this->put('playlog-a1.xml', $this->plays('23T09:00:00 23T09:00:10', '23T09:59:50 23T10:00:10', '23T10:00:10 23T10:00:00'));
+		$this->service()->ingest($yesterday);
+		$this->put('playlog-a2.xml', $this->plays('23T09:30:00 23T09:30:05'));
+		$this->service()->ingest($yesterday);
+		$this->service()->ingest($yesterday);
+		static::assertSame([['12-23 09', 1, 5], ['12-23 09', 2, 30], ['12-23 10', 1, 0]], $this->hours());
+
+		$this->service()->cleanUp($this->now);
+		$this->service()->ingest($this->now);
+		$this->service()->cleanUp($this->now);
+		static::assertSame([['12-23 09', 3, 35], ['12-23 10', 1, 0]], $this->hours());
+		static::assertSame(['2026-12-23.parquet'], $this->files('reports/playlog_hourly/2026-12-23/*'));
+		static::assertSame(['2026-12-23.parquet'], $this->files('reports/playlog/2026-12-23/*'));
+	}
+
+	/**
+	 * From the time before there were the hours: merged days and single files, without a new report.
+	 *
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws JsonException
+	 */
+	public function testAnExistingPlayLogIsCounted(): void
+	{
+		foreach (['2026-12-22', '2026-12-22', '2026-12-24', '2026-12-24'] as $day)
+		{
+			$this->put('playlog-a1.xml', $this->plays('22T09:00:00 22T09:00:10'));
+			$this->service()->ingest(new DateTimeImmutable($day . ' 08:00:00 UTC'));
+		}
+		$this->service()->cleanUp($this->now);
+		new Filesystem(new LocalFilesystemAdapter($this->directory . '/reports'))->deleteDirectory('playlog_hourly');
+
+		$this->service()->ingest($this->now);
+		$this->service()->ingest($this->now);
+
+		static::assertSame([['12-22 09', 1, 10], ['12-22 09', 1, 10], ['12-22 09', 2, 20]], $this->hours());
+	}
+
+	/**
+	 * The hours of the day are merged, its play log is not: the files must not be counted again.
+	 *
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws JsonException
+	 */
+	public function testAMergeWhichStoppedAfterTheHoursCountsNothingTwice(): void
+	{
+		foreach ([1, 2] as $number)
+		{
+			$this->put('playlog-a' . $number . '.xml', $this->plays('22T09:00:00 22T09:00:10'));
+			$this->service()->ingest(new DateTimeImmutable('2026-12-22 08:00:00 UTC'));
+		}
+		$store = new ReportStore(new DuckDb(new ShellExecutor(), self::DUCKDB, $this->directory . '/reports/tmp'), $this->directory . '/reports');
+		$store->compact(ReportType::PLAYLOG_HOURLY, '2026-12-24', []);
+		static::assertCount(2, $this->files('reports/playlog/2026-12-22/*'));
+
+		$this->service()->ingest($this->now);
+		$this->service()->cleanUp($this->now);
+
+		static::assertSame([['12-22 09', 2, 20]], $this->hours());
 	}
 
 	/**

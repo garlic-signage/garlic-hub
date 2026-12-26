@@ -30,6 +30,25 @@
 	{{/empty}}
 
 	{{#played}}
+	<table class="report-table">
+		<thead>
+			<tr><th>{{LANG_START}}</th><th>{{LANG_END}}</th><th colspan="2">{{LANG_CONTENT}}</th><th class="number">{{LANG_DURATION}}</th></tr>
+		</thead>
+		<tbody>
+			{{#row}}
+			<tr>
+				<td class="time">{{START}}</td>
+				<td class="time">{{END}}</td>
+				<td class="thumbnail">{{#thumbnail}}<img src="{{URL}}" alt="" loading="lazy">{{/thumbnail}}</td>
+				<td>{{NAME}}</td>
+				<td class="number">{{DURATION}}</td>
+			</tr>
+			{{/row}}
+		</tbody>
+	</table>
+	{{/played}}
+
+	{{#statistics}}
 	<div class="report-columns">
 		<table class="report-table">
 			<thead>
@@ -52,7 +71,7 @@
 			<div class="report-chart"><canvas data-chart="{{BARS}}"></canvas></div>
 		</div>
 	</div>
-	{{/played}}
+	{{/statistics}}
 
 	{{#events}}
 	<table class="report-table">
@@ -65,13 +84,6 @@
 			{{/row}}
 		</tbody>
 	</table>
-	{{#pager}}
-	<nav class="report-pager">
-		{{#previous}}<a href="{{LINK}}" class="button" rel="prev"><i class="bi bi-chevron-left"></i></a>{{/previous}}
-		<span>{{PAGE}} / {{PAGES}}</span>
-		{{#next}}<a href="{{LINK}}" class="button" rel="next"><i class="bi bi-chevron-right"></i></a>{{/next}}
-	</nav>
-	{{/pager}}
 	{{/events}}
 
 	{{#system}}
@@ -124,4 +136,12 @@
 		</tbody>
 	</table>
 	{{/inventory}}
+
+	{{#pager}}
+	<nav class="report-pager">
+		{{#previous}}<a href="{{LINK}}" class="button" rel="prev"><i class="bi bi-chevron-left"></i></a>{{/previous}}
+		<span>{{PAGE}} / {{PAGES}}</span>
+		{{#next}}<a href="{{LINK}}" class="button" rel="next"><i class="bi bi-chevron-right"></i></a>{{/next}}
+	</nav>
+	{{/pager}}
 </section>
