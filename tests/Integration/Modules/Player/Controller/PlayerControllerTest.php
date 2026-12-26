@@ -57,7 +57,7 @@ class PlayerControllerTest extends PlayerControllerTestCase
 		$this->actingAs(1);
 
 		static::assertSame(
-			['success' => true, 'can_edit' => true, 'can_delete' => true, 'can_share' => true, 'can_maintain' => true, 'has_reports' => false, 'has_playlist' => true, 'playlist_id' => 1, 'is_intranet' => true,
+			['success' => true, 'can_edit' => true, 'can_delete' => true, 'can_share' => true, 'can_maintain' => true, 'has_reports' => false, 'has_screen_times' => false, 'has_playlist' => true, 'playlist_id' => 1, 'is_intranet' => true,
 			 'uuid' => (string) $this->playerField(3, 'uuid'), 'player_name' => (string) $this->playerField(3, 'player_name')],
 			$this->rights(3)
 		);

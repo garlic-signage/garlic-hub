@@ -74,6 +74,14 @@ enum PlayerModel: int
 		return $this === self::GARLIC || $this === self::IADEA_XMP2X00;
 	}
 
+	/**
+	 * The index of these models has the standby outside of the screen times. It needs no supervisor.
+	 */
+	public function hasScreenTimes(): bool
+	{
+		return $this === self::GARLIC || $this === self::IADEA_XMP2X00;
+	}
+
 	public function hasStandbyMode(): bool
 	{
 		return $this === self::GARLIC;

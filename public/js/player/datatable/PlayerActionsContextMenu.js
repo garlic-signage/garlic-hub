@@ -63,6 +63,10 @@ export class PlayerActionsContextMenu extends ActionsContextMenu
 
 		this.#addAssignEventListener(); // always active
 		this.view.setLink("master-data", "/player/master-data/" + this.unitId);
+		if (rights.has_screen_times)
+			this.view.setLink("screen-times", "/player/screen-times/" + this.unitId);
+		else
+			this.view.remove("screen-times");
 		if (rights.has_reports)
 			this.view.setLink("reports", "/player/reports/" + this.unitId);
 		else

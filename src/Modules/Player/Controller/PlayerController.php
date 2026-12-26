@@ -31,6 +31,7 @@ use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Exceptions\NotFoundException;
 use App\Framework\Exceptions\UserException;
 use App\Modules\Auth\UserSession;
+use App\Modules\Player\Enums\PlayerModel;
 use App\Modules\Player\Enums\PlayerStatus;
 use App\Modules\Player\Services\PlayerService;
 use App\Shared\Acl\AclGrantService;
@@ -85,6 +86,7 @@ class PlayerController
 			$responseData['can_delete']    = $this->playerService->isDeletable($playerId);
 			$responseData['can_maintain']  = $this->playerService->isAdminOf($this->playerData);
 			$responseData['has_reports']   = $this->config->isSwitchOn('enabled', 'player', 'Reports');
+			$responseData['has_screen_times'] = PlayerModel::tryFrom((int) $this->playerData['model'])?->hasScreenTimes() === true;
 			$responseData['has_playlist']  = (int) $this->playerData['playlist_id'] > 0;
 			$responseData['playlist_id']   = $this->playerData['playlist_id'];
 			$responseData['is_intranet']   = (int) $this->playerData['is_intranet'] === 1;

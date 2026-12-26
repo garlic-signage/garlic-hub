@@ -136,6 +136,21 @@ class PlayerIndexServiceTest extends PlayerIndexTestCase
 		static::assertStringNotContainsString('{{', $smil);
 	}
 
+	public function testTheScreenIsBlankOutsideOfTheScreenTimes(): void
+	{
+		foreach ([self::AGENT, 'ADAPI/1.0 (UUID:' . self::UUID . '; NAME:Eingang) SK8855-ADAPI/2.0.5 (MODEL:XMP-2200)'] as $agent)
+		{
+			$this->connection->executeStatement('DELETE FROM player');
+			$this->givePlayer(PlayerStatus::RELEASED->value, 1);
+			$this->connection->update('player', ['screen_times' => serialize([['day' => 0, 'periods' => [['start' => '08:00', 'end' => '00:00']]]])], ['player_id' => 5]);
+			$this->service()->handleIndexRequest(2, $agent, [], false); // stores the model of the agent
+
+			$index = (string) file_get_contents($this->service()->handleIndexRequest(2, $agent, [], false));
+
+			static::assertMatchesRegularExpression('#<ref begin="wallclock\(R/[\d-]+\+w2T00:00:00/P1W\)" end="wallclock\(R/[\d-]+\+w1T08:00:00/P1W\)" dur="indefinite" src="adapi:blankScreen"/>#', $index, $agent);
+		}
+	}
+
 	public function testTheIndexIsNotWrittenAgainWhenNothingChanged(): void
 	{
 		$this->givePlayer(PlayerStatus::RELEASED->value, 1);

@@ -170,11 +170,12 @@ class PreparersTest extends TestCase
 	// ---- standby times
 
 	#[Group('units')]
-	public function testOnlyGarlicPlayersGetStandbyTimes(): void
+	public function testAnOldIadeaGetsNoStandbyTimesANewOneDoes(): void
 	{
 		$times = [['day' => 0, 'periods' => [['start' => '08:00', 'end' => '18:00']]]];
 
-		static::assertSame([], (new ScreenTimesPreparer(PlayerEntities::create(['screen_times' => $times], 'XMP-6250', 'ADAPI/1.0')))->prepare());
+		static::assertSame([], (new ScreenTimesPreparer(PlayerEntities::create(['screen_times' => $times], 'XMP-3250', 'ADAPI/1.0')))->prepare());
+		static::assertCount(1, (new ScreenTimesPreparer(PlayerEntities::create(['screen_times' => $times], 'XMP-6250', 'ADAPI/1.0')))->prepare());
 	}
 
 	#[Group('units')]
@@ -195,7 +196,7 @@ class PreparersTest extends TestCase
 		$result = (new ScreenTimesPreparer(PlayerEntities::create(['screen_times' => $times])))->prepare();
 
 		static::assertSame([[
-			'BEGIN_WALLCLOCKS' => $prefix . '+w1T12:00:00/P1W);' . $prefix . '+w1T18:00:00/P1W)',
+			'BEGIN_WALLCLOCKS' => $prefix . '+w1T12:00:00/P1W);' . $prefix . '+w1T18:00:00/P1W);' . $prefix . '+w6T00:00:00/P1W)',
 			'END_WALLCLOCKS'   => $prefix . '+w1T08:00:00/P1W);' . $prefix . '+w1T13:00:00/P1W);' . $prefix . '+w5T20:00:00/P1W)',
 		]], $result);
 	}

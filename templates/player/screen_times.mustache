@@ -1,0 +1,44 @@
+<h1>{{LANG_PAGE_HEADER}}</h1>
+<section id="screenTimes" class="main-element-group">
+	{{#no_playlist}}
+	<p class="screen-times-notice">{{LANG_NO_PLAYLIST}}</p>
+	{{/no_playlist}}
+	<form action="/player/screen-times" method="post">
+		<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
+		<input type="hidden" name="player_id" value="{{PLAYER_ID}}">
+		<input type="hidden" name="screen_times" value="{{SCREEN_TIMES}}">
+		<label><input type="checkbox" name="active" value="1" {{ACTIVE_CHECKED}}> {{LANG_ACTIVATE}}</label>
+		<div class="week" hidden>
+			<p>{{LANG_USAGE}}</p>
+			<div class="week-table">
+				<div class="week-hours">
+					{{#hour}}
+					<span>{{HOUR}}</span>
+					{{/hour}}
+				</div>
+				{{#day}}
+				<div class="week-column">
+					<div class="week-head">
+						<span>{{LANG_DAY}}</span>
+						<button type="button" class="copy-day" title="{{LANG_COPY_DAY}}" aria-label="{{LANG_COPY_DAY}}"><i class="bi bi-copy"></i></button>
+						<button type="button" class="clear-day" title="{{LANG_CLEAR_DAY}}" aria-label="{{LANG_CLEAR_DAY}}"><i class="bi bi-trash"></i></button>
+					</div>
+					<div class="week-day" data-day="{{DAY}}"></div>
+				</div>
+				{{/day}}
+			</div>
+		</div>
+		<div class="form-submits">
+			<button type="submit" class="primary">{{LANG_SAVE}}</button>
+		</div>
+	</form>
+	<template id="weekPeriodTemplate">
+		<div class="week-period">
+			<span class="week-time"></span>
+			<button type="button" class="copy-period" title="{{LANG_COPY}}" aria-label="{{LANG_COPY}}"><i class="bi bi-copy"></i></button>
+			<button type="button" class="remove-period" title="{{LANG_REMOVE}}" aria-label="{{LANG_REMOVE}}"><i class="bi bi-x-lg"></i></button>
+			<div class="week-handle start"></div>
+			<div class="week-handle end"></div>
+		</div>
+	</template>
+</section>

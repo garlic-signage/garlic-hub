@@ -1,0 +1,22 @@
+/* the table of the week: an hour is 2rem high */
+.screen-times-notice {font-weight: bold;}
+#screenTimes [hidden] {display: none;}
+#screenTimes form > label {flex-direction: row; align-items: center; gap: 0.5rem;}
+#screenTimes input[type="checkbox"] {width: auto; margin: 0;}
+#screenTimes .form-submits {margin-top: 1rem;}
+.week-table {display: grid; grid-template-columns: 3.5rem repeat(7, minmax(6.5rem, 1fr)); overflow-x: auto; user-select: none;}
+.week-hours {margin-top: 2.5rem; font-size: 0.8rem; line-height: 1; color: var(--gh-primary-text-color);}
+.week-hours span {display: block; height: 2rem;}
+.week-head {display: flex; align-items: center; gap: 0.15rem; height: 2.5rem; padding: 0 0.35rem; box-sizing: border-box; background-color: var(--gh-table-header-bg);}
+.week-head span {flex-grow: 1; overflow: hidden; text-overflow: ellipsis;}
+.week-table button {margin: 0; padding: 0.1rem 0.2rem; border: 0; background: none; color: inherit; font-size: 0.85rem; line-height: 1; cursor: pointer;}
+/* a finger draws here, the page scrolls at the hours */
+.week-day {position: relative; height: 48rem; border-left: 1px solid var(--gh-border-color); cursor: crosshair; touch-action: none;
+	background-image: linear-gradient(to bottom, var(--gh-border-color) 1px, transparent 1px); background-size: 100% 2rem;}
+.week-column:last-child .week-day {border-right: 1px solid var(--gh-border-color);}
+.week-period {position: absolute; left: 2px; right: 2px; display: flex; align-items: flex-start; box-sizing: border-box; overflow: hidden; padding: 0 0.25rem; border-radius: 3px; background-color: var(--gh-accent-color); color: var(--gh-on-accent-color); cursor: move;}
+.week-period button, .week-period button i {color: var(--gh-on-accent-color);}
+.week-time {flex-grow: 1; overflow: hidden; font-size: 0.75rem; line-height: 1.3; white-space: nowrap;}
+.week-handle {position: absolute; left: 0; right: 0; height: 5px; cursor: ns-resize;}
+.week-handle.start {top: 0;}
+.week-handle.end {bottom: 0;}

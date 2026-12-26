@@ -91,6 +91,9 @@ use App\Modules\Player\Services\GroupPlays;
 use App\Modules\Player\Services\MediaReportService;
 use App\Modules\Player\Services\PlayStatistics;
 use App\Modules\Player\Controller\ShowReportsController;
+use App\Framework\Security\CsrfToken;
+use App\Modules\Player\Controller\ShowScreenTimesController;
+use App\Modules\Player\Services\PlayerScreenTimesService;
 use App\Modules\Player\Controller\ShowMediaReportsController;
 use App\Modules\Mediapool\Contracts\MediaReportsInterface;
 use App\Modules\Mediapool\Services\MediaService;
@@ -264,6 +267,15 @@ $dependencies[ShowPlaylistReportsController::class] = DI\factory(function (Conta
 $dependencies[CommandExecutions::class] = DI\factory(function (ContainerInterface $container)
 {
 	return new CommandExecutions(new ReportParser(), $container->get(Config::class)->getPaths('varDir') . '/reports/current');
+});
+$dependencies[ShowScreenTimesController::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new ShowScreenTimesController(
+		new PlayerScreenTimesService($container->get(PlayerService::class), $container->get(PlayerRepository::class)),
+		$container->get(Translator::class),
+		$container->get(CsrfToken::class),
+		$container->get(Messages::class)
+	);
 });
 $dependencies[ShowReportsController::class] = DI\factory(function (ContainerInterface $container)
 {
