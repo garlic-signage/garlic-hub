@@ -5,15 +5,19 @@
 #screenTimes input[type="checkbox"] {width: auto; margin: 0;}
 #screenTimes .form-submits {margin-top: 1rem;}
 .week-table {display: grid; grid-template-columns: 3.5rem repeat(7, minmax(6.5rem, 1fr)); overflow-x: auto; user-select: none;}
-.week-hours {margin-top: 2.5rem; font-size: 0.8rem; line-height: 1; color: var(--gh-primary-text-color);}
+.week-hours {margin-top: calc(3.5rem + 1px); font-size: 0.8rem; line-height: 1; color: var(--gh-primary-text-color);}
 .week-hours span {display: block; height: 2rem;}
-.week-head {display: flex; align-items: center; gap: 0.15rem; height: 2.5rem; padding: 0 0.35rem; box-sizing: border-box; background-color: var(--gh-table-header-bg);}
-.week-head span {flex-grow: 1; overflow: hidden; text-overflow: ellipsis;}
+.week-column {border: 1px solid var(--gh-border-color); border-right: 0;}
+.week-column:last-child {border-right: 1px solid var(--gh-border-color);}
+/* the name in the first line, the buttons below */
+.week-head {display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0.15rem 0.5rem; height: 3.5rem; padding: 0 0.35rem; box-sizing: border-box; background-color: var(--gh-table-header-bg);}
+.week-head span {flex: 0 0 100%; overflow: hidden; text-align: center; text-overflow: ellipsis; font-weight: bold;}
 .week-table button {margin: 0; padding: 0.1rem 0.2rem; border: 0; background: none; color: inherit; font-size: 0.85rem; line-height: 1; cursor: pointer;}
+.week-head button {opacity: 0.6;}
+.week-head button:hover, .week-head button:focus-visible {opacity: 1;}
 /* a finger draws here, the page scrolls at the hours */
-.week-day {position: relative; height: 48rem; border-left: 1px solid var(--gh-border-color); cursor: crosshair; touch-action: none;
+.week-day {position: relative; height: 48rem; cursor: crosshair; touch-action: none;
 	background-image: linear-gradient(to bottom, var(--gh-border-color) 1px, transparent 1px); background-size: 100% 2rem;}
-.week-column:last-child .week-day {border-right: 1px solid var(--gh-border-color);}
 .week-period {position: absolute; left: 2px; right: 2px; display: flex; align-items: flex-start; box-sizing: border-box; overflow: hidden; padding: 0 0.25rem; border-radius: 3px; background-color: var(--gh-accent-color); color: var(--gh-on-accent-color); cursor: move;}
 .week-period button, .week-period button i {color: var(--gh-on-accent-color);}
 .week-time {flex-grow: 1; overflow: hidden; font-size: 0.75rem; line-height: 1.3; white-space: nowrap;}
