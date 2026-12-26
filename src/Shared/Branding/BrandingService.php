@@ -94,7 +94,7 @@ readonly class BrandingService
 	/**
 	 * What the design page shows.
 	 *
-	 * @return array{product_name:string, default_name:string, colors:array<string,array{value:string, default:string}>, images:array<string,array{url:string, default:string, changed:bool}>, show_player_id:bool, text_position:string, text_color:string}
+	 * @return array{product_name:string, default_name:string, colors:array<string,array{value:string, default:string}>, images:array<string,array{url:string, default:string, changed:bool}>, show_player_id:bool, text_position:string, text_align:string, text_color:string}
 	 */
 	public function findSettings(): array
 	{
@@ -113,7 +113,7 @@ readonly class BrandingService
 
 		$text = $branding ?? BrandingStore::DEFAULTS;
 
-		return ['product_name' => $text['product_name'], 'default_name' => $this->defaultName, 'colors' => $colors, 'images' => $images, 'show_player_id' => $text['show_player_id'], 'text_position' => $text['text_position'], 'text_color' => $text['text_color']];
+		return ['product_name' => $text['product_name'], 'default_name' => $this->defaultName, 'colors' => $colors, 'images' => $images, 'show_player_id' => $text['show_player_id'], 'text_position' => $text['text_position'], 'text_align' => $text['text_align'], 'text_color' => $text['text_color']];
 	}
 
 	/**
@@ -146,9 +146,12 @@ readonly class BrandingService
 
 		$branding['show_player_id'] = ($values['show_player_id'] ?? '') === '1';
 		$branding['text_position']  = $values['text_position'] ?? $branding['text_position'];
+		$branding['text_align']     = $values['text_align'] ?? $branding['text_align'];
 		$branding['text_color']     = Color::fromHex($values['text_color'] ?? $branding['text_color'])?->toHex() ?? throw new TranslatableModuleException(self::MODULE_NAME, 'design_invalid_color');
 		if (!in_array($branding['text_position'], PlaceholderImage::POSITIONS, true))
 			throw new TranslatableModuleException(self::MODULE_NAME, 'setting_invalid', ['setting' => 'text_position']);
+		if (!in_array($branding['text_align'], PlaceholderImage::ALIGNMENTS, true))
+			throw new TranslatableModuleException(self::MODULE_NAME, 'setting_invalid', ['setting' => 'text_align']);
 
 		$contents = [];
 		foreach (array_keys(self::IMAGES) as $name)

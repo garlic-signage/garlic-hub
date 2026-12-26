@@ -77,7 +77,7 @@ readonly class PlaceholderIndex
 
 	/**
 	 * @param 'unreleased'|'no_playlist' $name
-	 * @param array{show_player_id:bool, text_position:string, text_color:string, unreleased:string, no_playlist:string, ...} $branding
+	 * @param array{show_player_id:bool, text_position:string, text_align:string, text_color:string, unreleased:string, no_playlist:string, ...} $branding
 	 * @throws CoreException
 	 * @throws ImagickException
 	 */
@@ -90,7 +90,7 @@ readonly class PlaceholderIndex
 		if ($branding['show_player_id'])
 		{
 			$background = $branding[$name] !== '' ? $this->files->path($branding[$name]) : $this->config->getPaths('systemDir') . '/public/' . $matches[1];
-			$this->files->write($image, $this->image->withText($background, 'ID: ' . $player->getPlayerId(), $branding['text_position'], $branding['text_color']));
+			$this->files->write($image, $this->image->withText($background, 'ID: ' . $player->getPlayerId(), $branding['text_position'], $branding['text_align'], $branding['text_color']));
 		}
 
 		// relative like in the default index

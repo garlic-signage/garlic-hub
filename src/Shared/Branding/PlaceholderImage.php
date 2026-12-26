@@ -23,6 +23,7 @@ namespace App\Shared\Branding;
 
 use App\Framework\Exceptions\CoreException;
 use Imagick;
+use ImagickDraw;
 use ImagickException;
 
 /**
@@ -30,7 +31,8 @@ use ImagickException;
  */
 readonly class PlaceholderImage
 {
-	public const array POSITIONS = ['top', 'middle', 'bottom'];
+	public const array POSITIONS  = ['top', 'middle', 'bottom'];
+	public const array ALIGNMENTS = ['left', 'center', 'right'];
 
 	/** extension => what ImageMagick reads the file as, so it does not guess from the content. No SVG: it could name files of the server */
 	public const array FORMATS = ['jpg' => 'jpeg', 'jpeg' => 'jpeg', 'png' => 'png', 'webp' => 'webp', 'gif' => 'gif'];
@@ -62,14 +64,18 @@ readonly class PlaceholderImage
 	}
 
 	/**
+	 * The text is in a box which is a little transparent, so it is readable on every picture. The preview of the design
+	 * page has the same measures: public/js/system/design/PlayerIdPreview.js.
+	 *
 	 * @param string $background the path of a JPG
 	 * @param string $position one of POSITIONS
+	 * @param string $alignment one of ALIGNMENTS
 	 * @param string $color #rrggbb
 	 * @return string the JPG
 	 * @throws CoreException
 	 * @throws ImagickException
 	 */
-	public function withText(string $background, string $text, string $position, string $color): string
+	public function withText(string $background, string $text, string $position, string $alignment, string $color): string
 	{
 		$size     = @getimagesize($background);
 		$template = @file_get_contents(self::TEMPLATE);
@@ -77,28 +83,52 @@ readonly class PlaceholderImage
 			throw new CoreException('The placeholder image can not be created of ' . $background);
 
 		[$width, $height] = $size;
-		$textSize         = (int) round(min($width, $height) * 0.074);
+		$font             = (string) realpath(self::FONT);
+		$textSize         = min($width, $height) * 0.074;
+		$boxWidth         = $this->measure($text, $font, $textSize) + 0.8 * $textSize;
+		$boxHeight        = 1.3 * $textSize;
+		// a TV may cut the edges off
+		$margin           = min($width, $height) * 0.05;
+		$x                = match ($alignment) {'left' => $margin, 'right' => $width - $margin - $boxWidth, default => ($width - $boxWidth) / 2};
+		$y                = match ($position) {'top' => $margin, 'middle' => ($height - $boxHeight) / 2, default => $height - $margin - $boxHeight};
+		$number           = static fn(float $value): string => number_format($value, 1, '.', '');
 		$escape           = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_XML1);
 
 		$image = new Imagick();
-		$image->setFont((string) realpath(self::FONT));
+		$image->setFont($font);
 		$image->readImageBlob(strtr($template, [
 			'{WIDTH}'                 => (string) $width,
 			'{HEIGHT}'                => (string) $height,
 			'{BACKGROUND_IMAGE_PATH}' => $escape($background),
+			'{BOX_X}'                 => $number($x),
+			'{BOX_Y}'                 => $number($y),
+			'{BOX_WIDTH}'             => $number($boxWidth),
+			'{BOX_HEIGHT}'            => $number($boxHeight),
+			'{BOX_RADIUS}'            => $number(0.2 * $textSize),
+			// ImageMagick ignores fill-opacity
+			'{BOX_COLOR}'             => (Color::fromHex($color)?->textColor() ?? Color::white())->toRgba('0.6'),
 			'{TEXT}'                  => $escape($text),
-			'{TEXT_X}'                => (string) intdiv($width, 2),
-			'{TEXT_Y}'                => (string) match ($position)
-			{
-				'top'    => (int) round($textSize * 1.25),
-				'middle' => (int) round($height / 2 + $textSize * 0.35),
-				default  => (int) round($height - $textSize * 0.5)
-			},
-			'{TEXT_SIZE}'             => (string) $textSize,
+			'{TEXT_X}'                => $number($x + $boxWidth / 2),
+			// half of the height of a capital letter below the middle
+			'{TEXT_Y}'                => $number($y + $boxHeight / 2 + 0.36 * $textSize),
+			'{TEXT_SIZE}'             => $number($textSize),
 			'{TEXT_COLOR}'            => $escape($color)
 		]));
 
 		return $this->toJpeg($image);
+	}
+
+	/**
+	 * @return float the width of the text
+	 * @throws ImagickException
+	 */
+	private function measure(string $text, string $font, float $textSize): float
+	{
+		$draw = new ImagickDraw();
+		$draw->setFont($font);
+		$draw->setFontSize($textSize);
+
+		return (float) new Imagick()->queryFontMetrics($draw, $text)['textWidth'];
 	}
 
 	/**

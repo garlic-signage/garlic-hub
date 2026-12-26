@@ -251,6 +251,7 @@ class DesignTest extends ContainerTestCase
 			'svg for players' => [['unreleased' => 'vector'], 'The image can not be used. Allowed for the players are JPG, PNG, WebP and GIF.'],
 			'broken picture'  => [['no_playlist' => 'large'], 'The image can not be used. Allowed for the players are JPG, PNG, WebP and GIF.'],
 			'no position'     => [['text_position' => 'left'], 'The value of text_position is not valid.'],
+			'no alignment'    => [['text_align' => 'top'], 'The value of text_align is not valid.'],
 			'no text color'   => [['text_color' => 'red'], 'One of the colors is invalid.'],
 			'too large'       => [['favicon' => 'large'], 'The image is too large, the maximum is 1 MB.']
 		];
@@ -296,7 +297,7 @@ class DesignTest extends ContainerTestCase
 		$this->giveMedium('m1', 'png', 'image/png', $image->getImageBlob());
 		$this->actingAs(1);
 
-		$this->store(['no_playlist' => 'm1', 'show_player_id' => '1', 'text_position' => 'top', 'text_color' => '#C00000']);
+		$this->store(['no_playlist' => 'm1', 'show_player_id' => '1', 'text_position' => 'top', 'text_align' => 'right', 'text_color' => '#C00000']);
 
 		static::assertSame(['design.css', 'no_playlist-1.jpg'], $this->files());
 		static::assertSame([3840, 1920, IMAGETYPE_JPEG], array_slice((array) getimagesize($this->brandingDir . '/no_playlist-1.jpg'), 0, 3));
@@ -309,6 +310,7 @@ class DesignTest extends ContainerTestCase
 		static::assertSame(['/smil/defaults/media/unreleased.jpg', '/var/branding/no_playlist-1.jpg'], array_column($data['player_images'], 'URL'));
 		static::assertSame(['checked', '#c00000'], [$data['ID_CHECKED'], $data['TEXT_COLOR']]);
 		static::assertSame(['top' => 'selected', 'middle' => '', 'bottom' => ''], array_column($data['positions'], 'SELECTED', 'OPTION'));
+		static::assertSame(['left' => '', 'center' => '', 'right' => 'selected'], array_column($data['alignments'], 'SELECTED', 'OPTION'));
 
 		// created for a player: gone with the next save, the picture itself stays
 		file_put_contents($this->brandingDir . '/no_playlist-1-abc.jpg', 'x');

@@ -80,10 +80,6 @@ readonly class ShowDesignController
 				'LANG_REMOVE' => $this->translator->translate('remove', 'main')
 			];
 
-		$positions = [];
-		foreach (PlaceholderImage::POSITIONS as $position)
-			$positions[] = ['OPTION' => $position, 'LANG_OPTION' => $this->translate('design_position_' . $position), 'SELECTED' => $position === $settings['text_position'] ? 'selected' : ''];
-
 		$title = $this->translate('design');
 
 		return new PageResponse([
@@ -103,7 +99,8 @@ readonly class ShowDesignController
 					'colors'            => $colors,
 					'images'            => $images['pages'],
 					'player_images'     => $images['players'],
-					'positions'         => $positions,
+					'positions'         => $this->options(PlaceholderImage::POSITIONS, 'design_position_', $settings['text_position']),
+					'alignments'        => $this->options(PlaceholderImage::ALIGNMENTS, 'design_align_', $settings['text_align']),
 					'ID_CHECKED'        => $settings['show_player_id'] ? 'checked' : '',
 					'TEXT_COLOR'        => $settings['text_color'],
 					'LANG_PLAYER_IMAGES' => $this->translate('design_player_images'),
@@ -133,7 +130,7 @@ readonly class ShowDesignController
 		if (!$this->aclValidator->isModuleAdmin($UID))
 			return $this->leave($response);
 
-		$values = RequestInput::of($request->getParsedBody())->texts(['product_name', 'accent_color', 'secondary_color', 'link_color', 'logo', 'favicon', 'unreleased', 'no_playlist', 'show_player_id', 'text_position', 'text_color']);
+		$values = RequestInput::of($request->getParsedBody())->texts(['product_name', 'accent_color', 'secondary_color', 'link_color', 'logo', 'favicon', 'unreleased', 'no_playlist', 'show_player_id', 'text_position', 'text_align', 'text_color']);
 		try
 		{
 			$this->brandingService->save($UID, $values);
@@ -150,6 +147,21 @@ readonly class ShowDesignController
 		}
 
 		return $response->withHeader('Location', '/system/design')->withStatus(302);
+	}
+
+	/**
+	 * @param list<string> $options
+	 * @return list<array{OPTION:string, LANG_OPTION:string, SELECTED:string}>
+	 * @throws CoreException
+	 * @throws FrameworkException
+	 */
+	private function options(array $options, string $key, string $selected): array
+	{
+		return array_map(fn(string $option): array => [
+			'OPTION'      => $option,
+			'LANG_OPTION' => $this->translate($key . $option),
+			'SELECTED'    => $option === $selected ? 'selected' : ''
+		], $options);
 	}
 
 	/**

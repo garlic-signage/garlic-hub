@@ -18,6 +18,7 @@
 */
 "use strict";
 import {DesignForm}        from "./DesignForm.js";
+import {PlayerIdPreview}   from "./PlayerIdPreview.js";
 import {FetchClient}       from "../../core/FetchClient.js";
 import {MediaFactory}      from "../../mediapool/media/MediaFactory.js";
 import {MediaService}      from "../../mediapool/media/MediaService.js";
@@ -33,5 +34,7 @@ document.addEventListener("DOMContentLoaded", function()
 		new MediaService(new FetchClient()),
 		new MediaSelectorView(new MediaFactory(document.getElementById("mediaTemplate")))
 	);
-	new DesignForm(document.querySelector("#systemDesign form"), document.getElementById("mediaSelectorDialog"), mediaSelector).init();
+	const form = document.querySelector("#systemDesign form");
+	new PlayerIdPreview(form).init();
+	new DesignForm(form, document.getElementById("mediaSelectorDialog"), mediaSelector).init();
 });

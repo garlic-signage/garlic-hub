@@ -80,4 +80,25 @@ class DesignTest extends BrowserTestCase
 		static::assertStringContainsString('/var/branding/logo-1.svg', (string) $this->client()->executeScript('return getComputedStyle(document.querySelector("#login_form fieldset"), "::before").backgroundImage'));
 		$this->assertNoErrors();
 	}
+
+	public function testThePreviewShowsTheIdOfThePlayerAtTheChosenPosition(): void
+	{
+		$this->loadFixture('acl/users.sql');
+		$this->login('admin');
+		$this->visit('/system/design');
+		$this->waitForGone('.player-preview-area');
+
+		$this->client()->executeScript('document.getElementById("design_show_player_id").click()');
+		$this->waitForVisible('.player-preview-area');
+		$this->client()->executeScript('for (const [name, value] of [["text_position", "top"], ["text_align", "right"]]) {const field = document.querySelector(`[name=${name}]`); field.value = value; field.dispatchEvent(new Event("input", {bubbles: true}));}');
+
+		/** @var array{float,float} $distance */
+		$distance = $this->client()->executeScript('const image = document.querySelector(".player-preview img").getBoundingClientRect(), box = document.querySelector(".player-preview-area span").getBoundingClientRect(); return [image.right - box.right, box.top - image.top];');
+		static::assertEqualsWithDelta(9, $distance[0], 1.5);
+		static::assertEqualsWithDelta(9, $distance[1], 1.5);
+
+		$this->click('#systemDesign button[type="submit"]');
+		$this->client()->waitFor('option[value="right"][selected]', 10);
+		$this->assertNoErrors();
+	}
 }

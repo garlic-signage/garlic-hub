@@ -123,24 +123,36 @@ class PlaceholderIndexTest extends PlayerIndexTestCase
 	}
 
 	/**
-	 * @return array<string,array{string,int,int}>
+	 * A picture of 400 x 200: the box is 19 high and has 10 to the edges.
+	 *
+	 * @return array<string,array{string,string,int,int}>
 	 */
 	public static function positions(): array
 	{
-		return ['top' => ['top', 0, 70], 'middle' => ['middle', 70, 130], 'bottom' => ['bottom', 130, 199]];
+		return ['top left' => ['top', 'left', 10, 20], 'middle' => ['middle', 'center', 200, 100], 'bottom right' => ['bottom', 'right', 389, 180]];
 	}
 
+	/**
+	 * @param int $x a column of the box
+	 * @param int $y the row in the middle of the box
+	 */
 	#[DataProvider('positions')]
-	public function testTheIdIsAtItsPosition(string $position, int $from, int $to): void
+	public function testTheIdIsInABoxAtItsPosition(string $position, string $alignment, int $x, int $y): void
 	{
-		$this->giveBranding(['no_playlist' => 'no_playlist-3.jpg', 'show_player_id' => true, 'text_position' => $position, 'text_color' => '#ff0000']);
+		$this->giveBranding(['no_playlist' => 'no_playlist-3.jpg', 'show_player_id' => true, 'text_position' => $position, 'text_align' => $alignment, 'text_color' => '#ff0000']);
 		$this->givePicture('no_playlist-3.jpg');
 		$this->givePlayer(PlayerStatus::RELEASED->value);
 
-		[$first, $last] = $this->redRows(substr($this->request(), 0, -5) . '.jpg');
+		$file          = substr($this->request(), 0, -5) . '.jpg';
+		[$first, $last] = $this->redRows($file);
 
-		static::assertGreaterThanOrEqual($from, $first);
-		static::assertLessThanOrEqual($to, $last);
+		static::assertEqualsWithDelta($y, ($first + $last) / 2, 2);
+		$image = new Imagick($file);
+		// 60 % black on the blue of the picture, in the row above the text
+		static::assertEqualsWithDelta(102, $image->getImagePixelColor($alignment === 'center' ? $x : $x + ($alignment === 'left' ? 4 : -4), $y - 8)->getColor()['b'], 25);
+		static::assertGreaterThan(230, $image->getImagePixelColor($x, $y - 14)->getColor()['b'], 'Outside of the box is the picture.');
+		if ($alignment !== 'center')
+			static::assertGreaterThan(200, $image->getImagePixelColor($alignment === 'left' ? 5 : 394, $y)->getColor()['b'], 'There is a margin at the edge.');
 	}
 
 	public function testANewPlayerHasItsOwnIdOnThePicture(): void

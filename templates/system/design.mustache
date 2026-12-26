@@ -30,7 +30,10 @@
 		<div class="design-row design-image">
 			<span class="design-label">{{LANG_LABEL}}</span>
 			<input type="hidden" name="{{NAME}}" value="{{VALUE}}">
-			<img src="{{URL}}" data-default="{{DEFAULT_URL}}" alt="{{LANG_LABEL}}">
+			<div class="player-preview">
+				<img src="{{URL}}" data-default="{{DEFAULT_URL}}" alt="{{LANG_LABEL}}">
+				<div class="player-preview-area" aria-hidden="true" hidden><span>ID: 4711</span></div>
+			</div>
 			<button type="button" class="choose-image">{{LANG_CHOOSE}}</button>
 			<button type="button" class="remove-image">{{LANG_REMOVE}}</button>
 		</div>
@@ -45,6 +48,11 @@
 				{{#positions}}
 				<option value="{{OPTION}}" {{SELECTED}}>{{LANG_OPTION}}</option>
 				{{/positions}}
+			</select>
+			<select name="text_align" aria-label="{{LANG_TEXT_POSITION}}">
+				{{#alignments}}
+				<option value="{{OPTION}}" {{SELECTED}}>{{LANG_OPTION}}</option>
+				{{/alignments}}
 			</select>
 		</div>
 		<div class="design-row">
