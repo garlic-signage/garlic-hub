@@ -39,6 +39,9 @@ class TransitionTest extends TestCase
 			'right to left' => [['type' => 'barWipe', 'direction' => 'rightToLeft', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="leftToRight" direction="reverse" dur="1s" />']],
 			'top to bottom' => [['type' => 'barWipe', 'direction' => 'topToBottom', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="topToBottom" dur="1s" />']],
 			'bottom to top' => [['type' => 'barWipe', 'direction' => 'bottomToTop', 'duration' => 1], ['<transition xml:id="x" type="barWipe" subtype="topToBottom" direction="reverse" dur="1s" />']],
+			'iris'          => [['type' => 'irisWipe', 'duration' => 1], ['<transition xml:id="x" type="irisWipe" subtype="rectangle" dur="1s" />']],
+			'clock'         => [['type' => 'clockWipe', 'duration' => 1], ['<transition xml:id="x" type="clockWipe" subtype="clockwiseTwelve" dur="1s" />']],
+			'snake'         => [['type' => 'snakeWipe', 'duration' => 1], ['<transition xml:id="x" type="snakeWipe" subtype="topLeftHorizontal" dur="1s" />']],
 			'color'         => [['type' => 'fadeColor', 'color' => '#FF0000', 'duration' => 0.1], [
 				'<transition xml:id="x" type="fade" subtype="fadeFromColor" fadeColor="#ff0000" dur="0.1s" />',
 				'<transition xml:id="x-out" type="fade" subtype="fadeToColor" fadeColor="#ff0000" dur="0.1s" />'

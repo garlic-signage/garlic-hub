@@ -73,6 +73,7 @@ final readonly class Transition
 	/**
 	 * The media name every transition as transIn and, with "-out", as transOut (see TransitionChoice). Only a fade through
 	 * a color has a second definition: the medium before has to go into the color. For the others there is no transOut.
+	 * The iris, clock and snake wipe have the subtype which SMIL demands of every player.
 	 *
 	 * @return list<string>
 	 */
@@ -84,6 +85,9 @@ final readonly class Transition
 		{
 			TransitionType::FADE       => ['<transition xml:id="' . $xmlId . '" type="fade" ' . $duration . ' />'],
 			TransitionType::BAR_WIPE   => ['<transition xml:id="' . $xmlId . '" type="barWipe" ' . $this->direction->toAttributes() . ' ' . $duration . ' />'],
+			TransitionType::IRIS_WIPE  => ['<transition xml:id="' . $xmlId . '" type="irisWipe" subtype="rectangle" ' . $duration . ' />'],
+			TransitionType::CLOCK_WIPE => ['<transition xml:id="' . $xmlId . '" type="clockWipe" subtype="clockwiseTwelve" ' . $duration . ' />'],
+			TransitionType::SNAKE_WIPE => ['<transition xml:id="' . $xmlId . '" type="snakeWipe" subtype="topLeftHorizontal" ' . $duration . ' />'],
 			TransitionType::FADE_COLOR => [
 				'<transition xml:id="' . $xmlId . '" type="fade" subtype="fadeFromColor" fadeColor="' . $this->color . '" ' . $duration . ' />',
 				'<transition xml:id="' . $xmlId . '-out" type="fade" subtype="fadeToColor" fadeColor="' . $this->color . '" ' . $duration . ' />'

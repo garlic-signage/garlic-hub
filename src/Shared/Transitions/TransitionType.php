@@ -29,4 +29,10 @@ enum TransitionType: string
 	case FADE_COLOR = 'fadeColor';
 	/** an edge goes over the picture of the one before */
 	case BAR_WIPE   = 'barWipe';
+	/** a rectangle grows from the center */
+	case IRIS_WIPE  = 'irisWipe';
+	/** a hand goes clockwise around the center, from twelve o'clock */
+	case CLOCK_WIPE = 'clockWipe';
+	/** squares fill the rows from the top left, back and forth */
+	case SNAKE_WIPE = 'snakeWipe';
 }
