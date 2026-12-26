@@ -40,36 +40,20 @@ The demo is deleted and rebuilt regularly.
 
 ## Features
 
-| Feature                   | Status | Description                                                                                                             |
-|---------------------------|--------|-------------------------------------------------------------------------------------------------------------------------|
-| **Media management**      | ✅      | Hierarchical folders, uploads from local files, external links, screencasts, camera and stock platforms (with API key) |
-| **Media search**          | ✅      | Search by tags, name and description in all readable folders, filter by kind of media                                  |
-| **SMIL playlists**        | ✅      | Create playlists and export them in the industry-standard SMIL format                                                  |
-| **Multi-zone content**    | ✅      | Graphical editor for display zones                                                                                     |
-| **Template editor**       | ✅      | Image templates based on fabric.js                                                                                     |
-| **Conditional play**      | ✅      | Date and time conditions for media playback                                                                            |
-| **Triggers**              | ✅      | Play media or nested playlists by priority, triggered by access keys, touch/click, date/time or network                |
-| **Player management**     | ✅      | Any number of players register on first contact; list with filters for online/offline, model and playlist; assign playlists |
-| **Local player**          | ✅      | A player on the same machine is connected automatically without registration                                          |
-| **Push**                  | ✅      | Push a playlist directly to players reachable over their REST API, e.g. in the intranet                               |
-| **User management**       | ✅      | Basic user management with roles per module; initial admin user set up after installation                             |
-| **Authentication**        | ✅      | Session login with remember-me and basic OAuth2 token authorization                                                    |
-| **Two-factor authentication** | ✅ | TOTP with Aegis and compatible apps, recovery codes, reset by the admin; can be required for all users |
-| **Single sign-on** | ✅ | OpenID Connect with Google, Entra ID, Okta, Keycloak and other providers, several at once; the first login creates the user without rights |
-| **Internationalization**  | ✅      | UI in English, German, Spanish, French, Greek and Russian                                                              |
-| **Preview player**        | ✅      | Preview playlists in the browser with the WASM player in a resizable overlay                                           |
-| **Thumbnail preview**     | ✅      | Enlarged thumbnail of playlist items on hover and touch                                                                |
-| **Sharing**               | ✅      | Share units and mediapool folders with users and grant roles from the context menu                                     |
-| **Versioning**            | ✅      | Exported playlists and saved templates are versioned and can be restored, including the template items of a playlist |
-| **Release**               | ✅      | Editors mark playlists as ready for release, only admins export; status in the list and on the dashboard; off by default |
-| **System settings**       | ✅      | Settings per module, e.g. playlist defaults and mediapool file sizes                                                   |
-| **Player master data**    | 🧪      | Location with branch name and contact of the owner per player, copied from another player on request; list filter by zip code and city |
-| **Remote maintenance**    | 🧪      | Commands, configuration and firmware update from the mediapool for garlic-player with a supervisor (e.g. garlic-launcher) and for IAdea players; only for admins |
-| **Player reports**        | 🧪      | Single plays, play statistics, events, system, connection and inventory per player, kept by garlic-hub or by garlic-analytics; off by default, see [Player Reports](docs/player-reports.md) |
-| **Playlist item settings** | 🧪     | Disable, lock (only admins) or log an item, scaling and alignment for images and videos |
-| **Audit log**             | ✅      | Log of rights, shares, settings, users, deletions and failed logins; off by default                                   |
-| **Scheduler**             | ✅      | Background jobs run by cron every 5 minutes; off by default                                                            |
-| **AI helpers**            | ✅      | Correct texts, tag media and whole folders, fill a playlist on a theme, generate images; with a local model (e.g. Ollama) or a provider over the OpenAI compatible API, per company or per user; off by default, see [AI Helpers](docs/ai.md) |
+The interface is available in English, German, Spanish, French, Greek and Russian.
+
+| Feature                | Status | Description |
+|------------------------|--------|-------------|
+| **Media**              | ✅     | Folders with uploads from files, links, screencasts, camera and stock platforms; search by tags, name and description |
+| **Playlists**          | ✅     | Export in the industry-standard SMIL format, graphical editor for display zones, preview in the browser; 🧪 settings per item: disable, lock, log, scaling and alignment |
+| **Scheduling**         | ✅     | Play by date and time, or triggered by access keys, touch/click, date/time or network |
+| **Templates**          | ✅     | Graphical editor for image templates |
+| **Players**            | ✅     | Register on first contact, a player on the same machine is connected automatically; push playlists to players in the intranet; 🧪 location and owner per player |
+| **Remote maintenance** | 🧪     | Commands, configuration and firmware updates for garlic-player with a supervisor (e.g. garlic-launcher) and for IAdea players |
+| **Player reports**     | 🧪     | Plays with statistics, events, system, connection and inventory, kept by garlic-hub or garlic-analytics, see [Player Reports](docs/player-reports.md) |
+| **Users and security** | ✅     | Roles per module, sharing of units and folders, two-factor authentication, single sign-on with OpenID Connect, OAuth2 for the API, audit log |
+| **Workflow**           | ✅     | Versions of playlists and templates which can be restored, release of playlists by an admin |
+| **AI helpers**         | ✅     | Correct texts, tag media, fill playlists and generate images with a local model or a provider, see [AI Helpers](docs/ai.md) |
 
 ✅ released · 🧪 in testing on `main`, not yet in a release
 
