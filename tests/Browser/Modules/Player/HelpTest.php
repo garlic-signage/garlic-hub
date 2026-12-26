@@ -47,7 +47,7 @@ class HelpTest extends BrowserTestCase
 		$this->click('.tab-button[data-tab="commands"]');
 		$this->waitForVisible('#help-remote-commands.current');
 
-		$this->visit('/playlists');
+		$this->visit('/account/settings');
 		static::assertSame(0, $this->client()->executeScript('return document.querySelectorAll("#helpButton, #helpPanel").length'));
 		$this->assertNoErrors();
 	}

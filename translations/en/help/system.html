@@ -1,0 +1,42 @@
+<h1>System</h1>
+
+<h2 id="help-settings">System settings</h2>
+<p>
+	The settings are for the whole installation. You only see the modules of which you are the module admin. Every tab is saved on its own.
+</p>
+
+<h3 id="help-settings-users">Users</h3>
+<p>
+	<strong>Two-factor authentication:</strong> it counts at once. Who has not set it up only reaches the own account until it is done. Users who log in by SSO are not asked.
+</p>
+
+<h3 id="help-settings-mediapool">Media Library</h3>
+<p>The limits are for new uploads. The web server has a limit of its own: a larger file fails there, whatever is set here.</p>
+
+<h3 id="help-settings-player">Player</h3>
+<ul>
+	<li><strong>Enable reports:</strong> only then the players have the reports. Which ones a player sends is set in its remote maintenance.</li>
+	<li><strong>Internal:</strong> garlic-hub keeps the reports itself. This needs the scheduler in the tab <em>System</em>.</li>
+	<li><strong>External:</strong> the plays, events and system reports go to a garlic-analytics server. The inventory and the results of the commands still come to garlic-hub and need the scheduler, too.</li>
+	<li><strong>API address and key:</strong> with them garlic-hub shows the reports of the external server. The key needs the scopes <code>read</code> and <code>ingest</code>.</li>
+</ul>
+
+<h3 id="help-settings-playlists">Playlists</h3>
+<ul>
+	<li><strong>Duration:</strong> for new items without a duration of their own, such as images and templates.</li>
+	<li><strong>Volume, scaling, alignment:</strong> for all items which have no value of their own. The players get a change after the next export.</li>
+	<li><strong>Release:</strong> editors and owners ask for the release, an admin exports the playlist. Every change needs a new release.</li>
+</ul>
+
+<h3 id="help-settings-system">System</h3>
+<ul>
+	<li><strong>Scheduler:</strong> runs the background tasks every 5 minutes. The reports and the audit log need it.</li>
+	<li><strong>Audit log:</strong> records logins which failed and changes of users, rights and settings. Older entries are deleted after the days which are set.</li>
+	<li><strong>Versioning:</strong> keeps the older versions of playlists and templates, so that they can be restored.</li>
+</ul>
+
+<h2 id="help-audit">Audit log</h2>
+<p><em>Who</em> made the change, <em>Affected</em> is the user whose account or rights were changed. The log can not be edited.</p>
+
+<h2 id="help-update">Update</h2>
+<p>Only there on the Raspberry Pi image. Automatic updates are switched on in the settings, tab <em>System</em>.</p>

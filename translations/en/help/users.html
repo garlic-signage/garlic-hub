@@ -1,0 +1,66 @@
+<h1>User Management</h1>
+<p>
+	A new user has no rights. Create the user, pass on the link for the password and then grant the rights.
+</p>
+<p>
+	<strong>Delete:</strong> the media folder of the user is deleted, too. The other content stays. It can not be undone, <em>Blocked</em> can.
+</p>
+
+<h2 id="help-new">New user</h2>
+<p>
+	After saving you get a link with which the user sets the password. Copy it at once and send it yourself: garlic-hub sends no email and shows the link only once. It is valid for 24 hours.
+</p>
+
+<h2 id="help-edit">User core data</h2>
+<ul>
+	<li><strong>Status:</strong> only <em>Registered</em> and <em>Admin</em> can log in. <em>Not verificated</em> is a user who has not set the password yet. The status gives no rights.</li>
+	<li><strong>Password reset:</strong> the old password is gone at once and the user is logged out. You get a new link, valid for 2 hours.</li>
+	<li><strong>Reset 2FA:</strong> for a user who has lost the device.</li>
+	<li><strong>Switch to SSO:</strong> deletes the password. From then on the user logs in with the SSO provider, with the same email.</li>
+</ul>
+
+<h2 id="help-rights">Rights</h2>
+<p>Every module has its own roles. A change is stored at once. Nobody can change the own rights.</p>
+<ul>
+	<li><strong>Module admin:</strong> may do everything in the module, grant its roles and share.</li>
+	<li><strong>Editor:</strong> may change what is shared with this role.</li>
+	<li><strong>Viewer:</strong> may only use what is shared with this role, such as a template in a playlist.</li>
+</ul>
+<p>
+	Editor and viewer alone show nothing: add the shared units below the roles, or share them in the module itself. What users create themselves belongs to them, without a share.
+</p>
+
+<h2 id="help-sso">SSO providers</h2>
+<p>Single sign-on: the users log in with their account of Google, Entra ID, Okta or another OpenID Connect provider.</p>
+<ol>
+	<li>Register garlic-hub at the provider, with the redirect URI of this page.</li>
+	<li>Enter the client ID and the secret from there.</li>
+	<li>Switch it on. The login page gets a button.</li>
+</ol>
+<p><strong>Issuer URL:</strong></p>
+<ul>
+	<li>Google: <code>https://accounts.google.com</code></li>
+	<li>Entra ID: <code>https://login.microsoftonline.com/&lt;tenant id&gt;/v2.0</code></li>
+	<li>Okta: <code>https://&lt;your org&gt;.okta.com</code></li>
+	<li>Keycloak: <code>https://&lt;host&gt;/realms/&lt;realm&gt;</code></li>
+</ul>
+<ul>
+	<li><strong>First login:</strong> creates the user without rights. You grant them afterwards.</li>
+	<li><strong>Allowed domains:</strong> who may log in, by the domain of the email. Google needs them, because everybody can have a Google account.</li>
+	<li><strong>Entra ID:</strong> add the optional claim <code>xms_edov</code> to the ID token there. Without it every login is refused.</li>
+	<li><strong>Existing users with a password:</strong> are not taken over by themselves. Use <em>Switch to SSO</em> at the user.</li>
+</ul>
+
+<h2 id="help-llm">Language and image models</h2>
+<p>
+	First enter a provider, then choose for every task who uses which model. A task which is off has no helper in the pages.
+</p>
+<ul>
+	<li><strong>Texts:</strong> correct, shorten and translate texts, suggest images in the template editor and fill a playlist by a theme.</li>
+	<li><strong>Tag images:</strong> suggests tags and descriptions in the media library.</li>
+	<li><strong>Generate images:</strong> a tab in the uploader of the media library.</li>
+</ul>
+<ul>
+	<li><strong>Own models of the users:</strong> every user enters the provider and the model in the own account.</li>
+	<li><strong>Local models:</strong> with a server such as Ollama in your network nothing leaves it.</li>
+</ul>

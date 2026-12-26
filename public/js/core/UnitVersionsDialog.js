@@ -81,6 +81,7 @@ export class UnitVersionsDialog
 	{
 		const dialog = document.createElement("dialog");
 		dialog.className = "unit-versions";
+		dialog.dataset.help = "versions";
 		dialog.addEventListener("close", () => dialog.remove());
 
 		const header = document.createElement("header");

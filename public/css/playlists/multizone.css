@@ -4,10 +4,11 @@
 	padding:0;
 	margin:0;
 	display:flex;
+	flex-wrap:wrap;
 	gap:1em;
 	justify-content:flex-start;
 	align-items:center;
-	height:50px;
+	min-height:50px;
 }
 
 	.action_group
@@ -16,6 +17,7 @@
 		margin:0;
 		padding:0;
 		display:flex;
+		flex-wrap:wrap;
 		gap:2em;
 	}
 	.svg_button {display: flex; justify-content: center; align-items:center;width:48px;}

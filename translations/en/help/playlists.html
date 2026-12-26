@@ -1,0 +1,101 @@
+<h1>Playlists</h1>
+<p>
+	A change reaches the players only after <em>Export for Player</em>. Until then they play the last exported state.
+</p>
+
+<h2>Modes</h2>
+<ul>
+	<li><strong>Master:</strong> is assigned to players. Only here items can have a trigger.</li>
+	<li><strong>Internal:</strong> is a building block which is inserted into other playlists.</li>
+	<li><strong>Multizone:</strong> divides the screen into zones. Each zone plays a master playlist.</li>
+</ul>
+<p>The mode can not be changed later.</p>
+
+<h2>Actions of a playlist</h2>
+<p>
+	<em>Delete</em> is missing while the playlist is assigned to a player or is used in another playlist, and for playlists which are only shared with you.
+</p>
+
+<h2 id="help-share">Share</h2>
+<p>
+	An editor may change the playlist, but neither delete nor share it. A viewer may only use it, e.g. in a zone. You can only share with users who have the role editor or viewer in this module. A change is stored at once.
+</p>
+
+<h2 id="help-versions">Versions</h2>
+<p>
+	Every export is stored as a version. After you have restored one, check the playlist and export it. Media which do not exist any more are left out.
+</p>
+
+<h2 id="help-settings">Settings</h2>
+<p>
+	<strong>Time limit:</strong> how many seconds the items of the owner may take in total, 0 is without a limit. It does not apply to admins. Other playlists can not be inserted into a playlist with a time limit.
+</p>
+
+<h2 id="help-compose">Composer</h2>
+<p>
+	Choose with <i class="bi bi-plus-circle"></i> what you want to insert and drag it into the playlist. Drag an item to move it.
+</p>
+<ul>
+	<li><strong>Duration:</strong> click on the time of an item to change it. The arrow in the field sets the default.</li>
+	<li><strong>Random play:</strong> plays the items in random order. <em>Items per loop</em> limits how many of them are played in one loop.</li>
+	<li><strong>Insert playlists:</strong> offers the internal playlists. If you change such a playlist, export only that one.</li>
+	<li><strong>Export for Player:</strong> while the release is on, this button only asks for the release. An admin exports the playlist then.</li>
+</ul>
+<h3>Buttons of an item</h3>
+<ul>
+	<li><i class="bi bi-eye"></i> Preview</li>
+	<li><i class="bi bi-link"></i> Open the inserted playlist</li>
+	<li><i class="bi bi-alarm"></i> Conditional play</li>
+	<li><i class="bi bi-lightning"></i> Trigger</li>
+	<li><i class="bi bi-pencil"></i> Edit the content of a template or widget</li>
+	<li><i class="bi bi-gear"></i> Settings</li>
+</ul>
+<p>A coloured button has values. If all buttons but the preview are missing, an admin has locked the item.</p>
+
+<h3 id="help-compose-conditional-play">Conditional play</h3>
+<p>
+	The item is only played when everything fits: the period, the time of day and the weekday. Outside of it the player skips the item. The clock of the player counts.
+</p>
+
+<h3 id="help-compose-trigger">Trigger</h3>
+<p>
+	An item with a trigger is not played in the normal order any more. It starts only when one of its triggers fires, and interrupts the playlist.
+</p>
+<ul>
+	<li><strong>Trigger time:</strong> at a certain time, once or repeated.</li>
+	<li><strong>Access key:</strong> when this key is pressed on a keyboard at the player.</li>
+	<li><strong>Touch / click event:</strong> when the chosen item is touched while it is on the screen.</li>
+	<li><strong>Network trigger:</strong> when the player gets this text over the network.</li>
+</ul>
+
+<h3 id="help-compose-item-settings">Settings of an item</h3>
+<ul>
+	<li><strong>Disabled:</strong> the player loads the item, but does not play it.</li>
+	<li><strong>Locked:</strong> others can only view and move the item. Only an admin can lock it.</li>
+	<li><strong>Loggable:</strong> the player records every play for the reports.</li>
+	<li><strong>Scaling and alignment:</strong> how an image or video is fitted into the screen or zone.</li>
+</ul>
+
+<h2 id="help-compose-multizone">Multizone editor</h2>
+<p>
+	Add zones or take a layout preset. Drag a zone to move or scale it, or enter the exact values. Each zone needs a playlist, which has to be exported before the multizone playlist.
+</p>
+<ul>
+	<li><strong>Zones on top of each other:</strong> a right click on a zone changes the order. A covered zone can be selected in <em>Zone selection</em>.</li>
+	<li><strong>Export unit:</strong> <em>Percent</em> fits screens with different resolutions, <em>Pixel</em> only the one which is set.</li>
+	<li><strong>Keys:</strong> arrows move by 1 pixel, with Shift by 50. Ctrl+D duplicates and Delete removes the zone.</li>
+</ul>
+<p>
+	<em>Save</em> only stores the zones, the players get them after the export. If you change the playlist of a zone, export only that one.
+</p>
+
+<h2 id="help-reports">Reports</h2>
+<p>
+	The plays of all media in this playlist, those of inserted playlists and zones included. Only items which are set to <em>loggable</em> are recorded.
+</p>
+<h3 id="help-reports-statistics">Play statistics</h3>
+<p>The plays per medium, for all players or one of them.</p>
+<h3 id="help-reports-players">Player</h3>
+<p>
+	Where the playlist ran. All media are added up: two media played twice each are four plays. A click on a player shows its single media.
+</p>

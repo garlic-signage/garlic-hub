@@ -22,6 +22,20 @@ import {createDom}                     from "@support/dom.js";
 import {MemoryStorage, replaceGlobals} from "@support/globals.js";
 import {HelpPanel}                     from "@js/core/HelpPanel.js";
 
+/**
+ * linkedom sees the attributes below the target only together with childList.
+ */
+function createObserver(document)
+{
+	return class extends document.defaultView.MutationObserver
+	{
+		observe(target, options)
+		{
+			super.observe(target, {...options, childList: true});
+		}
+	};
+}
+
 const PAGE = `
 	<button id="helpButton" aria-expanded="false"></button>
 	<button class="tab-button active" data-tab="commands"></button>
@@ -30,14 +44,20 @@ const PAGE = `
 		<button class="close-button"></button>
 		<h2 id="help-remote"></h2>
 		<h3 id="help-remote-commands"></h3>
-	</aside>`;
+		<h3 id="help-remote-area"></h3>
+		<h3 id="help-remote-trigger"></h3>
+		<h3 id="help-remote-link"></h3>
+	</aside>
+	<dialog id="withHelp"><header><button class="close-button"></button></header><p data-help="trigger"></p></dialog>
+	<dialog id="withTabs" data-help="trigger"><header><button class="close-button"></button></header><button class="tab-button active" data-tab="link"></button></dialog>
+	<dialog id="withoutHelp" data-help="missing"><header><button class="close-button"></button></header></dialog>`;
 
 function createPage({topic = "remote", isStored = false} = {})
 {
 	const dom      = createDom(PAGE);
 	const storage  = new MemoryStorage();
 	const scrolled = [];
-	const globals  = replaceGlobals({sessionStorage: storage});
+	const globals  = replaceGlobals({sessionStorage: storage, MutationObserver: createObserver(dom.document)});
 	const panel    = dom.document.getElementById("helpPanel");
 	const button   = dom.document.getElementById("helpButton");
 	if (isStored)
@@ -55,6 +75,13 @@ function createPage({topic = "remote", isStored = false} = {})
 		{
 			dom.document.querySelector(".tab-button.active").classList.remove("active");
 			dom.document.querySelector(`[data-tab="${name}"]`).classList.add("active");
+		},
+		dialog: async (id) =>
+		{
+			const dialog = dom.document.getElementById(id);
+			dialog.showModal();
+			await new Promise(resolve => setTimeout(resolve)); // the observer comes after the script
+			return dialog;
 		},
 		[Symbol.dispose]: () => { globals[Symbol.dispose](); dom[Symbol.dispose](); }
 	};
@@ -131,4 +158,52 @@ Deno.test("an open help is open on the next page, too", () =>
 	using page = createPage({isStored: true});
 
 	assertEquals([page.panel.hidden, page.scrolled], [false, ["help-remote-commands"]]);
+});
+
+Deno.test("a part of the page with data-help comes before the page", () =>
+{
+	using page = createPage();
+	page.openTab("unknown");
+	page.document.getElementById("icon").dataset.help = "area";
+	page.button.click();
+
+	assertEquals(page.scrolled, ["help-remote-area"]);
+});
+
+Deno.test("a dialog gets a button, and the help until it closes", async () =>
+{
+	using page   = createPage();
+	const dialog = await page.dialog("withHelp");
+	const button = dialog.querySelector(".help-button");
+
+	assertEquals([button.id, button.nextElementSibling.className, page.panel.hidden], ["", "close-button", true]);
+	button.click();
+	assertEquals([page.panel.hidden, button.getAttribute("aria-expanded"), page.panel.parentNode.id, page.scrolled], [false, "true", "withHelp", ["help-remote-trigger"]]);
+
+	dialog.close();
+	assertEquals([dialog.querySelectorAll(".help-button").length, page.panel.parentNode.tagName, page.current()], [0, "BODY", ["help-remote-commands"]]);
+});
+
+Deno.test("an open help goes with the dialog to its open tab", async () =>
+{
+	using page = createPage();
+	page.button.click();
+	const dialog = await page.dialog("withTabs");
+
+	assertEquals([page.panel.parentNode.id, page.current()], ["withTabs", ["help-remote-link"]]);
+	dialog.querySelector(".help-button").click();
+	dialog.close();
+	assertEquals([page.panel.hidden, page.scrolled], [true, ["help-remote-commands", "help-remote-link"]]);
+});
+
+Deno.test("a dialog without a section has no button, a second dialog does not take the help", async () =>
+{
+	using page  = createPage();
+	const other = await page.dialog("withoutHelp");
+	assertEquals([other.querySelectorAll(".help-button").length, page.panel.parentNode.tagName], [0, "BODY"]);
+
+	await page.dialog("withHelp");
+	const second = await page.dialog("withTabs");
+	other.close();
+	assertEquals([second.querySelectorAll(".help-button").length, page.panel.parentNode.id], [0, "withHelp"]);
 });

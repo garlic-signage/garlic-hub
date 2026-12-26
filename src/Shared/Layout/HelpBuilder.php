@@ -33,6 +33,8 @@ use App\Framework\Localization\Translate\Translator;
 readonly class HelpBuilder
 {
 	private const string FALLBACK_LANGUAGE = 'en';
+	/** the editor of a template in a playlist is the one of the templates */
+	private const array SHARED_FILES = ['playlist-item' => 'templates'];
 
 	public function __construct(private string $translationDir, private Locales $locales, private Translator $translator) {}
 
@@ -46,9 +48,10 @@ readonly class HelpBuilder
 		if (preg_match('#^/([a-z-]+)(?:/([a-z-]+))?(?:/|$)#', $path, $matches) !== 1)
 			return [];
 
+		$page = self::SHARED_FILES[$matches[1]] ?? $matches[1];
 		foreach (array_unique([$this->locales->getLanguageCode(), self::FALLBACK_LANGUAGE]) as $language)
 		{
-			$file = $this->translationDir . '/' . $language . '/help/' . $matches[1] . '.html';
+			$file = $this->translationDir . '/' . $language . '/help/' . $page . '.html';
 			if (!is_file($file))
 				continue;
 

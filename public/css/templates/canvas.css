@@ -4,10 +4,11 @@
 	padding:0;
 	margin:0;
 	display:flex;
+	flex-wrap:wrap;
 	gap:1em;
 	justify-content:flex-start;
 	align-items:center;
-	height:40px;
+	min-height:40px;
     white-space: nowrap;
 	border-bottom: 1px solid var(--gh-border-color);
 }

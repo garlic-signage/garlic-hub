@@ -44,7 +44,7 @@ class HelpBuilderTest extends TestCase
 
 	protected function tearDown(): void
 	{
-		foreach (['/en/help/player.html', '/de/help/player.html', '/en/secret.html'] as $file)
+		foreach (['/en/help/player.html', '/en/help/templates.html', '/de/help/player.html', '/en/secret.html'] as $file)
 		{
 			if (is_file($this->directory . $file))
 				unlink($this->directory . $file);
@@ -81,6 +81,16 @@ class HelpBuilderTest extends TestCase
 		$help = $this->createBuilder('de')->build('/player');
 
 		static::assertSame(['deutsch', 'de', ''], [$help[0]['CONTENT'], $help[0]['LANGUAGE'], $help[0]['TOPIC']]);
+	}
+
+	#[Group('units')]
+	public function testTheTemplateEditorOfAPlaylistHasTheHelpOfTheTemplates(): void
+	{
+		file_put_contents($this->directory . '/en/help/templates.html', 'templates');
+
+		$help = $this->createBuilder('en')->build('/playlist-item/composer/5');
+
+		static::assertSame(['templates', 'composer'], [$help[0]['CONTENT'], $help[0]['TOPIC']]);
 	}
 
 	/**

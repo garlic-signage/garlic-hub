@@ -431,7 +431,10 @@ footer nav ul #compile_time {margin-left: auto;}
 
 
 /* the online help (/js/core/HelpPanel.js): beside the page, over it on a small screen */
-#helpButton {font-size: 1.2rem;}
+#helpButton, .help-button {font-size: 1.2rem;}
+dialog header .help-button {margin-left: auto; padding: 0; border: 0; background: none;}
+dialog header .help-button i {color: #fff;}
+.help-button + .close-button {margin-left: 0;}
 .help-panel
 {
     position: fixed;
@@ -439,13 +442,16 @@ footer nav ul #compile_time {margin-left: auto;}
     z-index: 900;
     box-sizing: border-box;
     width: min(26rem, 100vw);
-    padding: 1rem;
-    overflow-y: auto;
+    padding: 1rem 2.5rem 1rem 1rem;
+    overflow: hidden auto;
+    overflow-wrap: anywhere;
     background-color: var(--gh-surface-color);
     border-left: 1px solid var(--gh-border-color);
 }
 .help-panel[hidden] {display: none;}
-.help-panel .close-button {position: sticky; top: 0; float: right; font-size: 1.5rem;}
+/* in a dialog, too: the colors of the dialogs are not for it */
+.help-panel, .help-panel .close-button {color: var(--gh-primary-text-color);}
+.help-panel .close-button {position: sticky; top: 0; float: right; margin-right: -2rem; font-size: 1.5rem;}
 .help-panel h2 {margin: 1.5rem 0 0.5rem 0;}
 .help-panel h3 {margin: 1rem 0 0.25rem 0;}
 .help-panel .current {padding-left: 0.5rem; border-left: 4px solid var(--gh-secondary-color);}
@@ -455,6 +461,7 @@ footer nav ul #compile_time {margin-left: auto;}
 @media (min-width: 1000px)
 {
     body.has-help {padding-right: 26rem;}
+    body.has-help dialog:modal {right: 26rem; max-width: calc(100vw - 28rem);}
 }
 
 

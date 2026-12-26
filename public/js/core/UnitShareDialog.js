@@ -83,6 +83,7 @@ export class UnitShareDialog
 	{
 		const dialog = document.createElement("dialog");
 		dialog.className = "unit-share";
+		dialog.dataset.help = "share";
 		dialog.addEventListener("close", () => dialog.remove());
 
 		const header = document.createElement("header");
