@@ -52,7 +52,7 @@ class TextTest extends TestCase
 		$this->endStub         = $this->createStub(Trigger::class);
 		$this->conditionalStub = $this->createStub(Conditional::class);
 
-		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 4, 'datasource' => 'file'];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 4, 'datasource' => 'file'];
 		$this->text = new Text($configStub, $item, $propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub, );
 	}
 
@@ -66,7 +66,7 @@ class TextTest extends TestCase
 		$this->text->setLink('/path/to/index.html');
 
 		$expected  = Base::TABSTOPS_TAG.'<ref title="Sample Item" region="screen" src="path/to/index.html" dur="500s" type="text/html">'."\n";
-		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="item1" />'."\n";
+		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="5-1" />'."\n";
 		$expected .= Base::TABSTOPS_TAG.'</ref>'."\n";
 
 		static::assertSame($expected, $this->text->createSmilTag());

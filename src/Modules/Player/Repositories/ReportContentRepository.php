@@ -26,8 +26,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
 
 /**
- * What stands behind the content ids of the play log, see Media::getLogContentId(): a file of the mediapool has its
- * checksum, any other item "item" and its id.
+ * What stands behind the content ids of the play log, see ContentId.
  */
 readonly class ReportContentRepository
 {

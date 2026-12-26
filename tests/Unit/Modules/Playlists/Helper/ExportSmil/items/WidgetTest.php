@@ -64,13 +64,13 @@ class WidgetTest extends TestCase
 		$this->conditionalStub->method('determineExprAttribute')->willReturn('');
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
 
-		$item = ['item_id' => 1, 'item_name' => 'Sample widget', 'item_duration' => 50, 'flags' => 4, 'datasource' => 'file'];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'item_name' => 'Sample widget', 'item_duration' => 50, 'flags' => 4, 'datasource' => 'file'];
 		$this->widget = new Widget($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		$this->widget->setLink('/path/to/widget.wgt');
 
 		$expected  = Base::TABSTOPS_TAG.'<ref title="Sample widget" region="screen" src="path/to/widget.wgt" dur="50s"  type="application/widget">'."\n";
-		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="item1" />'."\n";
+		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="5-1" />'."\n";
 		$expected .= Base::TABSTOPS_PARAMETER.'<param name="cacheControl" value="onlyIfCached" />'."\n";
 		$expected .= Base::TABSTOPS_TAG.'</ref>'."\n";
 
@@ -86,13 +86,13 @@ class WidgetTest extends TestCase
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
 
 		$contentData = ['key' => 'value', 'key2' => 'value2'];
-		$item = ['item_id' => 1, 'item_name' => 'Sample widget', 'item_duration' => 50, 'flags' => 4, 'datasource' => 'file', 'content_data' => $contentData];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'item_name' => 'Sample widget', 'item_duration' => 50, 'flags' => 4, 'datasource' => 'file', 'content_data' => $contentData];
 		$this->widget = new Widget($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		$this->widget->setLink('/path/to/widget.wgt');
 
 		$expected  = Base::TABSTOPS_TAG.'<ref title="Sample widget" region="screen" src="path/to/widget.wgt" dur="50s"  type="application/widget">'."\n";
-		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="item1" />'."\n";
+		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="5-1" />'."\n";
 		$expected .= Base::TABSTOPS_PARAMETER.'<param name="cacheControl" value="onlyIfCached" />'."\n";
 		$expected .= Base::TABSTOPS_PARAMETER.'<param name="key" value="value" />'."\n";
 		$expected .= Base::TABSTOPS_PARAMETER.'<param name="key2" value="value2" />'."\n";
@@ -110,13 +110,13 @@ class WidgetTest extends TestCase
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
 
 		$contentData = 'stuff';
-		$item = ['item_id' => 1, 'item_name' => 'Sample widget', 'item_duration' => 50, 'flags' => 4, 'datasource' => 'file', 'content_data' => $contentData];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'item_name' => 'Sample widget', 'item_duration' => 50, 'flags' => 4, 'datasource' => 'file', 'content_data' => $contentData];
 		$this->widget = new Widget($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		$this->widget->setLink('/path/to/widget.wgt');
 
 		$expected  = Base::TABSTOPS_TAG.'<ref title="Sample widget" region="screen" src="path/to/widget.wgt" dur="50s"  type="application/widget">'."\n";
-		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="item1" />'."\n";
+		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="5-1" />'."\n";
 		$expected .= Base::TABSTOPS_PARAMETER.'<param name="cacheControl" value="onlyIfCached" />'."\n";
 		$expected .= Base::TABSTOPS_TAG.'</ref>'."\n";
 

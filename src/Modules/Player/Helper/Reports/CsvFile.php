@@ -75,13 +75,14 @@ final readonly class CsvFile
 	}
 
 	/**
-	 * The texts come from players: one which a spreadsheet would run as a formula gets an apostrophe.
+	 * The texts come from players: one which a spreadsheet would run as a formula, or show as a date like the content
+	 * id 2-17, gets an apostrophe.
 	 */
 	private static function cell(int|string|null $value): string
 	{
 		if (!is_string($value))
 			return (string) $value;
-		if (preg_match('/^[=+\-@\t\r]/', $value) === 1)
+		if (preg_match('/^(?:[=+\-@\t\r]|\d+-\d+$)/D', $value) === 1)
 			$value = "'" . $value;
 
 		return strpbrk($value, ";\"\r\n") === false ? $value : '"' . str_replace('"', '""', $value) . '"';

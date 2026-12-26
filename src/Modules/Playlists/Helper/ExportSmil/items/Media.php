@@ -80,15 +80,15 @@ abstract class Media extends Base implements ItemInterface
 	}
 
 	/**
-	 * The name of the content in the play log of the player. A file of the mediapool counts in every playlist as the
-	 * same one, so it has its checksum. Anything else has only its item.
+	 * The name of the content in the play log of the player: <playlist_id>-<item_id>, and for a file of the mediapool
+	 * -<checksum>, so the file is still known when the item is deleted. The playlist is the one which has the item,
+	 * not the one it is nested in. The reports read it with App\Modules\Player\Reports\ContentId.
 	 */
 	private function getLogContentId(): string
 	{
-		if (($this->item['item_type'] ?? '') === ItemType::MEDIAPOOL->value)
-			return (string) $this->item['file_resource'];
+		$id = $this->item['playlist_id'].'-'.$this->item['item_id'];
 
-		return 'item'.$this->item['item_id'];
+		return ($this->item['item_type'] ?? '') === ItemType::MEDIAPOOL->value ? $id.'-'.$this->item['file_resource'] : $id;
 	}
 
 }

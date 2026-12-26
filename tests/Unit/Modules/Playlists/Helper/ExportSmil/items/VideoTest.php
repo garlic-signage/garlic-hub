@@ -64,13 +64,13 @@ class VideoTest extends TestCase
 		$this->conditionalStub->method('determineExprAttribute')->willReturn('');
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
 
-		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 4, 'datasource' => 'file'];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 4, 'datasource' => 'file'];
 		$this->video = new Video($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		$this->video->setLink('/path/to/video.webm');
 
 		$expected  = Base::TABSTOPS_TAG.'<video title="Sample Item" region="screen" src="path/to/video.webm" dur="500s" soundLevel="100">'."\n";
-		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="item1" />'."\n";
+		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="5-1" />'."\n";
 		$expected .= Base::TABSTOPS_PARAMETER.'<param name="cacheControl" value="onlyIfCached" />'."\n";
 		$expected .= Base::TABSTOPS_TAG.'</video>'."\n";
 
@@ -85,13 +85,13 @@ class VideoTest extends TestCase
 		$this->conditionalStub->method('determineExprAttribute')->willReturn('');
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
 
-		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 4, 'datasource' => 'stream'];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 4, 'datasource' => 'stream'];
 		$this->video = new Video($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		$this->video->setLink('/path/to/video.webm');
 
 		$expected  = Base::TABSTOPS_TAG.'<video title="Sample Item" region="screen" src="path/to/video.webm" dur="500s" soundLevel="100">'."\n";
-		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="item1" />'."\n";
+		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="5-1" />'."\n";
 		$expected .= Base::TABSTOPS_PARAMETER.'<param name="stream" value="true" />'."\n";
 		$expected .= Base::TABSTOPS_TAG.'</video>'."\n";
 
@@ -102,12 +102,12 @@ class VideoTest extends TestCase
 	public function testAStreamOfTheMediapoolHasItsChecksumAsLogId(): void
 	{
 		$this->propertiesStub->method('getVolume')->willReturn('soundLevel="100"');
-		$item = ['item_id' => 7, 'item_name' => 'Live', 'item_duration' => 0, 'flags' => 4, 'datasource' => 'stream', 'item_type' => 'mediapool', 'file_resource' => 'abc'];
+		$item = ['item_id' => 7, 'playlist_id' => 5, 'item_name' => 'Live', 'item_duration' => 0, 'flags' => 4, 'datasource' => 'stream', 'item_type' => 'mediapool', 'file_resource' => 'abc'];
 		$this->video = new Video($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 		$this->video->setLink('https://acme.com/live');
 
 		$expected  = Base::TABSTOPS_TAG.'<video title="Live" region="screen" src="https://acme.com/live" soundLevel="100">'."\n";
-		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="abc" />'."\n";
+		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="5-7-abc" />'."\n";
 		$expected .= Base::TABSTOPS_PARAMETER.'<param name="stream" value="true" />'."\n";
 		$expected .= Base::TABSTOPS_TAG.'</video>'."\n";
 

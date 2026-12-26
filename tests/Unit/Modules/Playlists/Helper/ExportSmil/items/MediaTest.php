@@ -82,7 +82,7 @@ class MediaTest extends TestCase
 	#[Group('units')]
 	public function testGetPrefetchTag(): void
 	{
-		$item = ['item_id' => 1, 'item_name' => 'Example Title', 'item_duration' => 1000, 'mimetype' => 'video/mp4'];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'item_name' => 'Example Title', 'item_duration' => 1000, 'mimetype' => 'video/mp4'];
 		$this->concreteMedia = new ConcreteMedia($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub,);
 
 		$this->concreteMedia->setLink('/example/path');
@@ -94,7 +94,7 @@ class MediaTest extends TestCase
 	#[Group('units')]
 	public function testGetPrefetchTagWithWebsite(): void
 	{
-		$item = ['item_id' => 1, 'item_name' => 'Example Title', 'item_duration' => 1000, 'mimetype' => 'text/html'];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'item_name' => 'Example Title', 'item_duration' => 1000, 'mimetype' => 'text/html'];
 		$this->concreteMedia = new ConcreteMedia($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub,);
 
 		$this->concreteMedia->setLink('/example/path');
@@ -105,7 +105,7 @@ class MediaTest extends TestCase
 	#[Group('units')]
 	public function testCollectMediaAttributes(): void
 	{
-		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 5000];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'item_name' => 'Sample Item', 'item_duration' => 5000];
 		$this->propertiesStub->method('getFit')->willReturn('fit="fill" ');
 		$this->propertiesStub->method('getMediaAlign')->willReturn('align="center" ');
 		$this->concreteMedia = new ConcreteMedia($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub,);
@@ -120,7 +120,7 @@ class MediaTest extends TestCase
 	#[Group('units')]
 	public function testCollectMediaAttributesEmptyProperties(): void
 	{
-		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 5000];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'item_name' => 'Sample Item', 'item_duration' => 5000];
 		$this->propertiesStub->method('getFit')->willReturn('');
 		$this->propertiesStub->method('getMediaAlign')->willReturn('');
 		$this->concreteMedia = new ConcreteMedia($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub,);
@@ -135,13 +135,13 @@ class MediaTest extends TestCase
 	#[Group('units')]
 	public function testCollectParametersWithFileDatasource(): void
 	{
-		$item = ['item_id' => 1, 'datasource' => 'file', 'flags' => 4];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'datasource' => 'file', 'flags' => 4];
 		$this->concreteMedia = new ConcreteMedia($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub,);
 
 		$result = $this->concreteMedia->testCollectParameters();
 
 		static::assertSame(
-			Base::TABSTOPS_PARAMETER . '<param name="logContentId" value="item1" />' . "\n" . Base::TABSTOPS_PARAMETER . '<param name="cacheControl" value="onlyIfCached" />' . "\n",
+			Base::TABSTOPS_PARAMETER . '<param name="logContentId" value="5-1" />' . "\n" . Base::TABSTOPS_PARAMETER . '<param name="cacheControl" value="onlyIfCached" />' . "\n",
 			$result
 		);
 	}
@@ -149,12 +149,12 @@ class MediaTest extends TestCase
 	#[Group('units')]
 	public function testCollectParametersWithNonFileDatasource(): void
 	{
-		$item = ['item_id' => 1, 'smil_playlist_item_id' => 123, 'datasource' => 'stream', 'flags' => 4];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'smil_playlist_item_id' => 123, 'datasource' => 'stream', 'flags' => 4];
 		$this->concreteMedia = new ConcreteMedia($this->configStub, $item, $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub,);
 
 		$result = $this->concreteMedia->testCollectParameters();
 
-		static::assertSame(Base::TABSTOPS_PARAMETER . '<param name="logContentId" value="item1" />' . "\n", $result);
+		static::assertSame(Base::TABSTOPS_PARAMETER . '<param name="logContentId" value="5-1" />' . "\n", $result);
 	}
 
 	/**
@@ -163,7 +163,7 @@ class MediaTest extends TestCase
 	#[Group('units')]
 	public function testAMediumWhichIsNotLoggableIsNotInThePlayLog(): void
 	{
-		$this->concreteMedia = new ConcreteMedia($this->configStub, ['item_id' => 1, 'datasource' => 'stream', 'flags' => 3], $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
+		$this->concreteMedia = new ConcreteMedia($this->configStub, ['item_id' => 1, 'playlist_id' => 5, 'datasource' => 'stream', 'flags' => 3], $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		static::assertSame('', $this->concreteMedia->testCollectParameters());
 	}
@@ -174,14 +174,14 @@ class MediaTest extends TestCase
 	public static function logContents(): array
 	{
 		return [
-			'a file of the mediapool' => [['item_type' => 'mediapool', 'file_resource' => 'abc"1'], 'abc&quot;1'],
-			'a template'              => [['item_type' => 'template', 'file_resource' => 'tpl/5.png'], 'item123'],
-			'an address'              => [['item_type' => 'mediaurl', 'file_resource' => 'https://example.com'], 'item123'],
+			'a file of the mediapool' => [['item_type' => 'mediapool', 'file_resource' => 'abc"1'], '5-123-abc&quot;1'],
+			'a template'              => [['item_type' => 'template', 'file_resource' => 'tpl/5.png'], '5-123'],
+			'an address'              => [['item_type' => 'mediaurl', 'file_resource' => 'https://example.com'], '5-123'],
 		];
 	}
 
 	/**
-	 * The same file counts in every playlist as one content.
+	 * The playlist and the item, and the file which is known without them.
 	 *
 	 * @param array<string,mixed> $item
 	 */
@@ -189,7 +189,7 @@ class MediaTest extends TestCase
 	#[DataProvider('logContents')]
 	public function testEveryMediumHasItsNameInThePlayLog(array $item, string $expected): void
 	{
-		$this->concreteMedia = new ConcreteMedia($this->configStub, $item + ['item_id' => 123, 'flags' => 4], $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
+		$this->concreteMedia = new ConcreteMedia($this->configStub, $item + ['item_id' => 123, 'playlist_id' => 5, 'flags' => 4], $this->propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub);
 
 		static::assertSame(Base::TABSTOPS_PARAMETER . '<param name="logContentId" value="' . $expected . '" />' . "\n", $this->concreteMedia->testLogContent());
 	}

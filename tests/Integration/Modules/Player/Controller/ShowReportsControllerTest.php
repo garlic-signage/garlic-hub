@@ -149,6 +149,23 @@ class ShowReportsControllerTest extends PlayerControllerTestCase
 		static::assertStringContainsString('Weihnachten &amp; Co.jpg', $this->html($response));
 	}
 
+	public function testAFileCountsOnceForAllItsItems(): void
+	{
+		$checksum = str_repeat('a', 64);
+		$log      = '';
+		foreach (['2-18', '2-18', '2-18', 'item18', '2-17-' . $checksum, '2-17-' . $checksum, '2-23-' . $checksum, '5-31-' . $checksum, $checksum] as $second => $contentId)
+			$log .= $this->played($contentId, '2026-12-24T09:00:0' . $second . 'Z', '2026-12-24T09:01:0' . $second . 'Z');
+		$this->takeIn('playlog-a', '<contentPlayLog>' . $log . '</contentPlayLog>');
+
+		static::assertSame([['aaaaaaaaaaaa…', $checksum, '5', '300', '55,6'], ['item18', 'item18', '4', '240', '44,4']], $this->csv(['tab' => 'statistics']));
+
+		// the file has no name here any more, but the item has one. A spreadsheet must not make a date of 2-18
+		$this->connection->insert('playlists_items', ['item_id' => 17, 'playlist_id' => 2, 'UID' => 1, 'item_name' => 'Spot']);
+		$plays = $this->csv(['tab' => 'played']);
+		static::assertSame(['Spot', '2-17-' . $checksum], array_slice($plays[4], 3));
+		static::assertSame(['item18', "'2-18"], array_slice($plays[8], 3));
+	}
+
 	public function testTheSinglePlaysAreListedWithTheNewestFirst(): void
 	{
 		$this->takeIn('playlog-a', '<contentPlayLog>'

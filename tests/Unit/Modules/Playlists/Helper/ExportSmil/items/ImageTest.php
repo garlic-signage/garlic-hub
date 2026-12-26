@@ -52,7 +52,7 @@ class ImageTest extends TestCase
 		$this->endStub         = $this->createStub(Trigger::class);
 		$this->conditionalStub = $this->createStub(Conditional::class);
 
-		$item = ['item_id' => 1, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 4, 'datasource' => 'file'];
+		$item = ['item_id' => 1, 'playlist_id' => 5, 'item_name' => 'Sample Item', 'item_duration' => 500, 'flags' => 4, 'datasource' => 'file'];
 		$this->image = new Image($configStub, $item, $propertiesStub, $this->beginStub, $this->endStub, $this->conditionalStub, );
 	}
 
@@ -66,7 +66,7 @@ class ImageTest extends TestCase
 		$this->image->setLink('/path/to//image.jpg');
 
 		$expected  = Base::TABSTOPS_TAG.'<img title="Sample Item" region="screen" src="path/to//image.jpg" dur="500s" >'."\n";
-		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="item1" />'."\n";
+		$expected .= Base::TABSTOPS_PARAMETER.'<param name="logContentId" value="5-1" />'."\n";
 		$expected .= Base::TABSTOPS_PARAMETER.'<param name="cacheControl" value="onlyIfCached" />'."\n";
 		$expected .= Base::TABSTOPS_TAG.'</img>'."\n";
 

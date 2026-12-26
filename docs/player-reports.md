@@ -20,16 +20,17 @@ bin/console apikey:create garlic-hub --scope=ingest --scope=read
 ```
 
 The play log has only the media which are set to *loggable* in the settings of the playlist item, this is off by default.
-It counts per medium: the export of a playlist writes `logContentId` for a loggable medium, the checksum of a file
-in the mediapool, `item<item_id>` for templates and external media. A playlist which was exported before that has to be
-exported again.
+The export of a playlist writes `logContentId` for a loggable medium: `<playlist_id>-<item_id>-<checksum>` for a file in the
+mediapool, `<playlist_id>-<item_id>` for templates and external media. The playlist is the one which has the item, not the one
+it is nested in. The statistics add up all ids of a file. Older ids, only the checksum or `item<item_id>`, are still
+read. A playlist which was exported before that has to be exported again.
 
 ### CSV files
 
 The button *CSV* of a tab (`GET /player/reports/<id>/csv`) gives all rows of the chosen period and not only the page. Plays,
 events and system reports are the raw records, the other tabs their table. The separator is a semicolon, the times are in
-the time zone of garlic-hub, durations are seconds and sizes bytes. A text which a spreadsheet would run as a formula gets
-an apostrophe.
+the time zone of garlic-hub, durations are seconds and sizes bytes. A text which a spreadsheet would run as a formula or show
+as a date gets an apostrophe.
 
 DuckDB writes the rows to a temporary file, garlic-analytics sends them in one answer (`GET /v1/playlog/export`,
 `/v1/eventlog/export`, `/v1/systemlog/export`, so it needs a version with these). garlic-hub adds the names of the media
