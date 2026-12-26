@@ -1,0 +1,12 @@
+DROP TABLE player_inventory;
+ALTER TABLE player DROP COLUMN owner_email;
+ALTER TABLE player DROP COLUMN owner_mobile;
+ALTER TABLE player DROP COLUMN owner_fax;
+ALTER TABLE player DROP COLUMN owner_phone;
+ALTER TABLE player DROP COLUMN owner_name;
+ALTER TABLE player DROP COLUMN owner_company;
+ALTER TABLE player DROP COLUMN location_city;
+ALTER TABLE player DROP COLUMN location_zip;
+ALTER TABLE player DROP COLUMN location_country;
+ALTER TABLE player DROP COLUMN location_street;
+ALTER TABLE player DROP COLUMN location_name;
