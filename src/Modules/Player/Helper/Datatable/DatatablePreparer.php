@@ -120,7 +120,12 @@ class DatatablePreparer extends AbstractDatatablePreparer
 						break;
 					case 'playlist_id':
 						if ($player['status'] == PlayerStatus::RELEASED->value && $player['playlist_id'] > 0)
-							$resultElements['is_text'] = $this->prepareService->getBodyPreparer()->formatText($player['playlist_name']);
+							$resultElements['is_link'] = $this->prepareService->getBodyPreparer()->formatLink(
+								$player['playlist_name'],
+								$this->translator->translate('goto_playlist', 'player'),
+								'/playlists/compose/'.$player['playlist_id'],
+								'playlist_name_'.$player['player_id'],
+							);
 						else
 							$resultElements['is_text'] = '';
 						break;
@@ -161,8 +166,10 @@ class DatatablePreparer extends AbstractDatatablePreparer
 	public function formatContextMenu(): array
 	{
 		return [
-			'LANG_ASSIGN_PLAYLIST' => $this->translator->translate('select_playlist', 'player'),
-			'LANG_UNASSIGN_PLAYLIST' => $this->translator->translate('remove_playlist', 'player'),
+			'LANG_PLAYLIST' => $this->translator->translate('playlist_id', 'player'),
+			'LANG_SELECT_PLAYLIST' => $this->translator->translate('select_playlist', 'player'),
+			'LANG_UNASSIGN_PLAYLIST' => $this->translator->translate('remove', 'main'),
+			'LANG_CLOSE' => $this->translator->translate('close', 'main'),
 			'LANG_GOTO_PLAYLIST' => $this->translator->translate('goto_playlist', 'player'),
 			'LANG_PUSH_PLAYLIST' => $this->translator->translate('push_playlist', 'player'),
 			'LANG_PREVIEW' => $this->translator->translate('preview', 'player'),

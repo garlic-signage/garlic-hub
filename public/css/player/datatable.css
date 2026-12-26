@@ -21,3 +21,10 @@
 .player-preview .preview-frame iframe {display: block; width: 100%; height: 100%; border: 0;}
 /* over the iframe while dragging, otherwise it would take the mouse */
 .player-preview .preview-frame .drag-cover {position: absolute; inset: 0;}
+
+/* the playlist of a player */
+dialog.player-playlist {width: min(32rem, 92vw);}
+.player-playlist .playlist-choice {padding: 1rem;}
+.player-playlist .playlist-choice :is(label, input) {display: block; width: 100%; box-sizing: border-box;}
+.player-playlist .playlist-actions {display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0 1rem 1rem 1rem;}
+.player-playlist .playlist-actions [hidden] {display: none;}

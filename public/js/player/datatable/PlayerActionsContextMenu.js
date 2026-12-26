@@ -17,24 +17,21 @@
  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 import {ActionsContextMenu} from "../../core/ContextMenu/ActionsContextMenu.js";
-import {PushHandler}        from "./ActionHandler/PushHandler.js";
 
 export class PlayerActionsContextMenu extends ActionsContextMenu
 {
-	#playerService       = null;
-	#autoCompleteFactory = null;
-	#waitOverlay         = null;
-	#previewOverlay      = null;
-	#shareDialog         = null;
+	#playerService  = null;
+	#playlistDialog = null;
+	#previewOverlay = null;
+	#shareDialog    = null;
 
-	constructor(contextMenuView, flashMessageHandler, autoCompleteFactory, waitOverlay, playerService, previewOverlay, shareDialog)
+	constructor(contextMenuView, flashMessageHandler, playerService, playlistDialog, previewOverlay, shareDialog)
 	{
 		super(contextMenuView, flashMessageHandler);
-		this.#autoCompleteFactory = autoCompleteFactory;
-		this.#waitOverlay         = waitOverlay;
-		this.#playerService       = playerService;
-		this.#previewOverlay      = previewOverlay;
-		this.#shareDialog         = shareDialog;
+		this.#playerService  = playerService;
+		this.#playlistDialog = playlistDialog;
+		this.#previewOverlay = previewOverlay;
+		this.#shareDialog    = shareDialog;
 	}
 
 	async determineRights(playerId)
@@ -46,22 +43,15 @@ export class PlayerActionsContextMenu extends ActionsContextMenu
 	{
 		this.addDelete(rights.can_delete, (playerId) => this.#playerService.delete(playerId));
 
-		if (!rights.has_playlist)
-		{
-			this.view.remove("unassign");
-			this.view.remove("goto");
-			this.view.remove("preview");
-		}
-		else
-		{
-			this.#addUnAssignEventListener();
-			this.view.setLink("goto", "/playlists/compose/" + rights.playlist_id);
-			this.view.item("preview").addEventListener("click", () => {
-				this.#previewOverlay.open(this.unitId, rights.uuid, rights.player_name);
-			});
-		}
+		this.view.item("playlist").addEventListener("click", () =>
+			this.#playlistDialog.open(this.unitId, rights, document.querySelector('ul.results-body[data-id="' + this.unitId + '"] li.playlist_id'))
+		);
 
-		this.#addAssignEventListener(); // always active
+		if (rights.has_playlist)
+			this.view.item("preview").addEventListener("click", () => this.#previewOverlay.open(this.unitId, rights.uuid, rights.player_name));
+		else
+			this.view.remove("preview");
+
 		this.view.setLink("master-data", "/player/master-data/" + this.unitId);
 		if (rights.has_screen_times)
 			this.view.setLink("screen-times", "/player/screen-times/" + this.unitId);
@@ -76,49 +66,5 @@ export class PlayerActionsContextMenu extends ActionsContextMenu
 		else
 			this.view.remove("remote");
 		this.#shareDialog.attachTo(this.view.item("share"), this.unitId, rights.can_share);
-
-		if (!rights.has_playlist || !rights.is_intranet)
-			this.view.remove("push");
-		else
-			new PushHandler(this.flashMessageHandler, this.#playerService, this.#waitOverlay, this.unitId).addPushPlaylistListener(this.view.item("push"));
-	}
-
-	#addAssignEventListener()
-	{
-		this.view.item("assign").addEventListener("click", async () => {
-
-			const editPlaylistField = this.#findPlaylistNameInResultsBody();
-
-			const playlistAutocomplete = this.#autoCompleteFactory.create("playlist_name", "/async/playlists/find/for-player/");
-			playlistAutocomplete.initWithCreateFields(editPlaylistField, 'playlist_id');
-			playlistAutocomplete.getHiddenIdElement().addEventListener("selectedFromDataList", async (event) => {
-				const playlistId = event.target.value;
-				const result = await this.#playerService.replacePlaylist(this.unitId, playlistId);
-				if (result.success)
-					playlistAutocomplete.restore(result.playlist_name);
-				else
-					this.flashMessageHandler.showError(result.error_message);
-			});
-		});
-	}
-
-	#addUnAssignEventListener()
-	{
-		this.view.item("unassign").addEventListener("click", async () => {
-
-			const result = await this.#playerService.replacePlaylist(this.unitId, 0);
-			if (!result.success)
-			{
-				this.flashMessageHandler.showError(result.error_message);
-				return;
-			}
-
-			this.#findPlaylistNameInResultsBody().textContent = "";
-		});
-	}
-
-	#findPlaylistNameInResultsBody()
-	{
-		return document.querySelector('ul.results-body[data-id="' + this.unitId + '"] li.playlist_id');
 	}
 }

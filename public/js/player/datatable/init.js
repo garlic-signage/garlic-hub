@@ -22,7 +22,9 @@ import {FetchClient} from "../../core/FetchClient.js";
 import {AutocompleteFactory}      from "../../core/AutocompleteFactory.js";
 import {FlashMessageHandler} from "../../core/FlashMessageHandler.js";
 import {PlayerActionsContextMenuFactory} from "./PlayerActionsContextMenuFactory.js";
+import {PlaylistDialog} from "./PlaylistDialog.js";
 import {PreviewOverlay} from "./PreviewOverlay.js";
+import {WaitOverlay} from "../../core/WaitOverlay.js";
 import {UnitShareDialog} from "../../core/UnitShareDialog.js";
 import {ActionsContextMenu} from "../../core/ContextMenu/ActionsContextMenu.js";
 
@@ -30,12 +32,11 @@ document.addEventListener("DOMContentLoaded", function()
 {
 	const playerService       = new PlayerService(new FetchClient())
 	const flashMessageHandler = new FlashMessageHandler("body");
-	const autocompleteFactory = new AutocompleteFactory();
 
 	const playerActionsContextMenuFactory = new PlayerActionsContextMenuFactory(
 		flashMessageHandler,
-		autocompleteFactory,
 		playerService,
+		new PlaylistDialog(new AutocompleteFactory(), playerService, flashMessageHandler, new WaitOverlay()),
 		new PreviewOverlay(),
 		UnitShareDialog.create("player")
 	);

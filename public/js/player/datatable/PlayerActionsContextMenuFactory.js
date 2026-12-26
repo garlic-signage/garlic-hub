@@ -19,36 +19,33 @@
 'use strict';
 import {PlayerActionsContextMenu} from "./PlayerActionsContextMenu.js";
 import {ActionsContextMenuView} from "../../core/ContextMenu/ActionsContextMenuView.js";
-import {WaitOverlay}     from "../../core/WaitOverlay.js";
 
 export class PlayerActionsContextMenuFactory
 {
 	#flashMessageHandler;
-	#autocompleteFactory;
 	#playerService;
+	#playlistDialog;
 	#previewOverlay;
 	#shareDialog;
 
-	constructor(flashMessageHandler,  autocompleteFactory, playerService, previewOverlay, shareDialog)
+	constructor(flashMessageHandler, playerService, playlistDialog, previewOverlay, shareDialog)
 	{
-		this.#shareDialog = shareDialog;
 		this.#flashMessageHandler = flashMessageHandler;
-		this.#autocompleteFactory = autocompleteFactory;
-		this.#playerService = playerService;
-		this.#previewOverlay = previewOverlay;
+		this.#playerService       = playerService;
+		this.#playlistDialog      = playlistDialog;
+		this.#previewOverlay      = previewOverlay;
+		this.#shareDialog         = shareDialog;
 	}
 
 	create()
 	{
-		return  new PlayerActionsContextMenu(
+		return new PlayerActionsContextMenu(
 			new ActionsContextMenuView("playerActionsContextMenuTemplate"),
 			this.#flashMessageHandler,
-			this.#autocompleteFactory,
-			new WaitOverlay(),
 			this.#playerService,
+			this.#playlistDialog,
 			this.#previewOverlay,
 			this.#shareDialog
 		);
 	}
-
 }

@@ -27,10 +27,7 @@ import {PlayerActionsContextMenuFactory}    from "@js/player/datatable/PlayerAct
 const PAGE = `
 	<template id="playerActionsContextMenuTemplate">
 		<ul class="context-menu">
-			<li class="assign">Assign</li>
-			<li class="unassign">Unassign</li>
-			<li class="push">Push</li>
-			<li class="goto"><a href="">Go to playlist</a></li>
+			<li class="playlist">Playlist</li>
 			<li class="preview">Preview</li>
 			<li class="master-data"><a href="">Master data</a></li>
 			<li class="screen-times"><a href="">Screen times</a></li>
@@ -59,25 +56,11 @@ class FakePlayerService
 {
 	calls    = [];
 	rights   = ALL_RIGHTS;
-	replaced = {success: true, playlist_name: 'Neue Liste'};
-	pushed   = {success: true, message: 'Sent'};
 
 	async determineRights(playerId)
 	{
 		this.calls.push(['determineRights', playerId]);
 		return this.rights;
-	}
-
-	async replacePlaylist(playerId, playlistId)
-	{
-		this.calls.push(['replacePlaylist', playerId, playlistId]);
-		return this.replaced;
-	}
-
-	async pushPlaylist(playerId)
-	{
-		this.calls.push(['pushPlaylist', playerId]);
-		return this.pushed;
 	}
 
 	async delete(playerId)
@@ -87,52 +70,13 @@ class FakePlayerService
 	}
 }
 
-/**
- * The autocomplete of the playlists: it takes the cell and gives a hidden field, which reports the chosen playlist.
- */
-class FakeAutocomplete
-{
-	created  = null;
-	field    = null;
-	idName   = null;
-	restored = null;
-	hidden;
-
-	constructor(document)
-	{
-		this.hidden = document.createElement('input');
-	}
-
-	initWithCreateFields(field, idName)
-	{
-		this.field  = field;
-		this.idName = idName;
-	}
-
-	getHiddenIdElement()
-	{
-		return this.hidden;
-	}
-
-	restore(name)
-	{
-		this.restored = name;
-	}
-
-	choose(playlistId)
-	{
-		this.hidden.value = playlistId;
-		this.hidden.dispatchEvent(new Event('selectedFromDataList'));
-	}
-}
-
 function createPage()
 {
 	const dom          = createDom(PAGE);
 	// the datatable cannot be loaded again: the row of the player is removed instead
 	const globals      = replaceGlobals({window: {scrollY: 0, location: {href: 'https://hub.example.com/player'}}, fetch: () => Promise.reject(new Error('offline'))});
 	const service      = new FakePlayerService();
-	const autocomplete = new FakeAutocomplete(dom.document);
+	const playlists    = [];
 	const previews     = [];
 	const shared       = [];
 	const messages     = [];
@@ -142,14 +86,14 @@ function createPage()
 			showSuccess:      (message) => messages.push('success: ' + message),
 			clearAllMessages: () => {}
 		},
-		{create: (name, url) => { autocomplete.created = [name, url]; return autocomplete; }},
 		service,
+		{open: (playerId, rights, cell) => playlists.push([playerId, rights, cell])},
 		{open: (playerId, uuid, name) => previews.push([playerId, uuid, name])},
 		{attachTo: (item, unitId, allowed) => { shared.push([item, unitId, allowed]); if (!allowed) item.remove(); }}
 	);
 
 	return {
-		document: dom.document, service, autocomplete, previews, shared, messages, factory,
+		document: dom.document, service, playlists, previews, shared, messages, factory,
 		button: dom.document.querySelector('.player-contextmenu'),
 		cell:   dom.document.querySelector('li.playlist_id'),
 		[Symbol.dispose]: () => { globals[Symbol.dispose](); dom[Symbol.dispose](); }
@@ -187,7 +131,7 @@ Deno.test('the factory builds the menu of the players from its template', () =>
 	const menu = page.factory.create();
 
 	assertInstanceOf(menu, PlayerActionsContextMenu);
-	assertEquals(menu.view.menu.querySelectorAll('li').length, 11);
+	assertEquals(menu.view.menu.querySelectorAll('li').length, 8);
 });
 
 Deno.test('the rights of the player are asked for the clicked row', async () =>
@@ -200,14 +144,13 @@ Deno.test('the rights of the player are asked for the clicked row', async () =>
 	assertEquals(menu.unitId, 7);
 });
 
-Deno.test('a player with a playlist in the intranet has every entry, the link goes to its playlist', async () =>
+Deno.test('a player with a playlist has every entry', async () =>
 {
 	using page = createPage();
 
 	await open(page);
 
-	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview', 'master-data', 'screen-times', 'reports', 'remote', 'share', 'delete']);
-	assertEquals(page.document.querySelector('body > .context-menu .goto a').getAttribute('href'), '/playlists/compose/5');
+	assertEquals(entries(page), ['playlist', 'preview', 'master-data', 'screen-times', 'reports', 'remote', 'share', 'delete']);
 	assertEquals(page.document.querySelector('body > .context-menu .master-data a').getAttribute('href'), '/player/master-data/7');
 	assertEquals(page.document.querySelector('body > .context-menu .screen-times a').getAttribute('href'), '/player/screen-times/7');
 	assertEquals(page.document.querySelector('body > .context-menu .reports a').getAttribute('href'), '/player/reports/7');
@@ -224,24 +167,14 @@ Deno.test('a player whose model has no screen times has no entry for them', asyn
 	assertEquals(entries(page).includes('screen-times'), false);
 });
 
-Deno.test('a player without a playlist can only get one', async () =>
+Deno.test('a player without a playlist has no preview', async () =>
 {
 	using page = createPage();
 	page.service.rights = {...ALL_RIGHTS, has_playlist: false};
 
 	await open(page);
 
-	assertEquals(entries(page), ['assign', 'master-data', 'screen-times', 'reports', 'remote', 'share', 'delete']);
-});
-
-Deno.test('only a player in the intranet gets the playlist pushed', async () =>
-{
-	using page = createPage();
-	page.service.rights = {...ALL_RIGHTS, is_intranet: false};
-
-	await open(page);
-
-	assertEquals(entries(page), ['assign', 'unassign', 'goto', 'preview', 'master-data', 'screen-times', 'reports', 'remote', 'share', 'delete']);
+	assertEquals(entries(page), ['playlist', 'master-data', 'screen-times', 'reports', 'remote', 'share', 'delete']);
 });
 
 Deno.test('the share dialog gets its entry, the player and the right', async () =>
@@ -253,7 +186,7 @@ Deno.test('the share dialog gets its entry, the player and the right', async () 
 
 	const [[item, unitId, allowed]] = page.shared;
 	assertEquals([item.className, unitId, allowed], ['share', 7, false]);
-	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview', 'master-data', 'screen-times', 'reports', 'remote']);
+	assertEquals(entries(page), ['playlist', 'preview', 'master-data', 'screen-times', 'reports', 'remote']);
 });
 
 Deno.test('the remote maintenance is for the admins of the player', async () =>
@@ -263,7 +196,7 @@ Deno.test('the remote maintenance is for the admins of the player', async () =>
 
 	await open(page);
 
-	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview', 'master-data', 'screen-times', 'reports', 'share', 'delete']);
+	assertEquals(entries(page), ['playlist', 'preview', 'master-data', 'screen-times', 'reports', 'share', 'delete']);
 });
 
 Deno.test('without reports in the settings there is no entry for them', async () =>
@@ -273,7 +206,7 @@ Deno.test('without reports in the settings there is no entry for them', async ()
 
 	await open(page);
 
-	assertEquals(entries(page), ['assign', 'unassign', 'push', 'goto', 'preview', 'master-data', 'screen-times', 'remote', 'share', 'delete']);
+	assertEquals(entries(page), ['playlist', 'preview', 'master-data', 'screen-times', 'remote', 'share', 'delete']);
 });
 
 Deno.test('without the right to edit there is no menu', async () =>
@@ -296,77 +229,16 @@ Deno.test('the preview plays as the player', async () =>
 	assertEquals(page.previews, [[7, '11111111-1111-4111-8111-111111111111', 'Eingang']]);
 });
 
-Deno.test('the unassign takes the playlist and empties its cell', async () =>
+Deno.test('the dialog of the playlist gets the player, its rights and the cell of the row', async () =>
 {
 	using page = createPage();
 	await open(page);
 
-	await click(page, 'unassign');
+	await click(page, 'playlist');
 
-	assertEquals(page.service.calls.at(-1), ['replacePlaylist', 7, 0]);
-	assertEquals(page.cell.textContent, '');
-});
-
-Deno.test('a refused unassign shows the error and keeps the playlist in the cell', async () =>
-{
-	using page = createPage();
-	page.service.replaced = {success: false, error_message: 'Not allowed'};
-	await open(page);
-
-	await click(page, 'unassign');
-
-	assertEquals(page.messages, ['error: Not allowed']);
-	assertEquals(page.cell.textContent, 'Lobby');
-});
-
-Deno.test('the assign searches the playlists for players in the cell of the row', async () =>
-{
-	using page = createPage();
-	await open(page);
-
-	await click(page, 'assign');
-
-	assertEquals(page.autocomplete.created, ['playlist_name', '/async/playlists/find/for-player/']);
-	assertSameElement(page.autocomplete.field, page.cell);
-	assertEquals(page.autocomplete.idName, 'playlist_id');
-});
-
-Deno.test('the chosen playlist goes onto the player and its name into the cell', async () =>
-{
-	using page = createPage();
-	await open(page);
-	await click(page, 'assign');
-
-	page.autocomplete.choose('9');
-	await flush();
-
-	assertEquals(page.service.calls.at(-1), ['replacePlaylist', 7, '9']);
-	assertEquals(page.autocomplete.restored, 'Neue Liste');
-});
-
-Deno.test('a refused playlist shows the error and keeps the field', async () =>
-{
-	using page = createPage();
-	page.service.replaced = {success: false, error_message: 'No master playlist'};
-	await open(page);
-	await click(page, 'assign');
-
-	page.autocomplete.choose('9');
-	await flush();
-
-	assertEquals(page.messages, ['error: No master playlist']);
-	assertEquals(page.autocomplete.restored, null);
-});
-
-Deno.test('the push sends the playlist to the player', async () =>
-{
-	using page = createPage();
-	await open(page);
-
-	await click(page, 'push');
-
-	assertEquals(page.service.calls.at(-1), ['pushPlaylist', 7]);
-	assertEquals(page.messages, ['success: Sent']);
+	const [[playerId, rights, cell]] = page.playlists;
+	assertEquals([playerId, rights], [7, ALL_RIGHTS]);
+	assertSameElement(cell, page.cell);
 });
 
 Deno.test('a confirmed delete deletes the player', async () =>

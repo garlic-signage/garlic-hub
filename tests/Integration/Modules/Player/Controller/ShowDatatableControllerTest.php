@@ -95,7 +95,7 @@ class ShowDatatableControllerTest extends PlayerControllerTestCase
 
 		static::assertSame('player/datatable', $this->list()->getTemplate());
 		static::assertSame(['last_access', 'player_name', 'model', 'playlist_id'], array_column($data['elements_result_header'], 'CONTROL_NAME'));
-		static::assertSame(['LANG_ASSIGN_PLAYLIST', 'LANG_UNASSIGN_PLAYLIST', 'LANG_GOTO_PLAYLIST', 'LANG_PUSH_PLAYLIST', 'LANG_PREVIEW', 'LANG_MASTER_DATA', 'LANG_SCREEN_TIMES', 'LANG_REPORTS', 'LANG_REMOTE_MAINTENANCE', 'LANG_SHARE', 'LANG_PLAYER_DELETE', 'LANG_PLAYER_DELETE_CONFIRM'], array_keys($data['player_actions_contextmenu']));
+		static::assertSame(['LANG_PLAYLIST', 'LANG_SELECT_PLAYLIST', 'LANG_UNASSIGN_PLAYLIST', 'LANG_CLOSE', 'LANG_GOTO_PLAYLIST', 'LANG_PUSH_PLAYLIST', 'LANG_PREVIEW', 'LANG_MASTER_DATA', 'LANG_SCREEN_TIMES', 'LANG_REPORTS', 'LANG_REMOTE_MAINTENANCE', 'LANG_SHARE', 'LANG_PLAYER_DELETE', 'LANG_PLAYER_DELETE_CONFIRM'], array_keys($data['player_actions_contextmenu']));
 		foreach ($data['player_actions_contextmenu'] as $key => $text)
 			static::assertNotSame('', $text, $key);
 	}
@@ -178,7 +178,8 @@ class ShowDatatableControllerTest extends PlayerControllerTestCase
 
 		$rows = $this->rows();
 
-		static::assertSame('Annas Lobby', $this->textOf($rows[0]['playlist_id']));
+		$link = $rows[0]['playlist_id']['is_link'];
+		static::assertSame(['Annas Lobby', '/playlists/compose/1'], [$link['CONTROL_ELEMENT_VALUE_NAME'], $link['CONTROL_ELEMENT_VALUE_LINK']]);
 		static::assertSame('', $this->textOf($rows[1]['playlist_id']));
 		static::assertSame('', $this->textOf($rows[2]['playlist_id']));
 	}
