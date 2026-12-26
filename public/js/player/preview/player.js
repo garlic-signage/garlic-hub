@@ -46,7 +46,8 @@ class GarlicPlayer {
         const error = this.#player.start();
         this.#stage = new Stage(document.getElementById('stage'), this.#storage, {
             finished: (id) => this.#call(() => this.#player.mediaFinished(id)),
-            failed: (id) => this.#call(() => this.#player.mediaFailed(id)),
+            timeLeft: (id, ms) => this.#call(() => this.#player.mediaTimeLeft(id, ms)),
+            failed: (id, error, reason) => this.#call(() => this.#player.mediaFailed(id, error, reason ?? '')),
             activated: (id) => this.#call(() => this.#player.activated(id)),
         });
         if (error !== '') {
@@ -56,6 +57,8 @@ class GarlicPlayer {
         }
 
         this.#storage.sync(); // the configuration with an index from the URL, at once and not only after 10 s
+        this.#tellDisplayMode();
+        window.addEventListener('resize', () => this.#tellDisplayMode());
         this.#createDialogs();
         document.addEventListener('keydown', (event) => this.#keyPressed(event));
         document.addEventListener('fullscreenchange', () => this.#updateCursor());
@@ -78,6 +81,12 @@ class GarlicPlayer {
         } catch {
             return '';
         }
+    }
+
+    /// The screen in device pixels, for hdmiOutput of the reports; the browser does not tell the refresh rate
+    #tellDisplayMode() {
+        const ratio = window.devicePixelRatio || 1;
+        this.#call(() => this.#player.setDisplayMode(Math.round(screen.width * ratio), Math.round(screen.height * ratio), 0));
     }
 
     #createDialogs() {
@@ -113,6 +122,7 @@ class GarlicPlayer {
             return;
         for (const event of this.#player.poll())
             this.#handle(event);
+        this.#stage?.settle(); // after all of them: a still image waits for a medium that starts in the same poll
         const next = this.#player.msUntilNext();
         if (next >= 0)
             this.#schedule(next);
@@ -143,6 +153,7 @@ class GarlicPlayer {
         case 'screenshot': this.#call(() => this.#player.screenshotTaken(event.path)); break;
         // master volume and brightness are for a supervisor, the browser has none
         case 'deviceSettings': break;
+        case 'screenPower': console.info('hardware/display: no supervisor in a browser, the screen stays as it is'); break;
         case 'layout':
             // as preview in an overlay of garlic-hub: the page around gets the size of the layout for its proportions
             if (window.parent !== window)

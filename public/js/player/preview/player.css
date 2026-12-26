@@ -23,6 +23,7 @@ body.hide-cursor {
     position: absolute;
     overflow: hidden;
     background-position: left top;
+    isolation: isolate; /* the z-index of a still image counts only in its region (stage.js) */
 }
 
 .media {
@@ -71,6 +72,19 @@ body.hide-cursor {
     display: grid;
     place-items: center;
     height: 100%;
+}
+
+/* adapi:blankScreen: black over the whole screen, below menu and dialogs; takes the clicks of the media under it
+   (stage.js) */
+#black {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: black;
+}
+
+#black[hidden] {
+    display: none;
 }
 
 /* the menu: ten fast clicks or one held for 10 s */
