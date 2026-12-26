@@ -1,0 +1,66 @@
+<h1>Gestión de usuarios</h1>
+<p>
+	Un usuario nuevo no tiene derechos. Cree el usuario, pásele el enlace para la contraseña y concédale después los derechos.
+</p>
+<p>
+	<strong>Eliminar:</strong> se elimina también la carpeta de medios del usuario; sus demás contenidos se conservan. No se puede deshacer; el estado <em>Bloqueado</em>, sí.
+</p>
+
+<h2 id="help-new">Usuario nuevo</h2>
+<p>
+	Al guardar recibe un enlace con el que el usuario establece su contraseña. Cópielo enseguida y envíelo usted: garlic-hub no envía correos y muestra el enlace una sola vez. Es válido durante 24 horas.
+</p>
+
+<h2 id="help-edit">Datos básicos de usuario</h2>
+<ul>
+	<li><strong>Estado:</strong> solo <em>Registrado</em> y <em>Administrador</em> pueden iniciar sesión. <em>No verificado</em> es quien aún no ha establecido su contraseña. El estado no concede derechos.</li>
+	<li><strong>Restablecer contraseña:</strong> la contraseña antigua deja de valer de inmediato y se cierra la sesión del usuario. Recibe un enlace nuevo, válido durante 2 horas.</li>
+	<li><strong>Restablecer 2FA:</strong> para un usuario que ha perdido su teléfono.</li>
+	<li><strong>Cambiar a SSO:</strong> elimina la contraseña. A partir de entonces el usuario inicia sesión con el proveedor SSO, con el mismo correo electrónico.</li>
+</ul>
+
+<h2 id="help-rights">Derechos</h2>
+<p>Cada módulo tiene sus propios roles. Los cambios se guardan de inmediato. Nadie puede cambiar sus propios derechos.</p>
+<ul>
+	<li><strong>Administrador del módulo:</strong> puede hacer todo en el módulo, conceder sus roles y compartir.</li>
+	<li><strong>Editor:</strong> puede modificar lo que se comparte con este rol.</li>
+	<li><strong>Viewer:</strong> solo puede usar lo que se comparte con este rol, por ejemplo una plantilla en una lista de reproducción.</li>
+</ul>
+<p>
+	Editor y Viewer por sí solos no muestran nada: añada las unidades compartidas debajo de los roles o compártalas en el propio módulo. Lo que los usuarios crean les pertenece, sin necesidad de compartirlo.
+</p>
+
+<h2 id="help-sso">Proveedores SSO</h2>
+<p>Single Sign-on (inicio de sesión único): los usuarios inician sesión con su cuenta de Google, Entra ID, Okta u otro proveedor OpenID Connect.</p>
+<ol>
+	<li>Registre garlic-hub en el proveedor, con la URI de redirección de esta página.</li>
+	<li>Introduzca el ID y el secreto de cliente que le da el proveedor.</li>
+	<li>Active el proveedor. La página de inicio de sesión muestra entonces un botón.</li>
+</ol>
+<p><strong>URL del emisor:</strong></p>
+<ul>
+	<li>Google: <code>https://accounts.google.com</code></li>
+	<li>Entra ID: <code>https://login.microsoftonline.com/&lt;ID de tenant&gt;/v2.0</code></li>
+	<li>Okta: <code>https://&lt;su organización&gt;.okta.com</code></li>
+	<li>Keycloak: <code>https://&lt;host&gt;/realms/&lt;realm&gt;</code></li>
+</ul>
+<ul>
+	<li><strong>Primer inicio de sesión:</strong> crea el usuario sin derechos. Se los concede usted después.</li>
+	<li><strong>Dominios permitidos:</strong> quién puede iniciar sesión, según el dominio del correo. Con Google son obligatorios, porque cualquiera puede tener una cuenta de Google.</li>
+	<li><strong>Entra ID:</strong> añada allí al token de ID el claim (dato adicional) opcional <code>xms_edov</code>. Sin él se rechaza cada inicio de sesión.</li>
+	<li><strong>Usuarios existentes con contraseña:</strong> no se adoptan automáticamente. Use <em>Cambiar a SSO</em> en el usuario.</li>
+</ul>
+
+<h2 id="help-llm">Modelos de lenguaje e imagen</h2>
+<p>
+	Introduzca primero un proveedor y elija después, para cada tarea, quién usa qué modelo. Si una tarea está desactivada, sus ayudas no aparecen en las páginas.
+</p>
+<ul>
+	<li><strong>Textos:</strong> corregir, acortar y traducir textos, sugerir imágenes en el editor de plantillas y rellenar una lista por tema.</li>
+	<li><strong>Etiquetar imágenes:</strong> sugiere etiquetas y descripciones en la biblioteca de medios.</li>
+	<li><strong>Generar imágenes:</strong> una pestaña en el cargador de la biblioteca de medios.</li>
+</ul>
+<ul>
+	<li><strong>Modelos propios de los usuarios:</strong> cada usuario introduce el proveedor y el modelo en su propia cuenta.</li>
+	<li><strong>Modelos locales:</strong> con un servidor como Ollama en su red, nada sale de ella.</li>
+</ul>

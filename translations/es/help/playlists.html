@@ -1,0 +1,101 @@
+<h1>Listas de reproducción</h1>
+<p>
+	Un cambio no llega a los reproductores hasta <em>Exportar para reproductor</em>. Mientras tanto reproducen el último estado exportado.
+</p>
+
+<h2>Modos</h2>
+<ul>
+	<li><strong>Maestra:</strong> se asigna a los reproductores. Solo aquí los elementos pueden tener un disparador.</li>
+	<li><strong>Interna:</strong> es un componente que se inserta en otras listas.</li>
+	<li><strong>Multizona:</strong> divide la pantalla en zonas. Cada zona reproduce una lista maestra.</li>
+</ul>
+<p>El modo no se puede cambiar después.</p>
+
+<h2>Acciones de una lista</h2>
+<p>
+	<em>Eliminar</em> no aparece mientras la lista esté asignada a un reproductor o se use en otra lista, ni en las listas que solo se han compartido con usted.
+</p>
+
+<h2 id="help-share">Compartir</h2>
+<p>
+	Un Editor puede modificar la lista, pero no eliminarla ni compartirla. Un Viewer solo puede usarla, por ejemplo en una zona. Solo puede compartir con usuarios que tengan el rol Editor o Viewer en este módulo. Los cambios se guardan de inmediato.
+</p>
+
+<h2 id="help-versions">Versiones</h2>
+<p>
+	Cada exportación se guarda como versión. Después de restaurar una, revise la lista y expórtela. Los medios que ya no existen se omiten.
+</p>
+
+<h2 id="help-settings">Ajustes</h2>
+<p>
+	<strong>Límite de tiempo:</strong> cuántos segundos pueden durar en total los elementos del propietario; 0 significa sin límite. No se aplica a los administradores. En una lista con límite de tiempo no se pueden insertar otras listas.
+</p>
+
+<h2 id="help-compose">Compositor de listas de reproducción</h2>
+<p>
+	Elija en <i class="bi bi-plus-circle"></i> lo que quiere insertar y arrástrelo a la lista. Para mover un elemento, arrástrelo.
+</p>
+<ul>
+	<li><strong>Duración:</strong> haga clic en el tiempo de un elemento para cambiarlo. La flecha del campo pone el valor predeterminado.</li>
+	<li><strong>Reproducción aleatoria:</strong> reproduce los elementos en orden aleatorio. <em>Elementos por ciclo</em> limita cuántos se reproducen en cada ciclo.</li>
+	<li><strong>Insertar listas de reproducción:</strong> ofrece las listas internas. Si modifica una de ellas, exporte solo esa.</li>
+	<li><strong>Exportar para reproductor:</strong> si la aprobación está activada, este botón solo la solicita. Después un administrador exporta la lista.</li>
+</ul>
+<h3>Botones de un elemento</h3>
+<ul>
+	<li><i class="bi bi-eye"></i> Vista previa</li>
+	<li><i class="bi bi-link"></i> Abrir la lista insertada</li>
+	<li><i class="bi bi-alarm"></i> Reproducción condicional</li>
+	<li><i class="bi bi-lightning"></i> Disparador</li>
+	<li><i class="bi bi-pencil"></i> Editar el contenido de una plantilla o un widget</li>
+	<li><i class="bi bi-gear"></i> Ajustes</li>
+</ul>
+<p>Un botón de color tiene valores. Si faltan todos los botones menos la vista previa, un administrador ha bloqueado el elemento.</p>
+
+<h3 id="help-compose-conditional-play">Reproducción condicional</h3>
+<p>
+	El elemento solo se reproduce si todo coincide: el periodo, la hora y el día de la semana. Si no, el reproductor lo salta. Cuenta el reloj del reproductor.
+</p>
+
+<h3 id="help-compose-trigger">Disparador</h3>
+<p>
+	Un elemento con disparador ya no se reproduce en el orden normal. Solo empieza cuando se activa uno de sus disparadores, y entonces interrumpe la lista.
+</p>
+<ul>
+	<li><strong>Hora de activación:</strong> a una hora determinada, una vez o repetidamente.</li>
+	<li><strong>Clave de acceso:</strong> cuando se pulsa esta tecla en un teclado conectado al reproductor.</li>
+	<li><strong>Evento táctil / clic:</strong> cuando se toca el elemento elegido mientras está en pantalla.</li>
+	<li><strong>Disparador de red:</strong> cuando el reproductor recibe este texto por la red.</li>
+</ul>
+
+<h3 id="help-compose-item-settings">Ajustes de un elemento</h3>
+<ul>
+	<li><strong>Desactivado:</strong> el reproductor carga el elemento, pero no lo reproduce.</li>
+	<li><strong>Bloqueado:</strong> los demás solo pueden ver y mover el elemento. Solo un administrador puede bloquearlo.</li>
+	<li><strong>Registrable:</strong> el reproductor registra cada reproducción para los informes.</li>
+	<li><strong>Escalado y alineación:</strong> cómo se ajusta una imagen o un vídeo a la pantalla o a la zona.</li>
+</ul>
+
+<h2 id="help-compose-multizone">Editor de multizonas</h2>
+<p>
+	Añada zonas o use una plantilla de diseño. Arrastre una zona para moverla o cambiar su tamaño, o introduzca los valores exactos. Cada zona necesita una lista, que debe exportarse antes que la lista multizona.
+</p>
+<ul>
+	<li><strong>Zonas superpuestas:</strong> un clic derecho en una zona cambia el orden. Una zona tapada se elige en <em>Selección de zona</em>.</li>
+	<li><strong>Unidad de exportación:</strong> <em>Porcentaje</em> se adapta a pantallas con distintas resoluciones, <em>Píxel</em> solo a la indicada.</li>
+	<li><strong>Teclas:</strong> las flechas mueven 1 píxel, con Mayús 50. Ctrl+D duplica la zona y Supr la elimina.</li>
+</ul>
+<p>
+	<em>Guardar</em> solo guarda las zonas; los reproductores las reciben después de la exportación. Si modifica la lista de una zona, exporte solo esa.
+</p>
+
+<h2 id="help-reports">Informes</h2>
+<p>
+	Las reproducciones de todos los medios de esta lista, también los de las listas insertadas y las zonas. Solo se registran los elementos marcados como <em>Registrable</em>.
+</p>
+<h3 id="help-reports-statistics">Estadística de reproducción</h3>
+<p>Las reproducciones por medio, para todos los reproductores o uno de ellos.</p>
+<h3 id="help-reports-players">Reproductor</h3>
+<p>
+	Dónde se ha reproducido la lista. Todos los medios se suman: dos medios reproducidos dos veces cada uno son cuatro reproducciones. Un clic en un reproductor muestra los medios por separado.
+</p>

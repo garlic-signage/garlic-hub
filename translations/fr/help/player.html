@@ -1,0 +1,65 @@
+<h1>Lecteurs</h1>
+<p>
+	Un lecteur s'enregistre lui-même : saisissez sur l'appareil l'adresse de garlic-hub comme URL des contenus. Après le premier contact, il figure dans la liste.
+</p>
+<p>
+	Le lecteur demande régulièrement s'il y a du nouveau. Une modification, une commande ou une nouvelle liste de lecture arrive avec sa prochaine requête, pas immédiatement.
+</p>
+<img src="/images/help/player-menu-fr.png" alt="Les actions d'un lecteur" loading="lazy">
+
+<h2>Actions d'un lecteur</h2>
+<ul>
+	<li><strong>Sélectionner et assigner une playlist :</strong> seule une liste de lecture exportée a quelque chose à lire.</li>
+	<li><strong>Envoyer la liste de lecture au lecteur (Push) :</strong> le lecteur la reçoit immédiatement. Seulement pour les lecteurs que garlic-hub atteint directement, voir <em>Connexion</em> dans la télémaintenance.</li>
+	<li><strong>Aperçu :</strong> lit la liste assignée dans le navigateur.</li>
+</ul>
+<p>
+	Une entrée manque si vous n'en avez pas le droit ou si elle n'est pas possible, par exemple l'aperçu sans liste de lecture.
+</p>
+
+<h2 id="help-share">Partager</h2>
+<p>
+	Un Editor peut modifier le lecteur, mais ni le supprimer ni le partager. Vous ne pouvez partager qu'avec des utilisateurs qui ont le rôle Editor ou Viewer dans ce module. Une modification est enregistrée aussitôt.
+</p>
+
+<h2 id="help-master-data">Données de base</h2>
+<p>
+	Propriétaire et emplacement du lecteur. L'emplacement figure aussi dans les rapports des listes de lecture et des médias. Pour gagner du temps, reprenez le propriétaire ou l'emplacement d'un autre lecteur. Les données reprises ne sont enregistrées qu'avec <em>Enregistrer</em>.
+</p>
+
+<h2 id="help-reports">Rapports</h2>
+<p>
+	L'entrée est présente si un administrateur a activé les rapports dans les paramètres système. De plus, chaque rapport doit être activé dans la télémaintenance du lecteur.
+</p>
+<h3 id="help-reports-played">Lectures</h3>
+<p>Chaque lecture individuelle. Seuls les médias réglés sur <em>Journalisable</em> dans les paramètres de l'élément sont enregistrés.</p>
+<h3 id="help-reports-statistics">Statistiques de lecture</h3>
+<p>Les lectures par média. Le même fichier dans plusieurs listes est additionné.</p>
+<h3 id="help-reports-events">Événements</h3>
+<p>Ce que le lecteur signale lui-même, par exemple un fichier qu'il n'a pas pu charger. <em>Gravité à partir de</em> masque les événements sans importance.</p>
+<h3 id="help-reports-system">Système</h3>
+<p>Processeur, mémoire, disque et température au fil du temps.</p>
+<h3 id="help-reports-connection">Connexion</h3>
+<p>Quand le lecteur a interrogé garlic-hub. Une interruption signifie seulement qu'aucune requête n'est arrivée : le lecteur peut continuer à lire sans connexion.</p>
+<h3 id="help-reports-inventory">Inventaire</h3>
+<p>Les fichiers présents actuellement sur le lecteur et ceux qu'il charge encore.</p>
+
+<h2 id="help-remote">Télémaintenance</h2>
+<p>
+	Réservée aux administrateurs. Une liste de lecture doit être assignée au lecteur, sinon il ne récupère ni commandes ni configuration. garlic-player a aussi besoin d'un superviseur, par exemple garlic-launcher : sans lui, il n'y a que les onglets <em>Rapports</em> et <em>Connexion</em>.
+</p>
+<h3 id="help-remote-commands">Commandes</h3>
+<p>
+	Les commandes choisies attendent que le lecteur les récupère. Pour une mise à jour du firmware, choisissez le fichier dans la bibliothèque multimédia et cochez la case. Si le téléchargement échoue, cochez la case à nouveau.
+</p>
+<p>
+	<strong>Attention :</strong> un firmware qui ne correspond pas à l'appareil peut le rendre inutilisable.
+</p>
+<h3 id="help-remote-configuration">Configuration</h3>
+<p>
+	Si un champ est vide, le lecteur garde sa propre valeur. Sans jour de la semaine, il n'y a pas de redémarrage planifié. Prudence avec l'<em>URL des contenus</em> : avec une URL fausse, le lecteur ne contacte plus garlic-hub et ne peut être corrigé que sur place.
+</p>
+<h3 id="help-remote-reports">Rapports</h3>
+<p>Les rapports que ce lecteur envoie.</p>
+<h3 id="help-remote-connectivity">Connexion</h3>
+<p>L'adresse à laquelle garlic-hub atteint le lecteur dans le même réseau. Elle est nécessaire pour envoyer une liste de lecture (Push).</p>

@@ -1,0 +1,65 @@
+<h1>Reproductores</h1>
+<p>
+	Un reproductor se registra solo: introduzca en el dispositivo la dirección de garlic-hub como URL de los contenidos. Tras el primer contacto aparece en la lista.
+</p>
+<p>
+	El reproductor pregunta por novedades a intervalos regulares. Un cambio, un comando o una lista nueva llega con su siguiente consulta, no de inmediato.
+</p>
+<img src="/images/help/player-menu-es.png" alt="Las acciones de un reproductor" loading="lazy">
+
+<h2>Acciones de un reproductor</h2>
+<ul>
+	<li><strong>Seleccionar y asignar lista de reproducción:</strong> solo una lista exportada tiene algo que reproducir.</li>
+	<li><strong>Enviar lista de reproducción al reproductor (Push):</strong> el reproductor la recibe de inmediato. Solo para reproductores a los que garlic-hub llega directamente, véase <em>Conexión</em> en el mantenimiento remoto.</li>
+	<li><strong>Vista previa:</strong> reproduce la lista asignada en el navegador.</li>
+</ul>
+<p>
+	Una entrada no aparece si no tiene derecho a ella o si no es posible, por ejemplo la vista previa sin lista de reproducción.
+</p>
+
+<h2 id="help-share">Compartir</h2>
+<p>
+	Un Editor puede modificar el reproductor, pero no eliminarlo ni compartirlo. Solo puede compartir con usuarios que tengan el rol Editor o Viewer en este módulo. Los cambios se guardan de inmediato.
+</p>
+
+<h2 id="help-master-data">Datos maestros</h2>
+<p>
+	Propietario y ubicación del reproductor. La ubicación aparece también en los informes de las listas y los medios. Para no escribir tanto, copie el propietario o la ubicación de otro reproductor. Los datos copiados no se guardan hasta que pulse <em>Guardar</em>.
+</p>
+
+<h2 id="help-reports">Informes</h2>
+<p>
+	La entrada aparece si un administrador ha activado los informes en los ajustes del sistema. Además, cada informe debe estar activado en el mantenimiento remoto del reproductor.
+</p>
+<h3 id="help-reports-played">Reproducciones</h3>
+<p>Cada reproducción por separado. Solo se registran los medios marcados como <em>Registrable</em> en los ajustes del elemento de la lista.</p>
+<h3 id="help-reports-statistics">Estadística de reproducción</h3>
+<p>Las reproducciones por medio. El mismo archivo en varias listas se suma.</p>
+<h3 id="help-reports-events">Eventos</h3>
+<p>Lo que comunica el propio reproductor, por ejemplo un archivo que no pudo cargar. <em>Gravedad desde</em> oculta los eventos sin importancia.</p>
+<h3 id="help-reports-system">Sistema</h3>
+<p>Procesador, memoria, disco y temperatura a lo largo del tiempo.</p>
+<h3 id="help-reports-connection">Conexión</h3>
+<p>Cuándo ha preguntado el reproductor a garlic-hub por novedades. Una interrupción solo significa que no llegó ninguna consulta: el reproductor puede seguir reproduciendo sin conexión.</p>
+<h3 id="help-reports-inventory">Inventario</h3>
+<p>Los archivos que están ahora en el reproductor y los que todavía está cargando.</p>
+
+<h2 id="help-remote">Mantenimiento remoto</h2>
+<p>
+	Solo para administradores. El reproductor necesita una lista asignada; si no, no recoge comandos ni configuración. garlic-player necesita además un supervisor, por ejemplo garlic-launcher: sin él solo hay las pestañas <em>Informes</em> y <em>Conexión</em>.
+</p>
+<h3 id="help-remote-commands">Comandos</h3>
+<p>
+	Los comandos elegidos esperan hasta que el reproductor los recoge. Para actualizar el firmware, elija el archivo de la biblioteca de medios y marque la casilla. Si la descarga falla, vuelva a marcar la casilla.
+</p>
+<p>
+	<strong>Atención:</strong> un firmware que no corresponde al dispositivo puede dejarlo inservible.
+</p>
+<h3 id="help-remote-configuration">Configuración</h3>
+<p>
+	Si un campo está vacío, el reproductor conserva su propio valor. Sin día de la semana no hay reinicio programado. Cuidado con la <em>URL de los contenidos</em>: con una incorrecta el reproductor deja de contactar con garlic-hub y solo se puede corregir en el lugar.
+</p>
+<h3 id="help-remote-reports">Informes</h3>
+<p>Qué informes envía este reproductor.</p>
+<h3 id="help-remote-connectivity">Conexión</h3>
+<p>La dirección con la que garlic-hub llega al reproductor en la misma red. Se necesita para enviar una lista de reproducción (Push).</p>

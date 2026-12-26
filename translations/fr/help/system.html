@@ -1,0 +1,42 @@
+<h1>Système</h1>
+
+<h2 id="help-settings">Paramètres système</h2>
+<p>
+	Les paramètres valent pour toute l'installation. Vous ne voyez que les modules dont vous êtes administrateur. Chaque onglet s'enregistre séparément.
+</p>
+
+<h3 id="help-settings-users">Utilisateurs</h3>
+<p>
+	<strong>Authentification à deux facteurs :</strong> elle s'applique immédiatement. Qui ne l'a pas encore configurée n'accède d'ici là qu'à son propre compte. Elle n'est pas demandée aux utilisateurs qui se connectent par SSO.
+</p>
+
+<h3 id="help-settings-mediapool">Bibliothèque multimédia</h3>
+<p>Les limites valent pour les nouveaux téléversements. Le serveur web a sa propre limite : un fichier plus grand y échoue, quelle que soit la valeur ici.</p>
+
+<h3 id="help-settings-player">Lecteur</h3>
+<ul>
+	<li><strong>Activer les rapports :</strong> alors seulement les lecteurs ont des rapports. Ceux qu'un lecteur envoie se règlent dans sa télémaintenance.</li>
+	<li><strong>Interne :</strong> garlic-hub conserve lui-même les rapports. Le planificateur doit pour cela être activé dans l'onglet <em>Système</em>.</li>
+	<li><strong>Externe :</strong> les lectures, événements et rapports système vont à un serveur garlic-analytics. L'inventaire et les résultats des commandes arrivent toujours à garlic-hub et ont aussi besoin du planificateur.</li>
+	<li><strong>Adresse et clé de l'API :</strong> avec elles, garlic-hub affiche les rapports du serveur externe. La clé a besoin des scopes (autorisations) <code>read</code> et <code>ingest</code>.</li>
+</ul>
+
+<h3 id="help-settings-playlists">Listes de lecture</h3>
+<ul>
+	<li><strong>Durée par défaut :</strong> pour les nouveaux éléments sans durée propre, comme les images et les modèles.</li>
+	<li><strong>Volume, ajustement et alignement par défaut :</strong> pour tous les éléments sans valeur propre. Les lecteurs reçoivent une modification après la prochaine exportation.</li>
+	<li><strong>Validation :</strong> les éditeurs et propriétaires la demandent, un administrateur exporte la liste. Chaque modification exige une nouvelle validation.</li>
+</ul>
+
+<h3 id="help-settings-system">Système</h3>
+<ul>
+	<li><strong>Planificateur :</strong> exécute les tâches de fond toutes les 5 minutes. Les rapports et le journal d'audit en ont besoin.</li>
+	<li><strong>Journal d'audit :</strong> consigne les connexions échouées et les modifications des utilisateurs, des droits et des paramètres. Les entrées plus anciennes sont supprimées après le nombre de jours réglé.</li>
+	<li><strong>Versionnage :</strong> conserve les anciennes versions des listes de lecture et des modèles pour pouvoir les restaurer.</li>
+</ul>
+
+<h2 id="help-audit">Journal d'audit</h2>
+<p><em>Qui</em> a fait la modification, <em>Concerné</em> est l'utilisateur dont le compte ou les droits ont été modifiés. Le journal ne peut pas être modifié.</p>
+
+<h2 id="help-update">Mise à jour</h2>
+<p>N'existe que sur l'image pour Raspberry Pi. Les mises à jour automatiques s'activent dans les paramètres système, onglet <em>Système</em>.</p>

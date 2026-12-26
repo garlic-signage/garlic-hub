@@ -1,0 +1,101 @@
+<h1>Listes de lecture</h1>
+<p>
+	Une modification n'atteint les lecteurs qu'après <em>Exporter pour le lecteur</em>. D'ici là, ils lisent le dernier état exporté.
+</p>
+
+<h2>Modes</h2>
+<ul>
+	<li><strong>Maître :</strong> est assignée aux lecteurs. Ici seulement, les éléments peuvent avoir un déclencheur.</li>
+	<li><strong>Interne :</strong> est un composant inséré dans d'autres listes.</li>
+	<li><strong>Multizone :</strong> divise l'écran en zones. Chaque zone lit une liste maître.</li>
+</ul>
+<p>Le mode ne peut plus être changé ensuite.</p>
+
+<h2>Actions d'une liste de lecture</h2>
+<p>
+	<em>Supprimer</em> manque tant que la liste est assignée à un lecteur ou utilisée dans une autre liste, et pour les listes qui sont seulement partagées avec vous.
+</p>
+
+<h2 id="help-share">Partager</h2>
+<p>
+	Un Editor peut modifier la liste, mais ni la supprimer ni la partager. Un Viewer peut seulement l'utiliser, par exemple dans une zone. Vous ne pouvez partager qu'avec des utilisateurs qui ont le rôle Editor ou Viewer dans ce module. Une modification est enregistrée aussitôt.
+</p>
+
+<h2 id="help-versions">Versions</h2>
+<p>
+	Chaque exportation est enregistrée comme version. Après en avoir restauré une, vérifiez la liste et exportez-la. Les médias qui n'existent plus sont omis.
+</p>
+
+<h2 id="help-settings">Paramètres</h2>
+<p>
+	<strong>Limite de temps :</strong> combien de secondes les éléments du propriétaire peuvent durer au total, 0 signifie sans limite. Elle ne s'applique pas aux administrateurs. On ne peut pas insérer d'autres listes dans une liste avec limite de temps.
+</p>
+
+<h2 id="help-compose">Compositeur de listes de lecture</h2>
+<p>
+	Choisissez avec <i class="bi bi-plus-circle"></i> ce que vous voulez insérer et faites-le glisser dans la liste. Pour déplacer un élément, faites-le glisser.
+</p>
+<ul>
+	<li><strong>Durée :</strong> cliquez sur le temps d'un élément pour le modifier. La flèche dans le champ rétablit la valeur par défaut.</li>
+	<li><strong>Lecture aléatoire :</strong> lit les éléments dans un ordre aléatoire. <em>Éléments par boucle</em> limite le nombre d'éléments lus par boucle.</li>
+	<li><strong>Insérer des listes de lecture :</strong> propose les listes internes. Si vous en modifiez une, exportez seulement celle-ci.</li>
+	<li><strong>Exporter pour le lecteur :</strong> si la validation est activée, ce bouton ne fait que la demander. Un administrateur exporte ensuite la liste.</li>
+</ul>
+<h3>Boutons d'un élément</h3>
+<ul>
+	<li><i class="bi bi-eye"></i> Aperçu</li>
+	<li><i class="bi bi-link"></i> Ouvrir la liste insérée</li>
+	<li><i class="bi bi-alarm"></i> Lecture conditionnelle</li>
+	<li><i class="bi bi-lightning"></i> Déclencheur</li>
+	<li><i class="bi bi-pencil"></i> Modifier le contenu d'un modèle ou d'un widget</li>
+	<li><i class="bi bi-gear"></i> Paramètres</li>
+</ul>
+<p>Un bouton coloré contient des valeurs. Si tous les boutons sauf l'aperçu manquent, un administrateur a verrouillé l'élément.</p>
+
+<h3 id="help-compose-conditional-play">Lecture conditionnelle</h3>
+<p>
+	L'élément n'est lu que si tout correspond : la période, l'heure et le jour de la semaine. Sinon, le lecteur le saute. C'est l'horloge du lecteur qui compte.
+</p>
+
+<h3 id="help-compose-trigger">Déclencheur</h3>
+<p>
+	Un élément avec déclencheur n'est plus lu dans l'ordre normal. Il ne démarre que si l'un de ses déclencheurs s'active, et interrompt alors la liste.
+</p>
+<ul>
+	<li><strong>Heure de déclenchement :</strong> à une heure précise, une fois ou de façon répétée.</li>
+	<li><strong>Clé d'accès :</strong> quand cette touche est pressée sur un clavier relié au lecteur.</li>
+	<li><strong>Événement tactile / clic :</strong> quand l'élément choisi est touché pendant qu'il est à l'écran.</li>
+	<li><strong>Déclencheur réseau :</strong> quand le lecteur reçoit ce texte par le réseau.</li>
+</ul>
+
+<h3 id="help-compose-item-settings">Paramètres d'un élément</h3>
+<ul>
+	<li><strong>Désactivé :</strong> le lecteur charge l'élément, mais ne le lit pas.</li>
+	<li><strong>Verrouillé :</strong> les autres peuvent seulement voir et déplacer l'élément. Seul un administrateur peut le verrouiller.</li>
+	<li><strong>Journalisable :</strong> le lecteur enregistre chaque lecture pour les rapports.</li>
+	<li><strong>Mise à l'échelle et alignement :</strong> comment une image ou une vidéo est adaptée à l'écran ou à la zone.</li>
+</ul>
+
+<h2 id="help-compose-multizone">Éditeur multizone</h2>
+<p>
+	Ajoutez des zones ou prenez un modèle de disposition. Faites glisser une zone pour la déplacer ou la redimensionner, ou saisissez les valeurs exactes. Chaque zone a besoin d'une liste de lecture, à exporter avant la liste multizone.
+</p>
+<ul>
+	<li><strong>Zones superposées :</strong> un clic droit sur une zone change l'ordre. Une zone masquée se choisit dans <em>Sélection de zone</em>.</li>
+	<li><strong>Unité d'exportation :</strong> <em>Pourcentage</em> convient à des écrans de résolutions différentes, <em>Pixel</em> seulement à celle qui est réglée.</li>
+	<li><strong>Touches :</strong> les flèches déplacent de 1 pixel, avec Maj de 50. Ctrl+D duplique la zone et Suppr la supprime.</li>
+</ul>
+<p>
+	<em>Enregistrer</em> ne sauvegarde que les zones, les lecteurs les reçoivent après l'exportation. Si vous modifiez la liste d'une zone, exportez seulement celle-ci.
+</p>
+
+<h2 id="help-reports">Rapports</h2>
+<p>
+	Les lectures de tous les médias de cette liste, y compris ceux des listes insérées et des zones. Seuls les éléments réglés sur <em>Journalisable</em> sont enregistrés.
+</p>
+<h3 id="help-reports-statistics">Statistiques de lecture</h3>
+<p>Les lectures par média, pour tous les lecteurs ou l'un d'eux.</p>
+<h3 id="help-reports-players">Lecteur</h3>
+<p>
+	Où la liste a été lue. Tous les médias sont additionnés : deux médias lus deux fois chacun font quatre lectures. Un clic sur un lecteur montre les médias séparément.
+</p>

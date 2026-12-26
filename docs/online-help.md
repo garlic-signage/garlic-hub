@@ -33,7 +33,7 @@ A modal dialog gets its own question mark when it, or an element in it, has `dat
 ## Images
 
 They are in `public/images/help/` and are included with `/images/help/<name>.png`. Use them sparingly: a screenshot has the language in which
-it was taken (`player-menu.png` English, `player-menu-de.png` German) and has to be taken again when the page changes.
+it was taken (`player-menu.png` English, `player-menu-de.png` German and so on) and has to be taken again when the page changes.
 
 ## Code
 

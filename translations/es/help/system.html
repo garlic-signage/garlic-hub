@@ -1,0 +1,42 @@
+<h1>Sistema</h1>
+
+<h2 id="help-settings">Ajustes del sistema</h2>
+<p>
+	Los ajustes valen para toda la instalación. Solo ve los módulos de los que es administrador. Cada pestaña se guarda por separado.
+</p>
+
+<h3 id="help-settings-users">Usuarios</h3>
+<p>
+	<strong>Autenticación de dos factores:</strong> se aplica de inmediato. Quien aún no la haya configurado solo puede acceder a su propia cuenta hasta hacerlo. A los usuarios que inician sesión por SSO no se les pide.
+</p>
+
+<h3 id="help-settings-mediapool">Biblioteca de medios</h3>
+<p>Los límites valen para las cargas nuevas. El servidor web tiene su propio límite: un archivo mayor falla allí, sea cual sea el valor de aquí.</p>
+
+<h3 id="help-settings-player">Reproductor</h3>
+<ul>
+	<li><strong>Activar los informes:</strong> solo entonces los reproductores tienen informes. Cuáles envía cada uno se elige en su mantenimiento remoto.</li>
+	<li><strong>Interno:</strong> garlic-hub guarda los informes. Para ello el planificador debe estar activado en la pestaña <em>Sistema</em>.</li>
+	<li><strong>Externo:</strong> las reproducciones, los eventos y los informes del sistema van a un servidor garlic-analytics. El inventario y los resultados de los comandos siguen llegando a garlic-hub y también necesitan el planificador.</li>
+	<li><strong>Dirección y clave API:</strong> con ellas garlic-hub muestra los informes del servidor externo. La clave necesita los scopes (permisos) <code>read</code> y <code>ingest</code>.</li>
+</ul>
+
+<h3 id="help-settings-playlists">Listas de reproducción</h3>
+<ul>
+	<li><strong>Duración predeterminada:</strong> para elementos nuevos sin duración propia, como imágenes y plantillas.</li>
+	<li><strong>Volumen, ajuste y alineación predeterminados:</strong> para todos los elementos sin valor propio. Los reproductores reciben un cambio después de la siguiente exportación.</li>
+	<li><strong>Aprobación:</strong> los editores y propietarios la solicitan y un administrador exporta la lista. Cada cambio necesita una nueva aprobación.</li>
+</ul>
+
+<h3 id="help-settings-system">Sistema</h3>
+<ul>
+	<li><strong>Planificador:</strong> ejecuta cada 5 minutos las tareas en segundo plano. Los informes y el registro de auditoría lo necesitan.</li>
+	<li><strong>Registro de auditoría:</strong> anota los inicios de sesión fallidos y los cambios de usuarios, derechos y ajustes. Las entradas más antiguas se eliminan tras los días indicados.</li>
+	<li><strong>Control de versiones:</strong> conserva versiones anteriores de listas y plantillas para poder restaurarlas.</li>
+</ul>
+
+<h2 id="help-audit">Registro de auditoría</h2>
+<p><em>Quién</em> hizo el cambio; <em>Afectado</em> es el usuario cuya cuenta o derechos se cambiaron. El registro no se puede editar.</p>
+
+<h2 id="help-update">Actualización</h2>
+<p>Solo existe en la imagen para Raspberry Pi. Las actualizaciones automáticas se activan en los ajustes del sistema, pestaña <em>Sistema</em>.</p>
