@@ -1,4 +1,3 @@
-WAS MAXCHST DU GEARDE UND WARUM ERSTELLST DU SO VIELE DATEIEN?
 <?php
 /*
  garlic-hub: Digital Signage Management Platform
