@@ -32,6 +32,9 @@ playlists and of the zones included: the statistics for all players or one of th
 for everybody who may edit the playlist, and only the players this user may edit count. A play belongs to the playlist
 in its `logContentId`, so a playlist which is nested in two others counts for both, and plays with an older id for none.
 
+The tab *Player* adds up all media of the playlist: two media played twice each are four plays. It shows where the playlist
+ran. A click on a player opens the statistics of this playlist for this player, with every medium on its own.
+
 ### Media
 
 *Reports* in the context menu of a medium in the mediapool (`/mediapool/reports/<media_id>`) has the players which played it and the
