@@ -14,6 +14,9 @@ input of users into it. Inline scripts are blocked.
 A translation keeps the headings and the ids of the English file (`HelpFilesTest`). Names of buttons and fields are the ones of the
 `.ini` files of the language.
 
+The help is short and says what the page does not show. The details are in the documentation on garlic-signage.com: the last line of
+every file links to its page there.
+
 ## Sections
 
 The help opens at the first section which exists: the one of the open tab, of the part of the page with `data-help`, of the page.

@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A translated help has the sections of the English one: without its id a section would not open.
+ * A translated help has the sections and links of the English one: without its id a section would not open.
  */
 class HelpFilesTest extends TestCase
 {
@@ -45,7 +45,7 @@ class HelpFilesTest extends TestCase
 
 	#[Group('units')]
 	#[DataProvider('translations')]
-	public function testATranslationHasTheSectionsOfTheEnglishHelp(string $file, string $english): void
+	public function testATranslationHasTheSectionsAndLinksOfTheEnglishHelp(string $file, string $english): void
 	{
 		static::assertFileExists($english);
 		static::assertSame(self::sections($english), self::sections($file));
@@ -56,7 +56,7 @@ class HelpFilesTest extends TestCase
 	 */
 	private static function sections(string $file): array
 	{
-		preg_match_all('/<(h[1-3](?: id="[^"]+")?)>/', (string) file_get_contents($file), $matches);
+		preg_match_all('/<(h[1-3](?: id="[^"]+")?|a href="[^"]+"[^>]*)>/', (string) file_get_contents($file), $matches);
 
 		return $matches[1];
 	}
