@@ -79,6 +79,9 @@ input:not([type='checkbox'], [type='radio']), textarea, select
     background-color: var(--gh-input-bg);
     color: var(--gh-primary-text-color);
 }
+/* fields and selects have the same height: the browsers ignore the line-height of a select */
+input:not([type='checkbox'], [type='radio']) {line-height: 1.5;}
+select {box-sizing: border-box; min-height: calc(1.5em + 0.5rem + 2px);}
 ::placeholder { color: var(--gh-input-placeholder); }
 input:hover, input:focus, textarea:hover, textarea:focus, select:hover, select:focus{border: 1px solid var(--gh-border-color-hover);}
 button *, a.button, select, input *{color:var(--gh-primary-text-color);text-decoration: none;}
