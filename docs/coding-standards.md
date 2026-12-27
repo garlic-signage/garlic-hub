@@ -289,3 +289,23 @@ expression; split a line starting with `||` or `&&` when only one part is equiva
 // Stryker disable next-line ObjectLiteral,BooleanLiteral: a second close() of the same menu changes nothing
 document.addEventListener("click", () => this.close(), {once: true});
 ```
+
+## 15. Stylesheets
+
+`public/css/theme-vars.css` has the variables of the design for the light and the dark mode, `theme-base.css` the rules of
+all pages. A module only adds what its pages need in addition.
+
+- **No fixed colors** for texts, backgrounds and borders of the interface, only `var(--gh-...)`: a fixed one does not follow
+  the dark mode. Exceptions are contents such as a QR code or the canvas.
+- **Levels**, each a bit lighter in the dark mode: page (`--gh-body-bg`), card (`--gh-surface-color`, class
+  `main-element-group`), box in a card (`--gh-box-bg`, a `<fieldset>`), field (`--gh-input-bg`). A box has the border
+  `--gh-box-border-color`, never a colored one.
+- **Accent color** (green): the main button of a page and the marker of the active entry. **Secondary color** (aubergine):
+  heads of the dialogs, active tabs, backgrounds in lists. Neither is for texts, links have `--gh-link-text-color`.
+- **Messages in a text** use `--gh-danger-fg`, `--gh-warning-fg` and `--gh-success-fg`. The variables with `-color` are
+  backgrounds for white text.
+- **Tabs** look the same everywhere: `.page-tabs` with `/js/core/PageTabs.js` in a page, `.tab-header` with `.tab-button` in a
+  dialog, the areas of the administration by the layout. Do not style them in a module.
+- Another default of a color or of `--gh-surface-color` in the dark mode has to be changed in
+  `App\Shared\Branding\BrandingStylesheet`, too (`BrandingStylesheetTest` checks it). Count up its `VERSION` then, so the
+  stylesheets of the installations are written again.

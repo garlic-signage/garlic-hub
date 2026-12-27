@@ -157,10 +157,10 @@ dialog footer
 .dialog-footer button {padding: 5px 10px; font-size: 14px; cursor: pointer;}
 dialog fieldset {background-color: unset; border:0;}
 dialog .close-button {color: var(--gh-on-secondary-color);}
-/* the tabs of a page (/js/core/PageTabs.js): the rights of a user, the settings; the areas of the administration are links and look the same */
-.page-tabs .tab-header, .administration > nav {display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--gh-border-color);}
-.page-tabs .tab-button, .administration > nav a {padding: 0.5rem 1rem; line-height: normal; border-radius: var(--gh-border-radius); border: 0; background: none; cursor: pointer; color: var(--gh-primary-text-color);}
-.page-tabs .tab-button.active, .administration > nav a.active {font-weight: bold; border-bottom: 2px solid var(--gh-secondary-color);}
+/* the tabs of a page (/js/core/PageTabs.js): the rights of a user, the settings; the areas of the administration and the tabs of a dialog look the same */
+.page-tabs .tab-header, .administration > nav, dialog .tab-header {display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--gh-border-color);}
+.page-tabs .tab-button, .administration > nav a, dialog .tab-button {padding: 0.5rem 1rem; line-height: normal; border-radius: var(--gh-border-radius); border: 0; background: none; cursor: pointer; color: var(--gh-primary-text-color);}
+.page-tabs .tab-button.active, .administration > nav a.active, dialog .tab-button.active {font-weight: bold; border-bottom: 2px solid var(--gh-secondary-color);}
 .administration > h1 {margin: 1rem 0; font-size: 1.2rem;}
 .page-tabs .tab-content {display: none; padding: 1rem 0;}
 .page-tabs .tab-content.active {display: block;}

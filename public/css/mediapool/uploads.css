@@ -10,20 +10,8 @@
     color: var(--gh-primary-text-color);
 }
 
-dialog nav {display: flex; border-bottom: 1px solid var(--gh-border-color); background: var(--gh-surface-color);}
-
-dialog nav button
-{
-    flex: 1;
-    padding: 10px;
-    border: none;
-    background: var(--gh-surface-color);
-    cursor: pointer;
-    font-size: 0.9rem;
-    color: var(--gh-primary-text-color);
-}
-
-dialog nav button.active {font-weight: bold; border-bottom: 2px solid var(--gh-info-fg);}
+/* the tabs look like the ones of a page, see theme-base.css */
+#uploaderDialog .tab-header {margin: 0.5rem 1rem 0;}
 .tab-content {display: none; padding: 1rem;}
 .tab-content h3 {padding:0;margin:0;}
 .tab-content.active {display: block;}

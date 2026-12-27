@@ -43,13 +43,16 @@ models** of his account
 (`/account/settings#llm`). Tasks which the company provides appear there as provided, tasks which are off do not
 appear.
 
+The tasks are a table with a row per task: who uses the model (only for the company), provider and model. What a model
+has to be able to do is in the online help.
+
 In both forms the button next to the model loads the models of the address and offers them in a dialog. A key is
 stored encrypted (`Crypt`) and never shown again: an empty field keeps it, as long as the address stays the same.
 
 ### Internal addresses
 
 A provider with an internal address (loopback, private network, Docker network) is refused until the module admin of
-`users` releases the address on `/users/llm`. The rule is the same for everybody, also for the providers of the admin.
+`users` releases the address on `/users/llm`, in the closed section at the end of the page. The rule is the same for everybody, also for the providers of the admin.
 The list is empty by default. After an update from 1.3.0 a local provider works again as soon as its address is
 released.
 
