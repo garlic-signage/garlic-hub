@@ -126,6 +126,7 @@ use App\Modules\Playlists\Services\PlaylistsService;
 use GuzzleHttp\Client;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Psr\Container\ContainerInterface;
+use App\Shared\User\UsersService;
 
 $dependencies = [];
 
@@ -400,7 +401,8 @@ $dependencies[DatatableBuilder::class] = DI\factory(function (ContainerInterface
 		$container->get(BuildService::class),
 		$container->get(Parameters::class),
 		$container->get(AclValidator::class),
-		$container->get(Translator::class)
+		$container->get(Translator::class),
+		$container->get(UsersService::class)
 	);
 });
 $dependencies[DatatablePreparer::class] = DI\factory(function (ContainerInterface $container)

@@ -51,7 +51,7 @@ class DatatablePreparer extends AbstractDatatablePreparer
 	/**
 	 * This method is cringe, but I do not have a better idea without starting over engineering
 	 *
-	 * @param list<array{"UID": int, "company_id": int, playlist_id:int, playlist_name:string, username:string, duration:int, playlist_mode: string,...}> $currentFilterResults
+	 * @param list<array{"UID": int, "company_id": int, playlist_id:int, playlist_name:string, username?:string|null, duration:int, playlist_mode: string,...}> $currentFilterResults
 	 * @param list<HeaderField> $fields
 	 * @return list<array<string,mixed>>
 	 * @throws CoreException
@@ -82,7 +82,8 @@ class DatatablePreparer extends AbstractDatatablePreparer
 						);
 						break;
 					case 'UID':
-						$resultElements['is_UID'] = $this->prepareService->getBodyPreparer()->formatUID($playlist['UID'], $playlist['username']);
+						// the owner may not exist any more
+						$resultElements['is_UID'] = $this->prepareService->getBodyPreparer()->formatUID($playlist['UID'], $playlist['username'] ?? '');
 						break;
 					case 'duration':
 						$resultElements['is_text'] = $this->prepareService->getBodyPreparer()->formatText($this->convertSeconds((int) $playlist['duration']));

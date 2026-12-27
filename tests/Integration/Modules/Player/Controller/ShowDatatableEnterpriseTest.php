@@ -68,7 +68,7 @@ class ShowDatatableEnterpriseTest extends PlayerControllerTestCase
 		$conditions = new FilterConditions();
 
 		$orchestrator = new Orchestrator(
-			new DatatableBuilder($this->container->get(BuildService::class), $parameters, $acl, $translator),
+			new DatatableBuilder($this->container->get(BuildService::class), $parameters, $acl, $translator, $this->container->get(UsersService::class)),
 			new DatatablePreparer($this->container->get(PrepareService::class), $parameters, $this->container->get(TimeUnitsCalculator::class), $translator, new DateTimeZone('UTC')),
 			new PlayerDatatableService(
 				new PlayerFilterDefinition($conditions, $this->connection->getDatabasePlatform()),

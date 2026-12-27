@@ -94,7 +94,7 @@ class ShowDatatableControllerTest extends PlayerControllerTestCase
 		$data = $this->list()->getTemplateData();
 
 		static::assertSame('player/datatable', $this->list()->getTemplate());
-		static::assertSame(['last_access', 'player_name', 'model', 'playlist_id'], array_column($data['elements_result_header'], 'CONTROL_NAME'));
+		static::assertSame(['last_access', 'player_name', 'UID', 'model', 'playlist_id'], array_column($data['elements_result_header'], 'CONTROL_NAME'));
 		static::assertSame(['LANG_PLAYLIST', 'LANG_SELECT_PLAYLIST', 'LANG_PLAYLIST_NOT_FOUND', 'LANG_SAVE', 'LANG_UNASSIGN_PLAYLIST', 'LANG_CLOSE', 'LANG_GOTO_PLAYLIST', 'LANG_PUSH_PLAYLIST', 'LANG_PREVIEW', 'LANG_MASTER_DATA', 'LANG_SCREEN_TIMES', 'LANG_REPORTS', 'LANG_DEVICE_MANAGEMENT', 'LANG_SHARE', 'LANG_PLAYER_DELETE', 'LANG_PLAYER_DELETE_CONFIRM'], array_keys($data['player_actions_contextmenu']));
 		foreach ($data['player_actions_contextmenu'] as $key => $text)
 			static::assertNotSame('', $text, $key);
@@ -218,7 +218,7 @@ class ShowDatatableControllerTest extends PlayerControllerTestCase
 		$this->lastAccessSecondsAgo(1, 10);
 		$this->lastAccessSecondsAgo(2, 5000);
 
-		static::assertSame(['player_name', 'model', 'location_zip', 'location_city'], array_column($this->list()->getTemplateData()['form_element'], 'LANG_ELEMENT_NAME'));
+		static::assertSame(['player_name', 'model', 'location_zip', 'location_city', 'UID'], array_column($this->list()->getTemplateData()['form_element'], 'LANG_ELEMENT_NAME'));
 		static::assertSame([1, 2, 3, 4], $this->idsOf(['activity' => 'active']));
 	}
 

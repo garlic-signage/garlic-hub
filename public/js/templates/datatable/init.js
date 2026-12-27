@@ -26,9 +26,12 @@ import {UnitShareDialog} from "../../core/UnitShareDialog.js";
 import {UnitVersionsDialog} from "../../core/UnitVersionsDialog.js";
 import {ActionsContextMenu} from "../../core/ContextMenu/ActionsContextMenu.js";
 import {Utils} from "../../core/Utils.js";
+import {OwnerFilter} from "../../core/OwnerFilter.js";
 
 document.addEventListener("DOMContentLoaded", function()
 {
+	OwnerFilter.init();
+
 	const templatesService                   = new TemplatesService(new FetchClient());
 	const templatesActionsContextMenuFactory = new TemplatesActionsContextMenuFactory(
 		new FlashMessageHandler(),

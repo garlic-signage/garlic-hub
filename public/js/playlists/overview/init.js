@@ -25,9 +25,12 @@ import {FlashMessageHandler} from "../../core/FlashMessageHandler.js";
 import {UnitShareDialog} from "../../core/UnitShareDialog.js";
 import {UnitVersionsDialog} from "../../core/UnitVersionsDialog.js";
 import {ActionsContextMenu} from "../../core/ContextMenu/ActionsContextMenu.js";
+import {OwnerFilter} from "../../core/OwnerFilter.js";
 
 document.addEventListener("DOMContentLoaded", function()
 {
+	OwnerFilter.init();
+
  	const createContextMenu = new CreateContextMenu(
 		document.getElementById("createUnitAction"),
 		document.getElementById("playlistContextMenuTemplate")

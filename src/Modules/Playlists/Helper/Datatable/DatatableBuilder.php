@@ -33,6 +33,7 @@ use App\Framework\Utils\Html\FieldType;
 use App\Modules\Playlists\Helper\PlaylistMode;
 use App\Modules\Playlists\Services\AclValidator;
 use App\Modules\Playlists\Services\PlaylistRelease;
+use App\Shared\User\UsersService;
 use Doctrine\DBAL\Exception;
 
 /**
@@ -43,7 +44,7 @@ use Doctrine\DBAL\Exception;
  */
 class DatatableBuilder extends AbstractDatatableBuilder
 {
-	public function __construct(BuildService $buildService, Parameters $parameters, AclValidator $aclValidator, Translator $translator, private readonly PlaylistRelease $playlistRelease)
+	public function __construct(BuildService $buildService, Parameters $parameters, AclValidator $aclValidator, Translator $translator, private readonly UsersService $usersService, private readonly PlaylistRelease $playlistRelease)
 	{
 		parent::__construct($buildService, $parameters, $aclValidator, $translator);
 	}
@@ -97,7 +98,7 @@ class DatatableBuilder extends AbstractDatatableBuilder
 				'title' => $this->translator->translate('owner', 'main'),
 				'label' => $this->translator->translate('owner', 'main'),
 				'value' => $this->parameters->getValueOfParameter(BaseParameters::PARAMETER_UID),
-				'data-label' => ''
+				'data-label' => $this->usersService->findUsername((int) $this->parameters->getValueOfParameter(BaseParameters::PARAMETER_UID))
 			]);
 		}
 		$allowedPlaylistModes = $this->determineAllowedPlaylistModes();

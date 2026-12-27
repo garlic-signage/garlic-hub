@@ -145,6 +145,21 @@ class UsersService extends AbstractBaseService
 	}
 
 	/**
+	 * The name for the owner field of the overviews, empty without an owner.
+	 *
+	 * @throws Exception
+	 */
+	public function findUsername(int $UID): string
+	{
+		if ($UID <= 0)
+			return '';
+
+		$username = $this->getUserById($UID)->getMain()['username'] ?? '';
+
+		return is_string($username) ? $username : '';
+	}
+
+	/**
 	 * Must not fail silently, otherwise changed rights would stay in the cache for up to one day.
 	 *
 	 * @throws CoreException

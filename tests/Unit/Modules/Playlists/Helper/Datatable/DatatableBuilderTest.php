@@ -39,6 +39,7 @@ use App\Modules\Playlists\Helper\Datatable\Parameters;
 use App\Modules\Playlists\Services\AclValidator;
 use App\Modules\Playlists\Services\PlaylistRelease;
 use Defuse\Crypto\Key;
+use App\Shared\User\UsersService;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -80,7 +81,7 @@ class DatatableBuilderTest extends TestCase
 			new ResultsBuilder()
 		);
 		$this->playlistReleaseStub = $this->createStub(PlaylistRelease::class);
-		$this->builder = new DatatableBuilder($this->buildService, $this->parameters, $this->aclValidatorStub, $translator, $this->playlistReleaseStub);
+		$this->builder = new DatatableBuilder($this->buildService, $this->parameters, $this->aclValidatorStub, $translator, $this->createStub(UsersService::class), $this->playlistReleaseStub);
 	}
 
 	/**
@@ -100,14 +101,14 @@ class DatatableBuilderTest extends TestCase
 	}
 
 	#[Group('units')]
-	public function testTheCoreEditionAddsNoParameters(): void
+	public function testTheCoreEditionAddsOnlyTheOwnerForTheModuleAdmin(): void
 	{
 		$this->edition(Config::PLATFORM_EDITION_CORE);
 		$this->aclValidatorStub->method('isModuleAdmin')->willReturn(true);
 
 		$this->builder->configureParameters(123);
 
-		static::assertFalse($this->parameters->hasParameter('UID'));
+		static::assertTrue($this->parameters->hasParameter('UID'));
 		static::assertFalse($this->parameters->hasParameter('company_id'));
 	}
 

@@ -38,6 +38,7 @@ use App\Modules\Templates\Helper\Datatable\DatatableBuilder;
 use App\Modules\Templates\Helper\Datatable\Parameters;
 use App\Modules\Templates\Services\AclValidator;
 use Defuse\Crypto\Key;
+use App\Shared\User\UsersService;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -71,7 +72,7 @@ class DatatableBuilderTest extends TestCase
 			new PaginatorBuilder(),
 			new ResultsBuilder()
 		);
-		$this->builder = new DatatableBuilder($this->buildService, $this->parameters, $this->aclValidatorStub, $translator);
+		$this->builder = new DatatableBuilder($this->buildService, $this->parameters, $this->aclValidatorStub, $translator, $this->createStub(UsersService::class));
 	}
 
 	private function edition(string $edition): void
@@ -91,14 +92,14 @@ class DatatableBuilderTest extends TestCase
 	}
 
 	#[Group('units')]
-	public function testTheCoreEditionAddsNoParameters(): void
+	public function testTheCoreEditionAddsOnlyTheOwnerForTheModuleAdmin(): void
 	{
 		$this->edition(Config::PLATFORM_EDITION_CORE);
 		$this->aclValidatorStub->method('isModuleAdmin')->willReturn(true);
 
 		$this->builder->configureParameters(1);
 
-		static::assertFalse($this->parameters->hasParameter('UID'));
+		static::assertTrue($this->parameters->hasParameter('UID'));
 		static::assertFalse($this->parameters->hasParameter('company_id'));
 	}
 

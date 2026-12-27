@@ -63,20 +63,26 @@ abstract class AbstractDatatableBuilder
 	abstract public function buildTitle(): void;
 
 	/**
-	 * Adds the filter parameters which are not available in the core edition.
-	 * Owner and company filters are only added for module and sub admins.
+	 * The owner is a column and a filter for the module admins in every edition. The sub admins, the companies
+	 * and the module specific parameters are not available in the core edition.
 	 *
 	 * @throws CoreException
 	 * @throws Exception
 	 */
 	public function configureParameters(int $UID): void
 	{
+		$isModuleAdmin = $this->aclValidator->isModuleAdmin($UID);
 		if ($this->aclValidator->getConfig()->getEdition() === Config::PLATFORM_EDITION_CORE)
+		{
+			if ($isModuleAdmin)
+				$this->parameters->addOwner();
+
 			return;
+		}
 
 		$this->addModuleParameters();
 
-		if ($this->aclValidator->isModuleAdmin($UID) || $this->aclValidator->isSubAdmin($UID))
+		if ($isModuleAdmin || $this->aclValidator->isSubAdmin($UID))
 		{
 			$this->parameters->addOwner();
 			$this->parameters->addCompany();

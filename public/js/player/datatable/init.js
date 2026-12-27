@@ -27,9 +27,12 @@ import {PreviewOverlay} from "./PreviewOverlay.js";
 import {WaitOverlay} from "../../core/WaitOverlay.js";
 import {UnitShareDialog} from "../../core/UnitShareDialog.js";
 import {ActionsContextMenu} from "../../core/ContextMenu/ActionsContextMenu.js";
+import {OwnerFilter} from "../../core/OwnerFilter.js";
 
 document.addEventListener("DOMContentLoaded", function()
 {
+	OwnerFilter.init();
+
 	const playerService       = new PlayerService(new FetchClient())
 	const flashMessageHandler = new FlashMessageHandler("body");
 

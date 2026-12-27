@@ -4,7 +4,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.results-listing .playlist_name {width:59%;}
+.results-listing .playlist_name {width:45%;}
 .results-listing .UID {width:20%;}
 .results-listing .playlist_mode {width:7%;}
 .results-listing .duration {width:7%;}

@@ -30,6 +30,7 @@ use App\Framework\Utils\Datatable\BuildService;
 use App\Framework\Utils\FormParameters\BaseParameters;
 use App\Framework\Utils\Html\FieldType;
 use App\Modules\Player\Services\AclValidator;
+use App\Shared\User\UsersService;
 
 /**
  * Manages the building process of a datatable for UI representation.
@@ -37,7 +38,7 @@ use App\Modules\Player\Services\AclValidator;
  */
 class DatatableBuilder extends AbstractDatatableBuilder
 {
-	public function __construct(BuildService $buildService, Parameters $parameters, AclValidator $aclValidator, Translator $translator)
+	public function __construct(BuildService $buildService, Parameters $parameters, AclValidator $aclValidator, Translator $translator, private readonly UsersService $usersService)
 	{
 		parent::__construct($buildService, $parameters, $aclValidator, $translator);
 	}
@@ -118,7 +119,7 @@ class DatatableBuilder extends AbstractDatatableBuilder
 				'title' => $this->translator->translate('owner', 'main'),
 				'label' => $this->translator->translate('owner', 'main'),
 				'value' => $this->parameters->getValueOfParameter(BaseParameters::PARAMETER_UID),
-				'data-label' => ''
+				'data-label' => $this->usersService->findUsername((int) $this->parameters->getValueOfParameter(BaseParameters::PARAMETER_UID))
 			]);
 		}
 

@@ -5,11 +5,11 @@
     text-overflow: ellipsis;
 }
 .results-listing .last_access {width:15%;}
-.results-listing .player_name {width:35%;}
+.results-listing .player_name {width:30%;}
 .results-listing .UID {width:15%;}
 .results-listing .status {width:5%;}
 .results-listing .model {width:10%;}
-.results-listing .playlist_id {width:35%;}
+.results-listing .playlist_id {width:20%;}
 .results-listing .actions {min-width:1rem;}
 
 .player-active{background: url("/images/bullets/green.png") no-repeat 0 center;padding-left:20px;}

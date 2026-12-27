@@ -66,7 +66,7 @@ class DatatablePreparer extends AbstractDatatablePreparer
 	 *      template_id: int,
 	 *      type: string,
 	 *      name:string,
-	 *      username:string,
+	 *      username?:string|null,
 	 *     ...}> $currentFilterResults
 	 * @param list<HeaderField> $fields
 	 * @param int $currentUID
@@ -93,7 +93,8 @@ class DatatablePreparer extends AbstractDatatablePreparer
 				switch ($innerKey)
 				{
 					case 'UID':
-						$resultElements['is_UID'] = $this->prepareService->getBodyPreparer()->formatUID($template['UID'], $template['username']);
+						// the owner may not exist any more
+						$resultElements['is_UID'] = $this->prepareService->getBodyPreparer()->formatUID($template['UID'], $template['username'] ?? '');
 						break;
 					case 'type':
 						$resultElements['is_text'] = $this->prepareService->getBodyPreparer()->formatText($typeNames[$template['type']] ?? (string) $template['type']);

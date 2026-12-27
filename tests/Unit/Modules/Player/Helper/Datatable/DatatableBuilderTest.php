@@ -37,6 +37,7 @@ use App\Modules\Player\Helper\Datatable\DatatableBuilder;
 use App\Modules\Player\Helper\Datatable\Parameters;
 use App\Modules\Player\Services\AclValidator;
 use Defuse\Crypto\Key;
+use App\Shared\User\UsersService;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\MemorySession;
@@ -73,7 +74,7 @@ class DatatableBuilderTest extends TestCase
 			new PaginatorBuilder(),
 			new ResultsBuilder()
 		);
-		$this->builder = new DatatableBuilder($this->buildService, $this->parameters, $this->createStub(AclValidator::class), $translator);
+		$this->builder = new DatatableBuilder($this->buildService, $this->parameters, $this->createStub(AclValidator::class), $translator, $this->createStub(UsersService::class));
 	}
 
 	/**

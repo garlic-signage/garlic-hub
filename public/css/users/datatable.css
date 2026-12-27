@@ -1,8 +1,15 @@
-.results-listing .username {width:15%;}
+.results-listing li
+{
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.results-listing .username {width:45%;}
 .results-listing .firstname {width:15%;}
 .results-listing .surname {width:15%;}
 .results-listing .company_name {width:15%;}
 .results-listing .created_at {width:15%;}
 .results-listing .status {width:15%;}
+.results-listing .actions {width:5%;min-width:7rem;}
 
 .results-listing .delete-user {cursor:pointer;}

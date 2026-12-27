@@ -68,7 +68,7 @@ class ShowDatatableControllerTest extends TemplatesControllerTestCase
 		$data = $page->getTemplateData();
 
 		static::assertSame('templates/datatable', $page->getTemplate());
-		static::assertSame(['name', 'type', 'used'], array_column($data['elements_result_header'], 'CONTROL_NAME'));
+		static::assertSame(['name', 'type', 'UID', 'used'], array_column($data['elements_result_header'], 'CONTROL_NAME'));
 		static::assertSame('/templates/settings/canvas', $data['has_add']['ELEMENTS_ADD_LINK']);
 		static::assertSame(['LANG_COMPOSE', 'LANG_SETTINGS', 'LANG_COPY', 'LANG_SHARE', 'LANG_VERSIONS', 'LANG_TEMPLATE_DELETE', 'LANG_TEMPLATE_DELETE_CONFIRM'], array_keys($data['templates_actions_contextmenu']));
 		foreach ($data['templates_actions_contextmenu'] as $key => $text)
@@ -131,7 +131,7 @@ class ShowDatatableControllerTest extends TemplatesControllerTestCase
 
 		$rows = $this->list()->getTemplateData()['elements_results'];
 
-		static::assertSame(['0', '2', '0'], array_map(static fn(array $row): string => $row['elements_result_element'][2]['is_text']['CONTROL_ELEMENT_VALUE_TEXT'], $rows));
+		static::assertSame(['0', '2', '0'], array_map(static fn(array $row): string => $row['elements_result_element'][3]['is_text']['CONTROL_ELEMENT_VALUE_TEXT'], $rows));
 	}
 
 	public function testEveryTemplateHasTheContextMenu(): void

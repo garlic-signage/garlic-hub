@@ -101,7 +101,8 @@ class DatatablePreparer extends AbstractDatatablePreparer
 						);
 						break;
 					case 'UID':
-						$resultElements['is_UID'] = $this->prepareService->getBodyPreparer()->formatUID($player['UID'], $player['username']);
+						// the owner may not exist any more
+						$resultElements['is_UID'] = $this->prepareService->getBodyPreparer()->formatUID($player['UID'], $player['username'] ?? '');
 						break;
 					case 'status':
 						$title = $this->translator->translateArrayForOptions('status_selects', 'player')[$player['status']];

@@ -30,6 +30,7 @@ use App\Shared\Acl\AbstractAclValidator;
 use Doctrine\DBAL\Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\RecordingConfigLoader;
 use Tests\Support\MemorySession;
@@ -65,20 +66,23 @@ class AbstractDatatableBuilderTest extends TestCase
 	}
 
 	/**
-	 * The core edition has one user and no companies: no filter for the owner or the company.
+	 * The core edition has no companies and no sub admins: only the module admin gets the owner.
 	 *
 	 * @throws CoreException
 	 * @throws Exception
 	 */
 	#[Group('units')]
-	public function testTheCoreEditionAddsNothing(): void
+	#[TestWith([true, false, true])]
+	#[TestWith([false, true, false])]
+	#[TestWith([false, false, false])]
+	public function testTheCoreEditionAddsOnlyTheOwnerForTheModuleAdmin(bool $moduleAdmin, bool $subAdmin, bool $hasOwner): void
 	{
-		$builder = $this->builder(Config::PLATFORM_EDITION_CORE, true, true);
+		$builder = $this->builder(Config::PLATFORM_EDITION_CORE, $moduleAdmin, $subAdmin);
 
 		$builder->configureParameters(1);
 
 		static::assertFalse($builder->moduleParametersAdded);
-		static::assertFalse($this->parameters->hasParameter(BaseParameters::PARAMETER_UID));
+		static::assertSame($hasOwner, $this->parameters->hasParameter(BaseParameters::PARAMETER_UID));
 		static::assertFalse($this->parameters->hasParameter('company_id'));
 	}
 

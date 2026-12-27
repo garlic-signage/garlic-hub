@@ -96,6 +96,47 @@ class ShowDatatableControllerTest extends PlaylistsControllerTestCase
 		static::assertSame(['playlist_name', 'playlist_mode', 'duration', 'release_status'], array_column($data['elements_result_header'], 'CONTROL_NAME'));
 	}
 
+	/**
+	 * @param array<string,string|int> $query
+	 * @return list<string>
+	 */
+	private function ownersOf(array $query = []): array
+	{
+		return array_values(array_map(static fn(array $row): string => $row['elements_result_element'][1]['is_UID']['OWNER_NAME'], $this->list($query)->getTemplateData()['elements_results']));
+	}
+
+	public function testTheAdminSortsByTheNameOfTheOwner(): void
+	{
+		$this->actingAs(1);
+		// the order of the names is not the one of the numbers
+		$this->connection->executeStatement("UPDATE user_main SET username = 'zoe' WHERE UID = 2");
+
+		$owners = $this->ownersOf(['sort_column' => 'UID', 'sort_order' => 'ASC']);
+		$sorted = $owners;
+		sort($sorted);
+
+		static::assertContains('zoe', $owners);
+		static::assertContains('bernd', $owners);
+		static::assertSame($sorted, $owners);
+	}
+
+	public function testTheAdminFiltersByTheOwnerAndSeesTheNameInTheField(): void
+	{
+		$this->actingAs(1);
+
+		static::assertSame(['anna'], array_values(array_unique($this->ownersOf(['UID' => 2]))));
+		$fields = implode('', array_column($this->list(['UID' => 2])->getTemplateData()['form_element'], 'HTML_ELEMENT'));
+		static::assertStringContainsString('value="anna"', $fields);
+	}
+
+	public function testAPlaylistWithoutAnOwnerHasAnEmptyName(): void
+	{
+		$this->actingAs(1);
+		$this->connection->executeStatement('UPDATE playlists SET UID = 0 WHERE playlist_id = 1');
+
+		static::assertContains('', $this->ownersOf());
+	}
+
 	public function testTheAdminSeesAllPlaylistsAndTheUsersTheirOwn(): void
 	{
 		$this->actingAs(1);
