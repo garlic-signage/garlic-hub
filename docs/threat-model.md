@@ -147,6 +147,19 @@ The controls in the application:
   and resets, deleted units and restored versions. Only the module admin of
   `system` reads it.
 
+### AI providers: Design Decision
+
+The address of an AI provider may be internal (loopback, private network), because
+local models such as Ollama are the main use. The feature is off by default, users
+can enter an address only after an admin has released it.
+
+**Accepted risk.** A user with this release can make the server send requests to
+internal addresses and can tell open from closed ports. The block of link-local
+addresses can be bypassed by DNS rebinding. Release it only to trusted users.
+
+**Planned for 1.4.0.** An allowlist for internal addresses, requests pinned to the
+checked IP. Details: [ai.md](ai.md).
+
 ---
 
 ## 5. Player Authentication: Design Decision
@@ -308,6 +321,8 @@ closed with a reference to this section.
   that disclosure occurs.
 - Attacks requiring plaintext HTTP deployment, contrary to section 5.
 - Attacks requiring prior administrative access to the target account.
+- Requests to internal addresses through an AI provider, including port scans and
+  DNS rebinding (section 4).
 - Attacks requiring physical access to a player device.
 - Denial of service through raw request volume.
 - Vulnerabilities in third-party player firmware.
@@ -337,6 +352,7 @@ security issues:
 - Any cross-account access through the administrative interface.
 - Authentication or session handling defects on administrative routes.
 - Injection, traversal or deserialisation defects on any route.
+- Use of an own AI provider without the release by an admin, or reading confidential data of an internal service through one.
 - Privilege escalation between account roles, including the role editor and
   the share dialog of a unit.
 - A registration flow satisfiable by standards-compliant signage firmware that
