@@ -160,7 +160,7 @@ Technical building blocks without business knowledge.
 
 #### `src/Shared/`
 Business code every module needs.
-- `Acl/` — uniform access levels (module admin, sub admin, editor, viewer) used by all modules. `AclGrantService` is the only place which writes rights: the role bits in `user_acl` and the units shared with a role in `user_vip`. `AbstractUnitDatatableService` lists the own and the shared units, see [User Administration](docs/user-administration.md).
+- `Acl/` — uniform access levels (module admin, sub admin, editor, viewer) used by all modules. `OwnerCell` is the owner in the overviews of the modules, linked to his rights. `AclGrantService` is the only place which writes rights: the role bits in `user_acl` and the units shared with a role in `user_vip`. `AbstractUnitDatatableService` lists the own and the shared units, see [User Administration](docs/user-administration.md).
 - `Audit/` — the audit log: `AuditLog::record()` for rights, shares, settings, users, password changes and resets, deleted units, restored versions and failed logins, into `audit_log`. The container gives the `NullAuditLog` unless `Audit.enabled` and `Scheduler.enabled` are on; the task `audit.cleanup` of the module System deletes the entries older than `Audit.retention_days`.
 - `Firmware/` — `FirmwareProvider`: the files with software for players. The mediapool offers them, the player module hands them to the players; neither depends on the other.
 - `Layout/` — data of the main layout: main menu, user menu, tabs of the administration, language switch, flash messages, online help.
