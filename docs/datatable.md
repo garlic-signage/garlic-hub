@@ -36,8 +36,8 @@ return new PageResponse($templateData);
 ```
 
 1. **`configure()`** takes the UID from the `UserSession` and calls `Builder::configureParameters($UID)`.
-   Outside of the core edition this adds the module parameters (hook `addModuleParameters()`) and, for
-   module admins and sub admins, the owner and company filters.
+   Module admins get the owner (column and filter) in every edition. Outside of the core edition this also
+   adds the module parameters (hook `addModuleParameters()`), the company filter and both for sub admins.
 2. **`processSubmittedUserInput()`** calls `Builder::determineParameters()` and then
    `Service::loadDatatable()`.
    - The table fields are created first, because their sortable columns limit the sort parameter.
@@ -109,6 +109,19 @@ public function createTableFields(): static
   The field `id` and `name` are the parameter names.
 - `buildTitle()` sets the page title.
 
+### The owner filter
+
+Player, playlists and templates have an `AUTOCOMPLETE` field for the owner. Its parameter `UID` is a string:
+
+- **Number:** the user chosen from the suggestions, only his units are found.
+- **Text:** searched anywhere in the usernames, `*` is a wildcard. `FilterConditions::forField()` decides
+  between both, so a typed name of digits only counts as a number.
+
+`UsersService::findOwnerLabel()` gives the text which the field shows after filtering.
+`/js/core/OwnerFilter.js` connects the field with the suggestions, the `init.js` of the module calls
+`OwnerFilter.init()`. The suggestions come from `/async/users/find/` and follow the rights in the users module:
+who is not an admin there can still type a name. Sorting by `UID` sorts by the username.
+
 ## Preparer: the rows
 
 `prepareTableBody($rows, $fields, $currentUID)` returns one entry per row:
@@ -134,7 +147,7 @@ The `BodyPreparer` knows these cell types. The key of the cell decides which blo
 | `is_link` | `formatLink()` | `<a>` with href, id, class and title |
 | `is_button` | `formatButton()` | `<button>` |
 | `is_icon` | `formatIcon()` | `<i>` with icon class and title |
-| `is_UID` | `formatUID()` | owner name with `data-uid` |
+| `is_UID` | `formatUID()` | owner name as text, empty without an owner |
 
 Row actions (end of the row): `has_action` (`formatAction()`, a button handled by JS), `has_action_link`
 (`formatActionLink()`) and `has_delete` (`formatActionDelete()`).
