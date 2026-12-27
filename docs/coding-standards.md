@@ -307,6 +307,8 @@ all pages. A module only adds what its pages need in addition.
 - **Tabs** look the same everywhere: `.page-tabs` with `/js/core/PageTabs.js` in a page, `.tab-header` with `.tab-button` in a
   dialog, the areas of the administration by the layout. Do not style them in a module.
 - **Tables** outside of the [datatables](datatable.md) have the class `.data-table`, which looks like the overviews.
+- **Context menus** show all entries in the color of the text, only delete is red. An entry which opens a dialog ends with
+  " …", one which opens a page or acts at once does not.
 - **Fields and selects** have the same height by `theme-base.css`. Do not set a height or `line-height` in a module.
 - Another default of a color or of `--gh-surface-color` in the dark mode has to be changed in
   `App\Shared\Branding\BrandingStylesheet`, too (`BrandingStylesheetTest` checks it). Count up its `VERSION` then, so the

@@ -271,7 +271,8 @@ footer nav ul #compile_time {margin-left: auto;}
     gap: 8px;
     white-space: nowrap;
 }
-.context-menu li a{width:100%;}
+/* pages and dialogs look the same, "…" marks the entries which open a dialog */
+.context-menu li a {display: flex; align-items: center; gap: 8px; width: 100%; color: inherit;}
 
 .context-menu .delete {
     border-top: 1px solid var(--gh-border-color);
