@@ -83,7 +83,7 @@ class ColorTest extends TestCase
 	#[Group('units')]
 	public function testADarkColorIsLightenedForADarkBackground(): void
 	{
-		$background = $this->color('#1e242a');
+		$background = $this->color('#202020');
 
 		static::assertSame('#ffdd00', $this->color('#ffdd00')->lightenFor($background, 4.5)->toHex());
 		$lightened = $this->color('#000080')->lightenFor($background, 4.5);

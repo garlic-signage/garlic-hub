@@ -26,21 +26,23 @@
 :root
 {
     color-scheme: light dark;
-    --gh-body-bg: #F7FAFC;
+    --gh-body-bg: #f5f5f5;
     --gh-surface-color: #fff;
     --gh-input-bg: #fff;
-    --gh-form-background: #eee;
-    --gh-input-placeholder: #888;
-    --gh-border-color: #aaa;
+    --gh-form-background: #ededed;
+    --gh-box-bg: #f4f4f4;
+    --gh-box-border-color: #d8d8d8;
+    --gh-input-placeholder: #686868;
+    --gh-border-color: #aaaaaa;
     --gh-border-color-hover: #000;
-    --gh-item-hover: #888;
-    --gh-button-bg: #ddd;
+    --gh-item-hover: #cacaca;
+    --gh-button-bg: #dedede;
     --gh-hover-bg: #f0f0f0;
-    --gh-table-header-bg: #e0eaf4;
+    --gh-table-header-bg: #e7e7e7;
     --gh-primary-color: #03393a;
-    --gh-secondary-color: #007a50;
+    --gh-secondary-color: #7b3b5c;
     --gh-on-secondary-color: #fff;
-    --gh-third-color: rgba(0, 122, 80, 0.32);
+    --gh-third-color: rgba(123, 59, 92, 0.32);
     --gh-accent-color: #007a50;
     --gh-accent-hover-color: #006140;
     --gh-on-accent-color: #fff;
@@ -50,13 +52,13 @@
     --gh-warning-color: #c77700;
     --gh-info-color: #0a6c9c;
     --gh-danger-color: #c0392b;
-    --gh-light-color: #f2f3f6;
+    --gh-light-color: #f2f2f2;
     --gh-dark-color: #000;
     --gh-link-color: #000;
     --gh-link-hover-color: #000;
     --gh-link-visited-color: #000;
     --gh-link-text-color: #066b6c;
-    --gh-primary-bgcolor: rgba(0, 122, 80, 0.05);
+    --gh-primary-bgcolor: rgba(123, 59, 92, 0.05);
     --gh-logo: url("/images/logo.svg");
     --gh-border-radius: 6px;
     --gh-font-size: 16px;
@@ -66,13 +68,13 @@
     --gh-font-icons: Bootstrap-Icons;
     --gh-box-shadow: 0 8px 16px 0 rgba(0,0,0,0.2);
     --gh-success-bg: #e6f4ec;
-    --gh-success-fg: #1a7f44;
+    --gh-success-fg: #187640;
     --gh-warning-bg: #fdf0e0;
-    --gh-warning-fg: #c77700;
+    --gh-warning-fg: #8f5400;
     --gh-info-bg:    #e3f0f7;
     --gh-info-fg:    #0a6c9c;
     --gh-danger-bg:  #f9e7e5;
-    --gh-danger-fg:  #c0392b;
+    --gh-danger-fg:  #b53427;
 }
 
 /* Dark Mode */
@@ -80,23 +82,27 @@
 {
     :root
     {
-        --gh-body-bg: #14181c;
-        --gh-surface-color: #1e242a;
-        --gh-input-bg: #232b32;
-        --gh-form-background: #1a2025;
-        --gh-input-placeholder: #8a939c;
-        --gh-border-color: #3a434d;
-        --gh-border-color-hover: #6b7884;
-        --gh-item-hover: #6b7884;
-        --gh-button-bg: #2a323a;
-        --gh-hover-bg: #2a323a;
-        --gh-table-header-bg: #232c34;
-        --gh-primary-text-color: #e6e8ea;
-        --gh-light-color: #1e242a;
-        --gh-dark-color: #e6e8ea;
+        /* the levels, from dark to light: page, card (surface), box, input */
+        --gh-body-bg: #101010;
+        --gh-surface-color: #202020;
+        --gh-input-bg: #393939;
+        --gh-form-background: #1c1c1c;
+        --gh-box-bg: #2b2b2b;
+        --gh-box-border-color: #3f3f3f;
+        --gh-input-placeholder: #ababab;
+        --gh-border-color: #585858;
+        --gh-border-color-hover: #767676;
+        --gh-item-hover: #4d4d4d;
+        --gh-button-bg: #2f2f2f;
+        --gh-hover-bg: #2f2f2f;
+        --gh-table-header-bg: #292929;
+        --gh-primary-text-color: #d7d7d7;
+        --gh-light-color: #202020;
+        --gh-dark-color: #d7d7d7;
         --gh-link-text-color: #4db8b9;
-        --gh-secondary-color: #1a9e6a;
-        --gh-primary-bgcolor: rgba(0, 122, 80, 0.12);
+        --gh-secondary-color: #a85f83;
+        --gh-third-color: rgba(168, 95, 131, 0.32);
+        --gh-primary-bgcolor: rgba(168, 95, 131, 0.12);
         --gh-box-shadow: 0 8px 16px 0 rgba(0,0,0,0.6);
 
         --gh-success-bg: #16301f;
@@ -106,6 +112,6 @@
         --gh-success-fg: #4cc47e;
         --gh-warning-fg: #e0a04a;
         --gh-info-fg:    #4ba8d6;
-        --gh-danger-fg:  #e06a5e;
+        --gh-danger-fg:  #ee8a7f;
     }
 }

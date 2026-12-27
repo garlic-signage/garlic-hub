@@ -13,7 +13,7 @@
 	border-bottom: 1px solid var(--gh-border-color);
 }
 
-hr{height: 2px; width:100%; background: #000;padding:0; margin:0;}
+hr{height: 2px; width:100%; background: var(--gh-border-color);padding:0; margin:0;}
 	#inserts {padding:0 1em 0 0; border-right:2px solid var(--gh-primary-text-color);}
 	#properties {margin-left:1em;}
 	#properties > ul
@@ -66,6 +66,7 @@ hr{height: 2px; width:100%; background: #000;padding:0; margin:0;}
     .action-group select, .action-group input {font-size:0.8rem}
     .action-group button {font-size:1.1rem; padding:0 4px;width: 30px;height: 26px;}
 	.svg_button {display: flex; justify-content: center; align-items:center;width:30px;height: 26px}
+	.svg_button svg, .template_edit_dropdown_file_input svg {fill: currentColor;}
 	input.color_button
 	{
 		width: 30px;
@@ -117,14 +118,14 @@ hr{height: 2px; width:100%; background: #000;padding:0; margin:0;}
 	box-shadow:      0 1px 5px hsl(300deg 15% 25% / 30%) inset;
 	padding:         0.5em 1em;
 	border-radius:   5px;
-	border:          1px solid #aaa;
-	background:      #ccc;
+	border:          1px solid var(--gh-border-color);
+	background:      var(--gh-button-bg);
 }
 
 .template_edit_dropdown_file_input:hover
 {
-	color:  #000;
-	border: 1px solid #000;
+	color:  var(--gh-primary-text-color);
+	border: 1px solid var(--gh-border-color-hover);
 }
 .canvas-container{var(--gh-body-bg);}
 label:has(+ input:disabled), input:disabled{opacity: 0.5; pointer-events: none;}
@@ -136,7 +137,7 @@ label:has(+ input:disabled), input:disabled{opacity: 0.5; pointer-events: none;}
 
 /* the check of the design: the number of hints on the button, the list below it */
 #designCheckButton {position: relative;}
-#designCheckButton .design-check-count {position: absolute; top: -6px; right: -6px; min-width: 1.2em; padding: 0 0.25em; border-radius: 0.6em; background: #d97706; color: #fff; font-size: 0.7rem; line-height: 1.2em;}
+#designCheckButton .design-check-count {position: absolute; top: -6px; right: -6px; min-width: 1.2em; padding: 0 0.25em; border-radius: 0.6em; background: #b45309; color: #fff; font-size: 0.7rem; line-height: 1.2em;}
 .design-check-list {width: 34rem; padding: 0.75rem;}
 .design-check-list p {margin: 0;}
 .design-check-list ul {margin: 0; padding: 0 0 0 1rem;}
@@ -173,7 +174,7 @@ label:has(+ input:disabled), input:disabled{opacity: 0.5; pointer-events: none;}
 #objectList {flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0;}
 #objectList li {display: flex; align-items: center; gap: 0.4em; padding: 0.25em; white-space: nowrap;}
 #objectList li span {flex: 1; overflow: hidden; text-overflow: ellipsis;}
-#objectList li:hover {background-color: #888; color: #fff; cursor: pointer;}
-#objectList li.active {background-color: #d3d3d3; font-weight: bold;}
+#objectList li:hover {background-color: var(--gh-box-border-color); cursor: pointer;}
+#objectList li.active {background-color: var(--gh-box-border-color); box-shadow: inset 3px 0 0 var(--gh-accent-color); font-weight: bold;}
 #objectList li.unselectable {opacity: 0.5;}
 #objectList li.unselectable:hover, #objectList li.object-list-empty:hover {background-color: transparent; color: inherit; cursor: default;}

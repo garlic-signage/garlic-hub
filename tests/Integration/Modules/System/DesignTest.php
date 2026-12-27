@@ -46,7 +46,7 @@ use Tests\Integration\Support\ContainerTestCase;
 #[Group('acl')]
 class DesignTest extends ContainerTestCase
 {
-	private const array DEFAULTS = ['accent_color' => '#007a50', 'secondary_color' => '#007a50', 'link_color' => '#066b6c'];
+	private const array DEFAULTS = ['accent_color' => '#007a50', 'secondary_color' => '#7b3b5c', 'link_color' => '#066b6c'];
 
 	private string $systemDir;
 	private string $brandingDir;
@@ -188,16 +188,16 @@ class DesignTest extends ContainerTestCase
 		$this->store(['link_color' => '#c00000']);
 		$file = $this->brandingDir . '/design.css';
 		$css  = (string) file_get_contents($file);
-		static::assertStringStartsWith("/* revision 1, version 1 */\n", $css);
+		static::assertStringStartsWith("/* revision 1, version 2 */\n", $css);
 
-		foreach (["/* revision 0, version 1 */\nold", "/* revision 1, version 0 */\nold"] as $old)
+		foreach (["/* revision 0, version 2 */\nold", "/* revision 1, version 0 */\nold"] as $old)
 		{
 			file_put_contents($file, $old);
 			$this->layout();
 			static::assertSame($css, file_get_contents($file));
 		}
 
-		file_put_contents($file, "/* revision 1, version 1 */\ncurrent");
+		file_put_contents($file, "/* revision 1, version 2 */\ncurrent");
 		$this->layout();
 		static::assertStringEndsWith('current', (string) file_get_contents($file), 'The current one is not written with every page.');
 	}
@@ -285,7 +285,7 @@ class DesignTest extends ContainerTestCase
 
 		static::assertInstanceOf(PageResponse::class, $page);
 		$data = $page->getTemplateData();
-		static::assertSame(['accent_color' => '#c00000', 'secondary_color' => '#007a50', 'link_color' => '#066b6c'], array_column($data['colors'], 'VALUE', 'NAME'));
+		static::assertSame(['accent_color' => '#c00000', 'secondary_color' => '#7b3b5c', 'link_color' => '#066b6c'], array_column($data['colors'], 'VALUE', 'NAME'));
 		static::assertSame(['logo' => 'keep', 'favicon' => ''], array_column($data['images'], 'VALUE', 'NAME'));
 		static::assertSame(['/var/branding/logo-1.png', '/images/logo.svg'], array_column($data['images'], 'URL'));
 	}

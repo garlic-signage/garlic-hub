@@ -52,7 +52,7 @@ main .composer-header
 
 .playlist-item {width:100%;margin: 0.5rem 0; padding:0.5rem;display:flex; gap:0.5rem; background-color:var(--gh-button-bg); }
 .playlist-item:hover, .playlist-item:nth-child(2n+1):hover {background-color:var(--gh-item-hover); }
-.playlist-item:nth-child(2n+1) {background-color: var(--gh-border-color);}
+.playlist-item:nth-child(2n+1) {background-color: var(--gh-box-border-color);}
     .playlist-item img{width:100px; height:100px;object-fit: cover;}
     .playlist-item img.thumbnail{-webkit-touch-callout: none; user-select: none;}
 
@@ -130,11 +130,11 @@ main .composer-header
     .playlist-settings {display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; padding: 1rem;}
     .playlist-settings input[type="checkbox"] {justify-self: start;}
     .playlist-settings select {width: 100%; min-width: 0;}
-    .playlist-settings .settings-error {grid-column: 1 / -1; margin: 0; color: var(--gh-danger-color);}
+    .playlist-settings .settings-error {grid-column: 1 / -1; margin: 0; color: var(--gh-danger-fg);}
 #editItemDialog{width:40%; min-width:min(40rem, 92vw);}
 #editItemContent{padding:1rem;}
 #editItemContent ul{list-style: none;padding:0;margin:0;}
-#editItemErrorMessage {color:red;}
+#editItemErrorMessage {color: var(--gh-danger-fg);}
 /* fill with AI: the theme and the suggestion with ticks */
 .ai-fill {display: grid; grid-template-columns: auto 1fr; gap: 0.5rem; align-items: center; padding: 0.5rem;}
     .ai-fill button {grid-column: 2; justify-self: start;}

@@ -1,6 +1,6 @@
 /* the rights page of a user: one tab per module (.page-tabs in theme-base.css) */
 
-#userRights fieldset {border: 0; padding: 0; margin: 0 0 1rem 0;}
+#userRights fieldset {border: 0; background: none; padding: 0; margin: 0 0 1rem 0;}
 #userRights .rights-roles {display: flex; flex-wrap: wrap; gap: 1.5rem;}
 #userRights .rights-units legend {font-weight: bold; margin-bottom: 0.5rem;}
 #userRights .rights-add-unit {display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;}

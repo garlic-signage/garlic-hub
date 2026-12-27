@@ -116,7 +116,7 @@ label:has(input:disabled)
     bottom: 0;
     opacity: 0.8;
 }
-#progressBar {width: 0;padding:0.25em; background: var(--gh-success-fg); height: 100%; text-align: center; color: white;}
+#progressBar {width: 0;padding:0.25em; background: var(--gh-success-color); height: 100%; text-align: center; color: white;}
 
 .wrapVideoElements
 {
@@ -210,7 +210,7 @@ label:has(input:disabled)
     z-index: 2;
     width: 25px;
     height: 25px;
-    background-color: white;
+    background-color: var(--gh-surface-color);
     text-align: center;
     padding: 0;
 }

@@ -146,13 +146,13 @@ export class WallclockEdit extends BaseTypes
 		ar.iso_date  = this.#editDatetime.value;
 		if (ar.iso_date === "")
 		{
-			this.#editDatetime.style.color = "red";
+			this.#editDatetime.style.color = "var(--gh-danger-fg)";
 			// Stryker disable next-line BooleanLiteral: nothing reads it yet
 			this.#has_save_errors = true;
 		}
 		else
 		{
-			this.#editDatetime.style.color = "black";
+			this.#editDatetime.style.color = "";
 		}
 
 		// datetime-local did not commit seconds when 0. Let's add it here to get a valid ISO date.

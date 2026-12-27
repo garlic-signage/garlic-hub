@@ -10,8 +10,8 @@
 }
     .media-list-grid-view .media-item
     {
-        background-color: #f9f9f9;
-        border: 1px solid #ddd;
+        background-color: var(--gh-box-bg);
+        border: 1px solid var(--gh-box-border-color);
         border-radius: var(--gh-border-radius);
         overflow: hidden;
         position: relative;
@@ -42,7 +42,7 @@
         left: 5px;
         font-size: 1.4em;
         text-align: center;
-        background-color: #eee;
+        background-color: var(--gh-box-bg);
         padding:0;
         margin:0;
         line-height:0;
@@ -56,7 +56,7 @@
         right: 5px;
         font-size: 1.4em;
         text-align: center;
-        background-color: #eee;
+        background-color: var(--gh-box-bg);
         padding:0;
         margin:0;
         line-height:0;
@@ -70,7 +70,7 @@
         right:35px;
         font-size: 1.4em;
         text-align: center;
-        background-color: #eee;
+        background-color: var(--gh-box-bg);
         padding:0;
         margin:0;
         line-height:0;
@@ -79,7 +79,7 @@
     .media-list-grid-view .media-item figure .media-menu:hover
     {
         cursor: pointer;
-        border:1px solid #000;
+        border:1px solid var(--gh-border-color-hover);
     }
 
     .media-list-grid-view .media-info

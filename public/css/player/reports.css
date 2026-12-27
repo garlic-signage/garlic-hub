@@ -12,9 +12,9 @@
 .report-table .thumbnail {width: 56px; height: 40px; text-align: center;}
 .report-table .thumbnail img {max-width: 56px; max-height: 40px; vertical-align: middle;}
 .report-table .details {white-space: pre-line; font-size: 0.85rem;}
-.report-table .incomplete {color: var(--gh-warning-color); font-weight: bold;}
-.event-type.warning {color: var(--gh-warning-color); font-weight: bold;}
-.event-type:is(.error, .critical, .fatal) {color: var(--gh-danger-color); font-weight: bold;}
+.report-table .incomplete {color: var(--gh-warning-fg); font-weight: bold;}
+.event-type.warning {color: var(--gh-warning-fg); font-weight: bold;}
+.event-type:is(.error, .critical, .fatal) {color: var(--gh-danger-fg); font-weight: bold;}
 .report-chart {position: relative; height: 16rem; margin-bottom: 2rem;}
 .report-chart.pie {height: 20rem;}
 .report-values {display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin: 1rem 0 2rem 0;}

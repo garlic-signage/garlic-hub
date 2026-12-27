@@ -36,7 +36,7 @@ export class ToggleButton
 		}
 		if (type === "active")
 		{
-			this.el.style.fill = this.el.getAttribute("id") === value ? "#269CC0" : "#000";
+			this.el.style.fill = this.el.getAttribute("id") === value ? "#269CC0" : "currentColor";
 		}
 	}
 

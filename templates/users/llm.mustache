@@ -1,7 +1,8 @@
 <h1>{{LANG_PAGE_HEADER}}</h1>
-<section id="companyLlm" class="main-element-group">
+<div id="companyLlm">
 	<p>{{LANG_EXPLANATION}}</p>
 	{{> llm_settings}}
+	<section class="main-element-group">
 	<h2>{{LANG_NETWORKS}}</h2>
 	<p id="llm_networks_hint">{{LANG_NETWORKS_HINT}}</p>
 	<form action="{{NETWORKS_ACTION}}" method="post" class="llm-networks">
@@ -9,4 +10,5 @@
 		<textarea name="networks" rows="5" aria-label="{{LANG_NETWORKS}}" aria-describedby="llm_networks_hint" placeholder="192.168.1.20:11434" spellcheck="false">{{NETWORKS}}</textarea>
 		<button type="submit" class="primary">{{LANG_SAVE}}</button>
 	</form>
-</section>
+	</section>
+</div>

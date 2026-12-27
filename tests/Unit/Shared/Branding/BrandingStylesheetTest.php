@@ -75,6 +75,6 @@ class BrandingStylesheetTest extends TestCase
 
 		foreach (['accent_color' => 'accent-color', 'secondary_color' => 'secondary-color', 'link_color' => 'link-text-color'] as $name => $variable)
 			static::assertMatchesRegularExpression('/^    --gh-' . $variable . ': ' . BrandingStylesheet::COLORS[$name] . ';/m', $theme);
-		static::assertSame(1, preg_match('/^        --gh-surface-color: #1e242a;/m', $theme), 'The dark surface of BrandingStylesheet is the one of the theme.');
+		static::assertSame(1, preg_match('/^        --gh-surface-color: #202020;/m', $theme), 'The dark surface of BrandingStylesheet is the one of the theme.');
 	}
 }

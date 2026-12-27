@@ -18,10 +18,10 @@
 #mediaSelectorDialog .media-item figure {height: auto;}
 #mediaSelectorDialog .media-item figure img {height: 80px; object-fit: contain;}
 #mediaSelectorDialog .media-list-grid-view {grid-template-columns: repeat(auto-fill, 160px); grid-template-rows: none; align-content: start;}
-#mediaSelectorDialog .media-filename {padding: 0.25rem; background-color: #eee; color: #000; font-size: 0.8rem; overflow-wrap: anywhere;}
+#mediaSelectorDialog .media-filename {padding: 0.25rem; background-color: var(--gh-box-bg); color: var(--gh-primary-text-color); font-size: 0.8rem; overflow-wrap: anywhere;}
 .device-management-fields {display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; max-width: 60rem;}
 .device-management-fields .wide {grid-column: 1 / -1;}
-.device-management-fields fieldset {border: 0; margin: 0; padding: 0;}
+.device-management-fields fieldset {border: 0; background: none; margin: 0; padding: 0;}
 .device-management-fields > label :is(input, select) {display: block; width: 100%; box-sizing: border-box;}
 .device-management-fields small {display: block; overflow-wrap: anywhere;}
 @media (max-width: 40rem)

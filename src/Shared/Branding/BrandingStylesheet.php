@@ -28,17 +28,17 @@ namespace App\Shared\Branding;
 final readonly class BrandingStylesheet
 {
 	/** Count it up when build() gives something else for the same values: the stylesheets are written again then. */
-	public const int VERSION = 1;
+	public const int VERSION = 2;
 
 	/** the colors an admin may change, with the defaults of theme-vars.css */
 	public const array COLORS = [
 		'accent_color'    => '#007a50',
-		'secondary_color' => '#007a50',
+		'secondary_color' => '#7b3b5c',
 		'link_color'      => '#066b6c'
 	];
 
 	/** --gh-surface-color of the dark mode */
-	private const string DARK_SURFACE = '#1e242a';
+	private const string DARK_SURFACE = '#202020';
 
 	/**
 	 * @param array<string,string> $colors the changed ones as #rrggbb, by the keys of COLORS

@@ -1,7 +1,7 @@
 html{font-family: var(--gh-font-regular), sans-serif;font-size: var(--gh-font-size);line-height: 1.6;}
 body, html{height: 100%;display: flex;flex-direction: column;}
 strong {font-family: var(--gh-font-bold), sans-serif;}
-body{background-color: var(--gh-body-bg);}
+body{background-color: var(--gh-body-bg); color: var(--gh-primary-text-color);}
 /*main menu  */
 header nav
 {
@@ -26,8 +26,8 @@ header nav .main-menu > li > a
     border-top: 3px solid transparent;
     border-bottom: 3px solid transparent;
 }
-header nav .main-menu > li > a:hover {color: var(--gh-accent-color);}
-header nav .main-menu > li > a.active {color: var(--gh-accent-color); border-bottom-color: var(--gh-accent-color);}
+header nav .main-menu > li > a:hover {color: var(--gh-link-text-color);}
+header nav .main-menu > li > a.active {color: var(--gh-link-text-color); border-bottom-color: var(--gh-accent-color);}
 header nav #language_select {margin-left: auto;}
 header nav .menu ul
 {
@@ -39,7 +39,7 @@ header nav .menu ul
 }
 header nav .right_menu{margin-left: auto;}
 .menu ul a {color: var(--gh-primary-text-color);}
-.menu ul a:hover{ color: var(--gh-accent-color); background-color: var(--gh-hover-bg); }
+.menu ul a:hover{ color: var(--gh-link-text-color); background-color: var(--gh-hover-bg); }
 nav .menu ul, nav .menu li:hover .menu ul, nav .menu ul li:hover .menu ul{display: none;}
 nav .menu li:hover ul, nav .menu ul li:hover ul, nav .menu ul ul li:hover ul {display: block;}
 /* a square logo does not make the header higher */
@@ -63,7 +63,7 @@ h3, h4, h5, h6{font-size: 1.0rem; font-family: var(--gh-font-bold), sans-serif;}
 
 /* forms */
 form {margin: 0 auto;}
-fieldset{border: 0; border-radius:var(--gh-border-radius); background-color: var(--gh-primary-bgcolor); padding: 1rem; margin: 0 0 1rem 0;}
+fieldset{border: 1px solid var(--gh-box-border-color); border-radius:var(--gh-border-radius); background-color: var(--gh-box-bg); padding: 1rem; margin: 0 0 1rem 0;}
 /* floated, the legend is a normal heading inside the box instead of sitting in its border */
 fieldset legend {float: left; width: 100%; padding: 0; margin: 0 0 0.25rem 0; font-size: 1.05rem; font-family: var(--gh-font-bold), sans-serif;}
 fieldset legend + * {clear: both;}
@@ -136,6 +136,8 @@ form .form-submits{margin: 1rem 0 0 0;}
 dialog
 {
     border:0;
+    background-color: var(--gh-surface-color);
+    color: var(--gh-primary-text-color);
     border-radius: var(--gh-border-radius);
     box-shadow: var(--gh-box-shadow);
     padding:0;
@@ -165,7 +167,7 @@ dialog .close-button {color: var(--gh-on-secondary-color);}
 .page-tabs .tab-content .main-element-group {box-shadow: none; padding: 0; margin: 0;}
 
 /* the share dialog of a unit (/js/core/UnitShareDialog.js): a compact list, not a datatable */
-dialog.unit-share {width: min(28rem, 92vw); padding: 0; border: 1px solid var(--gh-secondary-color); border-radius: var(--gh-border-radius);}
+dialog.unit-share {width: min(28rem, 92vw); padding: 0; border: 1px solid var(--gh-box-border-color); border-radius: var(--gh-border-radius);}
 .unit-share .unit-share-filter {display: block; width: calc(100% - 1.5rem); margin: 0.75rem; box-sizing: border-box;}
 .unit-share .unit-share-users {list-style: none; margin: 0; padding: 0 0.75rem 0.75rem; max-height: 60vh; overflow-y: auto;}
 .unit-share .unit-share-users li {display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.35rem 0.5rem; border-left: 3px solid var(--gh-third-color);}
@@ -174,7 +176,7 @@ dialog.unit-share {width: min(28rem, 92vw); padding: 0; border: 1px solid var(--
 .unit-share .unit-share-empty {margin: 1rem 0.75rem;}
 
 /* the versions dialog of a unit (/js/core/UnitVersionsDialog.js) */
-dialog.unit-versions {width: min(28rem, 92vw); padding: 0; border: 1px solid var(--gh-secondary-color); border-radius: var(--gh-border-radius);}
+dialog.unit-versions {width: min(28rem, 92vw); padding: 0; border: 1px solid var(--gh-box-border-color); border-radius: var(--gh-border-radius);}
 .unit-versions .unit-versions-list {list-style: none; margin: 0; padding: 0.75rem; max-height: 60vh; overflow-y: auto;}
 .unit-versions .unit-versions-list li {display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.35rem 0.5rem; border-left: 3px solid var(--gh-third-color);}
 .unit-versions .unit-versions-list li:nth-child(odd) {background-color: var(--gh-primary-bgcolor);}
@@ -270,7 +272,7 @@ footer nav ul #compile_time {margin-left: auto;}
     border-top: 1px solid var(--gh-border-color);
     margin-top: 4px;
     padding-top: 12px;
-    color: var(--gh-danger-color);
+    color: var(--gh-danger-fg);
 }
 
 .context-menu li:hover { background-color: var(--gh-hover-bg); }
@@ -327,7 +329,7 @@ footer nav ul #compile_time {margin-left: auto;}
 .results-listing .actions {margin-left: auto;}
 
 .results-header {background-color: var(--gh-table-header-bg);}
-.results-header a:hover{color: darkorange;transition: color .25s ease, margin .25s ease;}
+.results-header a:hover{color: var(--gh-link-text-color);transition: color .25s ease, margin .25s ease;}
 .results-body {border-bottom: 1px solid var(--gh-border-color);}
 .results-body:hover{background-color: var(--gh-hover-bg);}
 .results-body .actions ul

@@ -115,11 +115,11 @@ Deno.test('a missing date is marked red, a given one black', () =>
 	const date      = wallclock.part('.edit-datetime');
 
 	wallclock.editor.getValues();
-	assertEquals(date.style.color, 'red');
+	assertEquals(date.style.color, 'var(--gh-danger-fg)');
 
 	date.value = '2026-11-10T08:30';
 	wallclock.editor.getValues();
-	assertEquals(date.style.color, 'black');
+	assertEquals(date.style.color, '');
 });
 
 Deno.test('the seconds the browser leaves out are added to the date', () =>

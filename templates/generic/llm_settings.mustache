@@ -1,4 +1,5 @@
 {{#has_tasks}}
+<section class="main-element-group">
 <h2>{{LANG_CONNECTIONS}}</h2>
 <p>{{LANG_CONNECTIONS_HINT}}</p>
 {{#connections}}
@@ -13,7 +14,9 @@
 	{{> llm_connection_form}}
 	{{/new_connection}}
 </details>
+</section>
 
+<section class="main-element-group">
 <h2>{{LANG_TASKS}}</h2>
 <form action="{{TASKS_ACTION}}" method="post" class="llm-tasks">
 	<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
@@ -51,4 +54,5 @@
 	{{/tasks}}
 	<button type="submit" class="primary">{{LANG_SAVE}}</button>
 </form>
+</section>
 {{/has_tasks}}

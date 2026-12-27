@@ -71,7 +71,7 @@ Deno.test('active colors the button when the value is its id', () =>
 	assertEquals(element.style.fill, '#269CC0');
 
 	button.update('active', 'normal');
-	assertEquals(element.style.fill, '#000');
+	assertEquals(element.style.fill, 'currentColor');
 });
 
 Deno.test('another type changes nothing', () =>
