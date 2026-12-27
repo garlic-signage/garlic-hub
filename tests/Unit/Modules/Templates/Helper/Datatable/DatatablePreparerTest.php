@@ -38,6 +38,8 @@ use App\Framework\Validation\Sanitizer;
 use App\Modules\Templates\Helper\Datatable\DatatablePreparer;
 use App\Modules\Templates\Helper\Datatable\Parameters;
 use App\Modules\Templates\Services\AclValidator;
+use App\Shared\Acl\OwnerCell;
+use App\Shared\Acl\AclGrantService;
 use Defuse\Crypto\Key;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
@@ -74,7 +76,8 @@ class DatatablePreparerTest extends TestCase
 			),
 			$this->aclValidatorStub,
 			new Parameters(new Sanitizer(), $session),
-			$translator
+			$translator,
+			new OwnerCell(new BodyPreparer(), $this->createStub(AclGrantService::class), $translator)
 		);
 	}
 
@@ -113,7 +116,7 @@ class DatatablePreparerTest extends TestCase
 			[
 				['CONTROL_NAME_BODY' => 'name', 'is_link' => ['CONTROL_ELEMENT_VALUE_NAME' => 'Lobby', 'CONTROL_ELEMENT_VALUE_TITLE' => 'templates.composer: Lobby', 'CONTROL_ELEMENT_VALUE_LINK' => '/templates/composer/5', 'CONTROL_ELEMENT_VALUE_ID' => '5', 'CONTROL_ELEMENT_VALUE_CLASS' => '', 'CONTROL_ELEMENT_ADDITIONAL_TEXT' => '']],
 				['CONTROL_NAME_BODY' => 'type', 'is_text' => ['CONTROL_ELEMENT_VALUE_TEXT' => 'Canvas']],
-				['CONTROL_NAME_BODY' => 'UID', 'is_UID' => ['OWNER_UID' => 2, 'OWNER_NAME' => 'anna']],
+				['CONTROL_NAME_BODY' => 'UID', 'is_UID' => ['OWNER_UID' => 2, 'OWNER_NAME' => 'anna', 'OWNER_LINK' => '', 'OWNER_TITLE' => '']],
 				['CONTROL_NAME_BODY' => 'used', 'is_text' => ['CONTROL_ELEMENT_VALUE_TEXT' => '3']],
 			],
 			$body[0]['elements_result_element']

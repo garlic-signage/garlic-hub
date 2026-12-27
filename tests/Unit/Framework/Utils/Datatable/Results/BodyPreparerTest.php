@@ -86,8 +86,9 @@ class BodyPreparerTest extends TestCase
 				'CONTROL_BUTTON_VALUE' => 'Delete', 'CONTROL_BUTTON_TITLE' => 'Delete it', 'CONTROL_BUTTON_ID' => 'btn_1', 'CONTROL_BUTTON_CLASS' => '',
 			]],
 
-			'uid'                     => ['formatUID', [7, 'anna'], ['OWNER_UID' => 7, 'OWNER_NAME' => 'anna']],
-			'uid zero'                => ['formatUID', [0, ''], ['OWNER_UID' => 0, 'OWNER_NAME' => '']],
+			'uid'                     => ['formatUID', [7, 'anna'], ['OWNER_UID' => 7, 'OWNER_NAME' => 'anna', 'OWNER_LINK' => '', 'OWNER_TITLE' => '']],
+			'uid with link'           => ['formatUID', [7, 'anna', '/users/rights/7', 'Rights'], ['OWNER_UID' => 7, 'OWNER_NAME' => 'anna', 'OWNER_LINK' => '/users/rights/7', 'OWNER_TITLE' => 'Rights']],
+			'uid zero'                => ['formatUID', [0, ''], ['OWNER_UID' => 0, 'OWNER_NAME' => '', 'OWNER_LINK' => '', 'OWNER_TITLE' => '']],
 
 			'icon'                    => ['formatIcon', ['bi bi-trash', 'Delete'], ['ICON_CLASS' => 'bi bi-trash', 'ICON_TITLE' => 'Delete']],
 

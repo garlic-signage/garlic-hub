@@ -43,6 +43,7 @@ use App\Modules\Player\Helper\Datatable\PlayerFilterDefinition;
 use App\Modules\Player\Services\AclValidator;
 use App\Modules\Player\Services\PlayerDatatableService;
 use App\Shared\Acl\AclHelper;
+use App\Shared\Acl\OwnerCell;
 use App\Shared\User\UsersService;
 use DateTimeZone;
 use PHPUnit\Framework\Attributes\Group;
@@ -69,7 +70,7 @@ class ShowDatatableEnterpriseTest extends PlayerControllerTestCase
 
 		$orchestrator = new Orchestrator(
 			new DatatableBuilder($this->container->get(BuildService::class), $parameters, $acl, $translator, $this->container->get(UsersService::class)),
-			new DatatablePreparer($this->container->get(PrepareService::class), $parameters, $this->container->get(TimeUnitsCalculator::class), $translator, new DateTimeZone('UTC')),
+			new DatatablePreparer($this->container->get(PrepareService::class), $parameters, $this->container->get(TimeUnitsCalculator::class), $translator, $this->container->get(OwnerCell::class), new DateTimeZone('UTC')),
 			new PlayerDatatableService(
 				new PlayerFilterDefinition($conditions, $this->connection->getDatabasePlatform()),
 				new DatatableQuery($this->connection),
@@ -157,7 +158,7 @@ class ShowDatatableEnterpriseTest extends PlayerControllerTestCase
 		$build->createDatatableField('status', false);
 		$build->createDatatableField('firmware', false);
 		$parameters = new Parameters($this->container->get(Sanitizer::class), $this->container->get(Session::class));
-		$preparer   = new DatatablePreparer($this->container->get(PrepareService::class), $parameters, $this->container->get(TimeUnitsCalculator::class), $this->container->get(Translator::class), new DateTimeZone('UTC'));
+		$preparer   = new DatatablePreparer($this->container->get(PrepareService::class), $parameters, $this->container->get(TimeUnitsCalculator::class), $this->container->get(Translator::class), $this->container->get(OwnerCell::class), new DateTimeZone('UTC'));
 		$players = [
 			['player_id' => 1, 'status' => 2, 'firmware' => 'v1'],
 			['player_id' => 2, 'status' => 1, 'firmware' => 'v2'],

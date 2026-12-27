@@ -39,6 +39,8 @@ use App\Framework\Validation\Sanitizer;
 use App\Modules\Playlists\Helper\Datatable\DatatablePreparer;
 use App\Modules\Playlists\Helper\Datatable\Parameters;
 use App\Modules\Playlists\Services\AclValidator;
+use App\Shared\Acl\OwnerCell;
+use App\Shared\Acl\AclGrantService;
 use Defuse\Crypto\Key;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -79,7 +81,8 @@ class DatatablePreparerTest extends TestCase
 			),
 			$this->aclValidatorStub,
 			new Parameters(new Sanitizer(), $session),
-			$translator
+			$translator,
+			new OwnerCell(new BodyPreparer(), $this->createStub(AclGrantService::class), $translator)
 		);
 	}
 

@@ -27,6 +27,7 @@ use App\Framework\Localization\Translate\Translator;
 use App\Framework\Utils\Datatable\AbstractDatatablePreparer;
 use App\Framework\Utils\Datatable\PrepareService;
 use App\Framework\Utils\Datatable\Results\HeaderField;
+use App\Shared\Acl\OwnerCell;
 use App\Framework\Utils\Datatable\TimeUnitsCalculator;
 use App\Modules\Player\Enums\PlayerStatus;
 use DateMalformedStringException;
@@ -48,7 +49,7 @@ class DatatablePreparer extends AbstractDatatablePreparer
 	 * @param DateTimeZone|null $databaseTimezone the zone of the times which the database writes itself (last_access):
 	 *                          SQLite writes UTC, MariaDB the zone of its server, which is that of PHP (null)
 	 */
-	public function __construct(PrepareService $prepareService, Parameters $parameters, TimeUnitsCalculator $timeUnitsCalculator, Translator $translator, private readonly ?DateTimeZone $databaseTimezone = null)
+	public function __construct(PrepareService $prepareService, Parameters $parameters, TimeUnitsCalculator $timeUnitsCalculator, Translator $translator, private readonly OwnerCell $ownerCell, private readonly ?DateTimeZone $databaseTimezone = null)
 	{
 		$this->timeUnitsCalculator = $timeUnitsCalculator;
 
@@ -101,8 +102,7 @@ class DatatablePreparer extends AbstractDatatablePreparer
 						);
 						break;
 					case 'UID':
-						// the owner may not exist any more
-						$resultElements['is_UID'] = $this->prepareService->getBodyPreparer()->formatUID($player['UID'], $player['username'] ?? '');
+						$resultElements['is_UID'] = $this->ownerCell->prepare($player, $currentUID);
 						break;
 					case 'status':
 						$title = $this->translator->translateArrayForOptions('status_selects', 'player')[$player['status']];

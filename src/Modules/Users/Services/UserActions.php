@@ -55,7 +55,7 @@ readonly class UserActions
 
 		return [
 			'can_edit'   => $canEdit,
-			'can_rights' => $UID !== $currentUID && $this->aclGrantService->findGrantableModules($currentUID, $companyId) !== [],
+			'can_rights' => $this->aclGrantService->canGrantRights($currentUID, $UID, $companyId, $status),
 			// the installation would be without admin
 			'can_delete' => $canEdit && $UID !== $currentUID && $this->aclValidator->isModuleAdmin($currentUID)
 		];

@@ -45,7 +45,7 @@ class PlaylistsFilterDefinitionTest extends TestCase
 		static::assertSame(['user_main' => 'user_main.UID=playlists.UID'], $this->definition->joins());
 		static::assertSame([], $this->definition->userJoins());
 		static::assertSame(['playlists.*'], $this->definition->selects());
-		static::assertSame(['playlists.*', 'user_main.username', 'user_main.company_id'], $this->definition->selectsWithUser());
+		static::assertSame(['playlists.*', 'user_main.username', 'user_main.company_id', 'user_main.status AS owner_status'], $this->definition->selectsWithUser());
 	}
 
 	#[Group('units')]

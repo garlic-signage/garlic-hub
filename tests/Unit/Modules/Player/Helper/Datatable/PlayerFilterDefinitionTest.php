@@ -63,7 +63,7 @@ class PlayerFilterDefinitionTest extends TestCase
 		static::assertSame(['user_main' => 'user_main.UID = player.UID', 'playlists' => 'playlists.playlist_id = player.playlist_id'], $this->definition->joins());
 		static::assertSame(['playlists' => 'playlists.playlist_id = player.playlist_id'], $this->definition->userJoins());
 		static::assertSame($selects, $this->definition->selects());
-		static::assertSame([...$selects, 'user_main.username', 'user_main.company_id'], $this->definition->selectsWithUser());
+		static::assertSame([...$selects, 'user_main.username', 'user_main.company_id', 'user_main.status AS owner_status'], $this->definition->selectsWithUser());
 	}
 
 	#[Group('units')]

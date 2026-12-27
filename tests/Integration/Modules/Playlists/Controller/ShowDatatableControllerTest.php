@@ -28,6 +28,7 @@ use App\Modules\Playlists\Controller\ShowDatatableController;
 use App\Modules\Playlists\Services\AclValidator;
 use App\Modules\Playlists\Services\PlaylistRelease;
 use App\Modules\Playlists\Services\PlaylistsService;
+use App\Shared\User\UserStatus;
 use PHPUnit\Framework\Attributes\Group;
 use App\Shared\Acl\AclGrantService;
 use App\Shared\Acl\AclSections;
@@ -159,6 +160,44 @@ class ShowDatatableControllerTest extends PlaylistsControllerTestCase
 
 		static::assertStringContainsString('id="UID_search" list="UID_suggestions" value="nn"', $fields);
 		static::assertStringContainsString('name="UID" value="nn"', $fields);
+	}
+
+	/**
+	 * @return array<string,string> name of the owner => link
+	 */
+	private function ownerLinks(): array
+	{
+		$cells = array_map(static fn(array $row): array => $row['elements_result_element'][1]['is_UID'], $this->list()->getTemplateData()['elements_results']);
+
+		return array_column($cells, 'OWNER_LINK', 'OWNER_NAME');
+	}
+
+	/**
+	 * Nobody grants rights to himself or to a deleted user (status 0): their names are only a text.
+	 */
+	public function testTheNameOfTheOwnerLinksToHisRights(): void
+	{
+		$this->actingAs(1);
+		$this->connection->executeStatement('UPDATE playlists SET UID = 1 WHERE playlist_id = 3');
+
+		$links = $this->ownerLinks();
+		static::assertSame('/users/rights/2', $links['anna']);
+		static::assertSame('/users/rights/3', $links['bernd']);
+		static::assertSame('', $links['admin']);
+
+		$this->connection->executeStatement('UPDATE user_main SET status = ' . UserStatus::DELETED->value . ' WHERE UID = 2');
+		static::assertSame('', $this->ownerLinks()['anna']);
+	}
+
+	/**
+	 * The admin of the playlists without rights for the users grants the rights of the playlists.
+	 */
+	public function testAnAdminOfOnlyThePlaylistsGetsTheLink(): void
+	{
+		$this->connection->executeStatement("DELETE FROM user_acl WHERE UID = 1 AND module <> 'playlists'");
+		$this->actingAs(1);
+
+		static::assertSame('/users/rights/2', $this->ownerLinks()['anna']);
 	}
 
 	public function testAPlaylistWithoutAnOwnerHasAnEmptyName(): void

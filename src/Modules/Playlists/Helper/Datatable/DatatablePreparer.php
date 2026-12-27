@@ -30,6 +30,7 @@ use App\Framework\Utils\Datatable\PrepareService;
 use App\Framework\Utils\Datatable\Results\HeaderField;
 use App\Modules\Playlists\Helper\PlaylistMode;
 use App\Modules\Playlists\Services\AclValidator;
+use App\Shared\Acl\OwnerCell;
 use Doctrine\DBAL\Exception;
 
 /**
@@ -42,7 +43,7 @@ class DatatablePreparer extends AbstractDatatablePreparer
 {
 	private AclValidator $aclValidator;
 
-	public function __construct(PrepareService $prepareService, AclValidator $aclValidator, Parameters $parameters, Translator $translator)
+	public function __construct(PrepareService $prepareService, AclValidator $aclValidator, Parameters $parameters, Translator $translator, private readonly OwnerCell $ownerCell)
 	{
 		$this->aclValidator = $aclValidator;
 		parent::__construct('playlists', $prepareService, $parameters, $translator);
@@ -82,8 +83,7 @@ class DatatablePreparer extends AbstractDatatablePreparer
 						);
 						break;
 					case 'UID':
-						// the owner may not exist any more
-						$resultElements['is_UID'] = $this->prepareService->getBodyPreparer()->formatUID($playlist['UID'], $playlist['username'] ?? '');
+						$resultElements['is_UID'] = $this->ownerCell->prepare($playlist, $currentUID);
 						break;
 					case 'duration':
 						$resultElements['is_text'] = $this->prepareService->getBodyPreparer()->formatText($this->convertSeconds((int) $playlist['duration']));

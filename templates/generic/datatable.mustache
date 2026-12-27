@@ -114,7 +114,8 @@
 					</details>
 					{{/is_expand_collapse}}
 					{{#is_UID}}
-						{{OWNER_NAME}}
+						{{#OWNER_LINK}}<a href="{{OWNER_LINK}}" title="{{OWNER_TITLE}}">{{OWNER_NAME}}</a>{{/OWNER_LINK}}
+						{{^OWNER_LINK}}{{OWNER_NAME}}{{/OWNER_LINK}}
 					{{/is_UID}}
 					{{#is_UID_ShowOnly}}
 					{{OWNER_NAME}}

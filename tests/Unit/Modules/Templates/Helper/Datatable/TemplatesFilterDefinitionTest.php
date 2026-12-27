@@ -44,7 +44,7 @@ class TemplatesFilterDefinitionTest extends TestCase
 		static::assertSame(['user_main' => 'user_main.UID=templates.UID'], $this->definition->joins());
 		static::assertSame([], $this->definition->userJoins());
 		static::assertSame(['templates.*'], $this->definition->selects());
-		static::assertSame(['templates.*', 'user_main.username', 'user_main.company_id'], $this->definition->selectsWithUser());
+		static::assertSame(['templates.*', 'user_main.username', 'user_main.company_id', 'user_main.status AS owner_status'], $this->definition->selectsWithUser());
 	}
 
 	#[Group('units')]

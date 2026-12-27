@@ -54,7 +54,7 @@ readonly class TemplatesFilterDefinition implements FilterDefinition
 
 	public function selectsWithUser(): array
 	{
-		return array_merge($this->selects(), ['user_main.username', 'user_main.company_id']);
+		return array_merge($this->selects(), ['user_main.username', 'user_main.company_id', 'user_main.status AS owner_status']);
 	}
 
 	public function whereForFiltering(array $fields): array

@@ -109,6 +109,7 @@ use App\Modules\Templates\Services\TemplatesService;
 use GuzzleHttp\Client;
 use Psr\Container\ContainerInterface;
 use Slim\Flash\Messages;
+use App\Shared\Acl\OwnerCell;
 use App\Shared\User\UsersService;
 
 $dependencies = [];
@@ -223,7 +224,8 @@ $dependencies[DatatablePreparer::class] = DI\factory(function (ContainerInterfac
 		$container->get(PrepareService::class),
 		$container->get(AclValidator::class),
 		$container->get(\App\Modules\Playlists\Helper\Datatable\Parameters::class),
-		$container->get(Translator::class)
+		$container->get(Translator::class),
+		$container->get(OwnerCell::class)
 	);
 });
 $dependencies[\App\Modules\Playlists\Helper\Datatable\Orchestrator::class] = DI\factory(function (ContainerInterface $container)

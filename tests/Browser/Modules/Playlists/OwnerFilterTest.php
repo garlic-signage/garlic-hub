@@ -56,6 +56,18 @@ class OwnerFilterTest extends BrowserTestCase
 		$this->client()->executeScript('document.getElementById("UID_search").dispatchEvent(new Event("change"));');
 	}
 
+	public function testTheNameOfTheOwnerOpensHisRights(): void
+	{
+		$this->login('admin');
+		$this->visit('/playlists');
+
+		$this->click('.results-body .UID a[href="/users/rights/2"]');
+		$this->waitForVisible('#userRights');
+
+		static::assertStringContainsString('anna', $this->text('main'));
+		$this->assertNoErrors();
+	}
+
 	private function filter(): void
 	{
 		$this->client()->executeScript('window.beforeFilter = true;');

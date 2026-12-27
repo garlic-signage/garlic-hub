@@ -33,6 +33,7 @@ use App\Shared\Audit\AuditLog;
 use App\Shared\User\Repositories\Core\UserAclRepository;
 use App\Shared\User\Repositories\Core\UserVipRepository;
 use App\Shared\User\UsersService;
+use App\Shared\User\UserStatus;
 use Doctrine\DBAL\Exception;
 use Throwable;
 
@@ -184,6 +185,19 @@ class AclGrantService
 		{
 			return false;
 		}
+	}
+
+	/**
+	 * May the granter open the rights page of the user? Nobody changes his own rights, a deleted user has none.
+	 *
+	 * @throws CoreException
+	 * @throws Exception
+	 */
+	public function canGrantRights(int $granterUID, int $UID, int $companyId, int $status): bool
+	{
+		return $UID !== $granterUID
+			&& $status !== UserStatus::DELETED->value
+			&& $this->findGrantableModules($granterUID, $companyId) !== [];
 	}
 
 	/**

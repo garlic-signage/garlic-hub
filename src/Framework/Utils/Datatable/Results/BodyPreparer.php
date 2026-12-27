@@ -79,13 +79,17 @@ class BodyPreparer
 	}
 
 	/**
-	 * @return array{OWNER_UID: int, OWNER_NAME: string}
+	 * Without a link the name is only a text.
+	 *
+	 * @return array{OWNER_UID: int, OWNER_NAME: string, OWNER_LINK: string, OWNER_TITLE: string}
 	 */
-	public function formatUID(int $UID, string $username): array
+	public function formatUID(int $UID, string $username, string $link = '', string $title = ''): array
 	{
 		return [
-			'OWNER_UID'  => $UID,
-			'OWNER_NAME' => $username,
+			'OWNER_UID'   => $UID,
+			'OWNER_NAME'  => $username,
+			'OWNER_LINK'  => $link,
+			'OWNER_TITLE' => $title,
 		];
 	}
 

@@ -109,6 +109,13 @@ public function createTableFields(): static
   The field `id` and `name` are the parameter names.
 - `buildTitle()` sets the page title.
 
+### The owner cell
+
+`App\Shared\Acl\OwnerCell` prepares the `UID` cell of player, playlists and templates. The name
+links to `/users/rights/<UID>` if `AclGrantService::canGrantRights()` allows it to the current user. The own name,
+deleted users and missing owners are only a text. It needs `username`, `company_id` and `owner_status` in
+`selectsWithUser()`. The rights page checks the rights itself again.
+
 ### The owner filter
 
 Player, playlists and templates have an `AUTOCOMPLETE` field for the owner. Its parameter `UID` is a string:
@@ -147,7 +154,7 @@ The `BodyPreparer` knows these cell types. The key of the cell decides which blo
 | `is_link` | `formatLink()` | `<a>` with href, id, class and title |
 | `is_button` | `formatButton()` | `<button>` |
 | `is_icon` | `formatIcon()` | `<i>` with icon class and title |
-| `is_UID` | `formatUID()` | owner name as text, empty without an owner |
+| `is_UID` | `formatUID()` | owner name, a link if one is given, empty without an owner |
 
 Row actions (end of the row): `has_action` (`formatAction()`, a button handled by JS), `has_action_link`
 (`formatActionLink()`) and `has_delete` (`formatActionDelete()`).

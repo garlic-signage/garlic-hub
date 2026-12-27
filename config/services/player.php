@@ -126,6 +126,7 @@ use App\Modules\Playlists\Services\PlaylistsService;
 use GuzzleHttp\Client;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Psr\Container\ContainerInterface;
+use App\Shared\Acl\OwnerCell;
 use App\Shared\User\UsersService;
 
 $dependencies = [];
@@ -412,6 +413,7 @@ $dependencies[DatatablePreparer::class] = DI\factory(function (ContainerInterfac
 		$container->get(Parameters::class),
 		$container->get(TimeUnitsCalculator::class),
 		$container->get(Translator::class),
+		$container->get(OwnerCell::class),
 		// SQLite writes the time of the last access in UTC, the other databases in the zone of the server
 		$container->get('SqlConnection')->getDatabasePlatform() instanceof SQLitePlatform ? new DateTimeZone('UTC') : null
 	);
