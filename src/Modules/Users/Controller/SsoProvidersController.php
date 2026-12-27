@@ -87,7 +87,7 @@ readonly class SsoProvidersController
 					'LANG_ISSUER'       => $this->translate('sso_issuer'),
 					'LANG_ENABLED'      => $this->translate('sso_enabled'),
 					'LANG_EDIT'         => $this->translator->translate('edit', 'main'),
-					'LANG_ADD'          => $this->translator->translate('add', 'main'),
+					'LANG_ADD'          => $this->translate('sso_provider_new'),
 					'LANG_NO_PROVIDERS' => $this->translate('sso_no_providers'),
 					'has_providers'     => $providers === [] ? [] : [['providers' => $providers]]
 				]
@@ -191,7 +191,7 @@ readonly class SsoProvidersController
 
 		return new PageResponse($this->formTemplatePreparer->prepareUITemplate($form + [
 			'title'              => $provider !== null ? $this->translate('sso_provider') . ': ' . $provider->name : $this->translate('sso_provider_new'),
-			'additional_css'     => [],
+			'additional_css'     => ['/css/users/sso.css'],
 			'footer_modules'     => ['/js/users/sso/init.js'],
 			'template_name'      => 'users/edit',
 			'form_action'        => '/users/sso/edit',

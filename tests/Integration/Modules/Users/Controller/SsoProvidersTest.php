@@ -242,7 +242,7 @@ class SsoProvidersTest extends UsersControllerTestCase
 			'LANG_ISSUER'       => $this->text('sso_issuer'),
 			'LANG_ENABLED'      => $this->text('sso_enabled'),
 			'LANG_EDIT'         => $this->text('edit', 'main'),
-			'LANG_ADD'          => $this->text('add', 'main'),
+			'LANG_ADD'          => $this->text('sso_provider_new'),
 			'LANG_NO_PROVIDERS' => $this->text('sso_no_providers'),
 			'has_providers'     => [['providers' => [
 				['ID' => 1, 'NAME' => 'Google', 'ISSUER' => 'https://accounts.google.com', 'ENABLED' => $this->text('sso_on')],
@@ -268,7 +268,7 @@ class SsoProvidersTest extends UsersControllerTestCase
 		$page = $this->page($this->controller()->newForm($this->get('/users/sso/new'), new Response()));
 
 		static::assertSame('users/edit', $page->getTemplate());
-		static::assertSame(['LANG_PAGE_TITLE' => $this->text('sso_provider_new'), 'additional_css' => [], 'footer_modules' => ['/js/users/sso/init.js']], $page->getMainLayoutData());
+		static::assertSame(['LANG_PAGE_TITLE' => $this->text('sso_provider_new'), 'additional_css' => ['/css/users/sso.css'], 'footer_modules' => ['/js/users/sso/init.js']], $page->getMainLayoutData());
 		$data = $page->getTemplateData();
 		static::assertSame($this->text('sso_provider_new'), $data['LANG_PAGE_HEADER']);
 		static::assertSame('/users/sso/edit', $data['FORM_ACTION']);

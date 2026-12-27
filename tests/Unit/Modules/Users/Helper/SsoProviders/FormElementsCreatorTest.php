@@ -114,7 +114,7 @@ class FormElementsCreatorTest extends TestCase
 			['users.sso_name', 'users.sso_issuer', 'users.sso_client_id', 'users.sso_client_secret', 'users.sso_allowed_domains', 'users.sso_enabled'],
 			array_column($visible, 'LANG_ELEMENT_LABEL')
 		);
-		static::assertStringEndsWith('> users.sso_enabled', $visible[5]['HTML_ELEMENT']);
+		static::assertStringNotContainsString('users.sso_enabled', $visible[5]['HTML_ELEMENT'], 'the label is beside the checkbox already');
 	}
 
 	#[Group('units')]

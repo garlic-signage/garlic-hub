@@ -469,3 +469,20 @@ dialog header .help-button i {color: var(--gh-on-secondary-color);}
     pointer-events:none;
 }
 .thumbnail-preview.visible {display:block;}
+
+/* a table of a few entries, e.g. the SSO providers and the tasks of the models */
+.data-table {width: 100%; margin: 0 0 1rem; border-collapse: collapse;}
+.data-table :is(th, td) {padding: 0.5rem 1rem 0.5rem 0; text-align: start; border-bottom: 1px solid var(--gh-box-border-color);}
+.data-table tr > :last-child {padding-right: 0;}
+.data-table thead th {font-weight: normal;}
+.data-table tbody th {white-space: nowrap;}
+.data-table td {overflow-wrap: anywhere;}
+/* small screens: a row becomes a block, every cell with its name (data-label) above it */
+@media (max-width: 800px)
+{
+	.data-table thead {display: none;}
+	.data-table, .data-table :is(tbody, tr, th, td) {display: block;}
+	.data-table :is(th, td) {padding: 0.25rem 0; border: 0;}
+	.data-table tr {padding: 0.5rem 0; border-bottom: 1px solid var(--gh-box-border-color);}
+	.data-table td[data-label]::before {content: attr(data-label); display: block;}
+}

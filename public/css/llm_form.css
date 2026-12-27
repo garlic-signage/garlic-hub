@@ -12,11 +12,6 @@
 .llm-new[open] {padding: 0.75rem; border: 1px solid var(--gh-box-border-color); border-radius: var(--gh-border-radius); background-color: var(--gh-box-bg);}
 .llm-connection summary {cursor: pointer; font-weight: bold;}
 .llm-connection .llm-address {margin-left: 0.5rem; font-weight: normal; opacity: 0.7; overflow-wrap: anywhere;}
-.llm-tasks table {width: 100%; margin: 0 0 1rem; border-collapse: collapse;}
-.llm-tasks :is(th, td) {padding: 0.5rem 1rem 0.5rem 0; text-align: start; border-bottom: 1px solid var(--gh-box-border-color);}
-.llm-tasks tr > :last-child {padding-right: 0;}
-.llm-tasks thead th {font-weight: normal;}
-.llm-tasks tbody th {white-space: nowrap;}
 .llm-tasks select {width: 100%;}
 .llm-tasks .llm-task-locked {font-style: italic;}
 .llm-model {display: flex; gap: 0.5rem; align-items: center;}
@@ -25,15 +20,6 @@
 .llm-networks {display: grid; gap: 0.5rem; justify-items: start; max-width: 41rem; margin: 0;}
 .llm-networks textarea {width: 100%; box-sizing: border-box;}
 @media (max-width: 600px) {.llm-form {grid-template-columns: minmax(0, 1fr);} .llm-form .llm-buttons {grid-column: 1;}}
-/* small screens: the row of a task becomes a block, every field with its name above it */
-@media (max-width: 800px)
-{
-	.llm-tasks thead {display: none;}
-	.llm-tasks :is(table, tbody, tr, th, td) {display: block;}
-	.llm-tasks :is(th, td) {padding: 0.25rem 0; border: 0;}
-	.llm-tasks tr {padding: 0.5rem 0; border-bottom: 1px solid var(--gh-box-border-color);}
-	.llm-tasks td[data-label]::before {content: attr(data-label); display: block;}
-}
 
 /* the selection of a model (/js/core/LlmModelsDialog.js) */
 dialog.llm-models {width: min(28rem, 92vw); padding: 0; border: 1px solid var(--gh-box-border-color); border-radius: var(--gh-border-radius);}

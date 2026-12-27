@@ -1,0 +1,17 @@
+/* the form of an SSO provider: the names beside the fields, like the forms of the models */
+#formElementsEdit .field-wrapper {display: grid; grid-template-columns: 14rem minmax(0, 30rem); gap: 0.25rem 1rem; align-items: center;}
+#formElementsEdit .field-wrapper > label {margin: 0;}
+#formElementsEdit .field-wrapper input:not([type="checkbox"]) {width: 100%; box-sizing: border-box;}
+#formElementsEdit .field-wrapper > input[type="checkbox"] {justify-self: start; margin: 0;}
+#formElementsEdit .password-container {position: relative;}
+#formElementsEdit .password-container input {padding-right: 2rem;}
+#formElementsEdit .toggle-password {position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); line-height: 1;}
+#formElementsEdit .error-message {grid-column: 2;}
+#formElementsEdit .error-message:empty {display: none;}
+#formElementsEdit .form-submits {margin-left: 15rem;}
+@media (max-width: 800px)
+{
+	#formElementsEdit .field-wrapper {grid-template-columns: minmax(0, 1fr);}
+	#formElementsEdit .error-message {grid-column: 1;}
+	#formElementsEdit .form-submits {margin-left: 0;}
+}

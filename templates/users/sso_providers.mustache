@@ -1,14 +1,15 @@
 <h1>{{LANG_PAGE_HEADER}}</h1>
 <section id="ssoProviders" class="main-element-group">
 	<p>{{LANG_REDIRECT_URI}} <code>{{REDIRECT_URI}}</code></p>
+	<p><a href="/users/sso/new" class="button primary"><i class="bi bi-plus-lg"></i> {{LANG_ADD}}</a></p>
 	{{#has_providers}}
-	<table>
+	<table class="data-table">
 		<thead>
-			<tr><th>{{LANG_NAME}}</th><th>{{LANG_ISSUER}}</th><th>{{LANG_ENABLED}}</th><th></th></tr>
+			<tr><th scope="col">{{LANG_NAME}}</th><th scope="col">{{LANG_ISSUER}}</th><th scope="col">{{LANG_ENABLED}}</th><td></td></tr>
 		</thead>
 		<tbody>
 			{{#providers}}
-			<tr><td>{{NAME}}</td><td>{{ISSUER}}</td><td>{{ENABLED}}</td><td><a href="/users/sso/edit/{{ID}}">{{LANG_EDIT}}</a></td></tr>
+			<tr><th scope="row">{{NAME}}</th><td data-label="{{LANG_ISSUER}}">{{ISSUER}}</td><td data-label="{{LANG_ENABLED}}">{{ENABLED}}</td><td><a href="/users/sso/edit/{{ID}}">{{LANG_EDIT}}</a></td></tr>
 			{{/providers}}
 		</tbody>
 	</table>
@@ -16,7 +17,4 @@
 	{{^has_providers}}
 	<p>{{LANG_NO_PROVIDERS}}</p>
 	{{/has_providers}}
-	<div class="form-submits">
-		<a href="/users/sso/new" class="button primary">{{LANG_ADD}}</a>
-	</div>
 </section>
