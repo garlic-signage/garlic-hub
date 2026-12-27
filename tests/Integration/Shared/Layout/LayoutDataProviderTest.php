@@ -184,7 +184,7 @@ class LayoutDataProviderTest extends ContainerTestCase
 			return;
 		}
 		static::assertSame('Administration', $menu[0]['LANG_ADMINISTRATION']);
-		static::assertSame(['Users', 'Login', 'Models', 'Templates', 'Design', 'Log'], array_column($menu[0]['areas'], 'LANG_MENU_POINT'));
+		static::assertSame(['Users', 'SSO providers', 'LLM / Models', 'Templates', 'Branding', 'Audit log'], array_column($menu[0]['areas'], 'LANG_MENU_POINT'));
 		static::assertSame([$active], array_column(array_filter($menu[0]['areas'], static fn(array $area): bool => $area['is_active']), 'URL'));
 	}
 
