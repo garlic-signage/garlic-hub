@@ -30,8 +30,8 @@ export class OwnerFilter
 			return;
 
 		const autocomplete = autocompleteFactory.create("UID", "/async/users/find/");
-		// a changed or emptied text is no longer the chosen user. The selection of a name sets the new one afterwards
-		field.addEventListener("input", () => autocomplete.getHiddenIdElement().value = "");
+		// a typed text is searched in the names. The selection of a name sets the number of the user afterwards
+		field.addEventListener("input", () => autocomplete.getHiddenIdElement().value = field.value.trim());
 		autocomplete.initWithExistingFields();
 	}
 }

@@ -43,15 +43,21 @@ Deno.test('the owner is searched in the users', () =>
 	assertEquals(calls, [["UID", "/async/users/find/"], "init"]);
 });
 
-Deno.test('a changed text is no longer the chosen user', () =>
+Deno.test('a typed text replaces the chosen user, an empty one takes the filter back', () =>
 {
 	using dom = createDom();
 	dom.document.body.innerHTML = FIELD;
+	const field  = dom.document.getElementById("UID_search");
 	const hidden = dom.document.getElementById("UID");
 
 	OwnerFilter.init({create: () => ({initWithExistingFields: () => {}, getHiddenIdElement: () => hidden})});
 	assertEquals(hidden.value, "2");
 
-	dom.document.getElementById("UID_search").dispatchEvent(new Event("input"));
+	field.value = " ad ";
+	field.dispatchEvent(new Event("input"));
+	assertEquals(hidden.value, "ad");
+
+	field.value = "";
+	field.dispatchEvent(new Event("input"));
 	assertEquals(hidden.value, "");
 });

@@ -121,6 +121,15 @@ abstract class BaseFilterParameters extends BaseParameters implements BaseFilter
 		return !empty($this->sessionStoreKey);
 	}
 
+	/**
+	 * The number of a chosen user or a text to search in the names.
+	 */
+	#[\Override]
+	public function addOwner(): void
+	{
+		$this->addParameter(self::PARAMETER_UID, ScalarType::STRING, '');
+	}
+
 	public function addCompany(): void
 	{
 		$this->addParameter(self::PARAMETER_COMPANY_ID, ScalarType::STRING, '');

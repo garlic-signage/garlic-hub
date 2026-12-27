@@ -98,7 +98,7 @@ class DatatableBuilder extends AbstractDatatableBuilder
 				'title' => $this->translator->translate('owner', 'main'),
 				'label' => $this->translator->translate('owner', 'main'),
 				'value' => $this->parameters->getValueOfParameter(BaseParameters::PARAMETER_UID),
-				'data-label' => $this->usersService->findUsername((int) $this->parameters->getValueOfParameter(BaseParameters::PARAMETER_UID))
+				'data-label' => $this->usersService->findOwnerLabel((string) $this->parameters->getValueOfParameter(BaseParameters::PARAMETER_UID))
 			]);
 		}
 		$allowedPlaylistModes = $this->determineAllowedPlaylistModes();

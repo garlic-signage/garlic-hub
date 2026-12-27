@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Browser\Support\BrowserTestCase;
 
 /**
- * The admin filters the overview by the owner and takes the filter back. Users: 1 admin, 2 anna, 3 bernd.
+ * The admin filters the overview by the owner, chosen or with a part of his name, and takes the filter back. Users: 1 admin, 2 anna, 3 bernd.
  */
 #[Group('browser')]
 class OwnerFilterTest extends BrowserTestCase
@@ -74,6 +74,12 @@ class OwnerFilterTest extends BrowserTestCase
 		$this->filter();
 		static::assertSame(['anna'], $this->owners());
 		static::assertSame('anna', $this->client()->executeScript('return document.getElementById("UID_search").value'));
+
+		// only a part of the name, nothing chosen
+		$this->type('ern');
+		$this->filter();
+		static::assertSame(['bernd'], $this->owners());
+		static::assertSame('ern', $this->client()->executeScript('return document.getElementById("UID_search").value'));
 
 		$this->type('');
 		$this->filter();

@@ -52,7 +52,7 @@ readonly class FilterConditions
 				if ($this->isEmpty($parameter))
 					break;
 
-				// The owner field of the lists is an autocomplete: it sends the number of the user. A name is searched in the names.
+				// The owner field of the lists is an autocomplete: it sends the number of the chosen user. A typed text is searched in the names.
 				if ($key === 'UID' && ctype_digit((string) $parameter['value']) && (int) $parameter['value'] > 0)
 					$where[$table . '.UID'] = Where::equals($table . '.UID', (int) $parameter['value']);
 				else

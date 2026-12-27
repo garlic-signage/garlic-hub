@@ -145,18 +145,19 @@ class UsersService extends AbstractBaseService
 	}
 
 	/**
-	 * The name for the owner field of the overviews, empty without an owner.
+	 * What the owner filter of the overviews shows: the name of the chosen user or the searched text.
 	 *
+	 * @param string $owner the number of a user or a text
 	 * @throws Exception
 	 */
-	public function findUsername(int $UID): string
+	public function findOwnerLabel(string $owner): string
 	{
-		if ($UID <= 0)
-			return '';
+		if (!ctype_digit($owner) || (int) $owner === 0)
+			return $owner;
 
-		$username = $this->getUserById($UID)->getMain()['username'] ?? '';
+		$username = $this->getUserById((int) $owner)->getMain()['username'] ?? null;
 
-		return is_string($username) ? $username : '';
+		return is_string($username) ? $username : $owner;
 	}
 
 	/**

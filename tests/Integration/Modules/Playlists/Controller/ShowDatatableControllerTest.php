@@ -31,6 +31,7 @@ use App\Modules\Playlists\Services\PlaylistsService;
 use PHPUnit\Framework\Attributes\Group;
 use App\Shared\Acl\AclGrantService;
 use App\Shared\Acl\AclSections;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * The list of the playlists /playlists: who sees which playlist, the columns, the filters and the actions.
@@ -127,6 +128,37 @@ class ShowDatatableControllerTest extends PlaylistsControllerTestCase
 		static::assertSame(['anna'], array_values(array_unique($this->ownersOf(['UID' => 2]))));
 		$fields = implode('', array_column($this->list(['UID' => 2])->getTemplateData()['form_element'], 'HTML_ELEMENT'));
 		static::assertStringContainsString('value="anna"', $fields);
+	}
+
+	/**
+	 * @param list<string> $owners
+	 */
+	#[TestWith(['nn', ['anna']])]
+	#[TestWith(['ER', ['bernd']])]
+	#[TestWith(['b*d', ['bernd']])]
+	#[TestWith(['n', ['anna', 'bernd']])]
+	#[TestWith(['0', []])]
+	#[TestWith(['', ['anna', 'bernd']])]
+	#[TestWith(['nobody', []])]
+	#[TestWith(['99', []])]
+	public function testTheAdminSearchesInTheNamesOfTheOwners(string $search, array $owners): void
+	{
+		$this->actingAs(1);
+
+		$found = array_values(array_unique($this->ownersOf(['UID' => $search])));
+		sort($found);
+
+		static::assertSame($owners, $found);
+	}
+
+	public function testTheSearchedTextStaysInTheField(): void
+	{
+		$this->actingAs(1);
+
+		$fields = implode('', array_column($this->list(['UID' => 'nn'])->getTemplateData()['form_element'], 'HTML_ELEMENT'));
+
+		static::assertStringContainsString('id="UID_search" list="UID_suggestions" value="nn"', $fields);
+		static::assertStringContainsString('name="UID" value="nn"', $fields);
 	}
 
 	public function testAPlaylistWithoutAnOwnerHasAnEmptyName(): void
