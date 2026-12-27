@@ -1,8 +1,9 @@
 # User Administration
 
 Every module has its own roles. A user gets them per module on the rights page of the user
-(`/users/rights/{UID}`). The roles are bits in `user_acl`, defined in the `[GlobalACLs]` section of
-`config/settings/config_<module>.ini`.
+(`/users/rights/{UID}`). It opens from the context menu of the users overview and from the owner names in the
+overviews of player, playlists and templates. The roles are bits in `user_acl`, defined in the `[GlobalACLs]`
+section of `config/settings/config_<module>.ini`.
 
 Every module with rights derives its validator from
 [AbstractAclValidator](../src/Shared/Acl/AbstractAclValidator.php). The only place which writes rights is
