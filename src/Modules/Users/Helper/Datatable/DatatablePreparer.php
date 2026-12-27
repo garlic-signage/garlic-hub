@@ -21,14 +21,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Users\Helper\Datatable;
 
-use App\Framework\Config\Config;
 use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\FrameworkException;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\Utils\Datatable\AbstractDatatablePreparer;
 use App\Framework\Utils\Datatable\PrepareService;
 use App\Framework\Utils\Datatable\Results\HeaderField;
-use App\Modules\Users\Services\AclValidator;
 use App\Shared\User\UserStatus;
 use Doctrine\DBAL\Exception;
 use App\Modules\Users\Services\UserActions;
@@ -41,11 +39,8 @@ use App\Modules\Users\Services\UserActions;
  */
 class DatatablePreparer extends AbstractDatatablePreparer
 {
-	private AclValidator $aclValidator;
-
-	public function __construct(PrepareService $prepareService, AclValidator $aclValidator, Parameters $parameters, Translator $translator, private readonly UserActions $userActions)
+	public function __construct(PrepareService $prepareService, Parameters $parameters, Translator $translator, private readonly UserActions $userActions)
 	{
-		$this->aclValidator = $aclValidator;
 		parent::__construct('users', $prepareService, $parameters, $translator);
 	}
 
@@ -66,6 +61,7 @@ class DatatablePreparer extends AbstractDatatablePreparer
 		{
 			$list = [];
 			$list['UNIT_ID'] = $user['UID'];
+			$actions = $this->userActions->determine($currentUID, (int) $user['UID'], (int) $user['company_id'], (int) $user['status']);
 			foreach ($fields as $HeaderField)
 			{
 				$innerKey = $HeaderField->getName();
@@ -75,7 +71,8 @@ class DatatablePreparer extends AbstractDatatablePreparer
 				switch ($innerKey)
 				{
 					case 'username':
-						if ($this->aclValidator->getConfig()->getEdition() === Config::PLATFORM_EDITION_CORE)
+						// a deleted user or one without the right to edit has no form
+						if (!$actions['can_edit'])
 							$resultElements['is_text'] = $this->prepareService->getBodyPreparer()->formatText($user['username']);
 						else
 						{
@@ -102,7 +99,6 @@ class DatatablePreparer extends AbstractDatatablePreparer
 			}
 
 			// a context menu for who may do anything with the user, the entries come from the acls endpoint
-			$actions = $this->userActions->determine($currentUID, (int) $user['UID'], (int) $user['company_id'], (int) $user['status']);
 			if (UserActions::hasAny($actions))
 			{
 				$list['has_action'][] = $this->prepareService->getBodyPreparer()->formatAction(

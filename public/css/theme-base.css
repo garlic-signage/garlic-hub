@@ -306,6 +306,7 @@ footer nav ul #compile_time {margin-left: auto;}
     align-content:center;
 }
 
+.form-action:first-child {margin-top: 0;}
 .export_csv{margin-left: auto;}
 
 .results-listing{list-style: none;padding:0;margin:0;}
@@ -470,19 +471,23 @@ dialog header .help-button i {color: var(--gh-on-secondary-color);}
 }
 .thumbnail-preview.visible {display:block;}
 
-/* a table of a few entries, e.g. the SSO providers and the tasks of the models */
+/* a table of a few entries without filter and pages, e.g. the SSO providers: looks like the overviews (.results-listing) */
 .data-table {width: 100%; margin: 0 0 1rem; border-collapse: collapse;}
-.data-table :is(th, td) {padding: 0.5rem 1rem 0.5rem 0; text-align: start; border-bottom: 1px solid var(--gh-box-border-color);}
-.data-table tr > :last-child {padding-right: 0;}
-.data-table thead th {font-weight: normal;}
-.data-table tbody th {white-space: nowrap;}
+.data-table :is(th, td) {height: 3em; box-sizing: border-box; padding: 0.25rem 0.5rem; text-align: start;}
+.data-table thead {background-color: var(--gh-table-header-bg);}
+.data-table tbody tr {border-bottom: 1px solid var(--gh-border-color);}
+.data-table tbody tr:hover {background-color: var(--gh-hover-bg);}
+.data-table tbody th {font-weight: normal; white-space: nowrap;}
+.data-table .actions {text-align: end;}
 .data-table td {overflow-wrap: anywhere;}
 /* small screens: a row becomes a block, every cell with its name (data-label) above it */
 @media (max-width: 800px)
 {
 	.data-table thead {display: none;}
 	.data-table, .data-table :is(tbody, tr, th, td) {display: block;}
-	.data-table :is(th, td) {padding: 0.25rem 0; border: 0;}
-	.data-table tr {padding: 0.5rem 0; border-bottom: 1px solid var(--gh-box-border-color);}
+	.data-table :is(th, td) {height: auto; padding: 0.25rem 0.5rem;}
+	.data-table tbody tr {padding: 0.5rem 0;}
+	.data-table tbody th {font-weight: bold;}
+	.data-table .actions {text-align: start;}
 	.data-table td[data-label]::before {content: attr(data-label); display: block;}
 }

@@ -1,15 +1,20 @@
 <h1>{{LANG_PAGE_HEADER}}</h1>
+<div class="main-element-group">
+	<div class="form-action">
+		<div>{{LANG_REDIRECT_URI}} <code>{{REDIRECT_URI}}</code></div>
+		<div class="export_csv"></div>
+		<div><a href="/users/sso/new" class="add-unit"><i class="bi bi-plus-lg"></i> {{LANG_ADD}}</a></div>
+	</div>
+</div>
 <section id="ssoProviders" class="main-element-group">
-	<p>{{LANG_REDIRECT_URI}} <code>{{REDIRECT_URI}}</code></p>
-	<p><a href="/users/sso/new" class="button primary"><i class="bi bi-plus-lg"></i> {{LANG_ADD}}</a></p>
 	{{#has_providers}}
 	<table class="data-table">
 		<thead>
-			<tr><th scope="col">{{LANG_NAME}}</th><th scope="col">{{LANG_ISSUER}}</th><th scope="col">{{LANG_ENABLED}}</th><td></td></tr>
+			<tr><th scope="col">{{LANG_NAME}}</th><th scope="col">{{LANG_ISSUER}}</th><th scope="col">{{LANG_ENABLED}}</th><td class="actions"></td></tr>
 		</thead>
 		<tbody>
 			{{#providers}}
-			<tr><th scope="row">{{NAME}}</th><td data-label="{{LANG_ISSUER}}">{{ISSUER}}</td><td data-label="{{LANG_ENABLED}}">{{ENABLED}}</td><td><a href="/users/sso/edit/{{ID}}">{{LANG_EDIT}}</a></td></tr>
+			<tr><th scope="row">{{NAME}}</th><td data-label="{{LANG_ISSUER}}">{{ISSUER}}</td><td data-label="{{LANG_ENABLED}}">{{ENABLED}}</td><td class="actions"><a href="/users/sso/edit/{{ID}}">{{LANG_EDIT}}</a></td></tr>
 			{{/providers}}
 		</tbody>
 	</table>

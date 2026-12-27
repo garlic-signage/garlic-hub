@@ -70,6 +70,7 @@ class DatatableEditionsTest extends ContainerTestCase
 		$acl->method('getConfig')->willReturn($config);
 		$acl->method('isModuleAdmin')->willReturn(true);
 		$acl->method('isSimpleAdmin')->willReturn(true);
+		$acl->method('isAdmin')->willReturn(true);
 
 		return $acl;
 	}
@@ -81,7 +82,7 @@ class DatatableEditionsTest extends ContainerTestCase
 
 	private function preparer(string $edition): DatatablePreparer
 	{
-		return new DatatablePreparer($this->container->get(PrepareService::class), $this->aclOf($edition), $this->container->get(Parameters::class), $this->container->get(Translator::class), new UserActions($this->aclOf($edition), $this->container->get(AclGrantService::class)));
+		return new DatatablePreparer($this->container->get(PrepareService::class), $this->container->get(Parameters::class), $this->container->get(Translator::class), new UserActions($this->aclOf($edition), $this->container->get(AclGrantService::class)));
 	}
 
 	#[DataProvider('editions')]

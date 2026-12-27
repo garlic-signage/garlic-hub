@@ -60,9 +60,23 @@ class ShowDatatableControllerTest extends UsersControllerTestCase
 
 		static::assertSame([1, 2, 3], array_column($rows, 'UNIT_ID'));
 		static::assertSame(['username', 'created_at', 'status'], array_column($rows[2]['elements_result_element'], 'CONTROL_NAME_BODY'));
-		static::assertSame('bernd', $rows[2]['elements_result_element'][0]['is_text']['CONTROL_ELEMENT_VALUE_TEXT']);
+		$link = $rows[2]['elements_result_element'][0]['is_link'];
+		static::assertSame(['bernd', '/users/edit/3'], [$link['CONTROL_ELEMENT_VALUE_NAME'], $link['CONTROL_ELEMENT_VALUE_LINK']]);
 		static::assertSame('Registered', $rows[2]['elements_result_element'][2]['is_text']['CONTROL_ELEMENT_VALUE_TEXT']);
 		static::assertSame('user-contextmenu', $rows[2]['has_action'][0]['ACTION_NAME']);
+	}
+
+	/**
+	 * The form would refuse her.
+	 */
+	public function testTheNameIsNoLinkWithoutTheRightToEdit(): void
+	{
+		$this->actingAs(2);
+
+		$cell = $this->list()->getTemplateData()['elements_results'][0]['elements_result_element'][0];
+
+		static::assertArrayNotHasKey('is_link', $cell);
+		static::assertSame('anna', $cell['is_text']['CONTROL_ELEMENT_VALUE_TEXT']);
 	}
 
 	public function testThePageHasItsTemplateAndTheFilters(): void

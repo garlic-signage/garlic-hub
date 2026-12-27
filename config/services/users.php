@@ -175,7 +175,6 @@ $dependencies[DatatablePreparer::class] = DI\factory(function (ContainerInterfac
 {
 	return new DatatablePreparer(
 		$container->get(PrepareService::class),
-		$container->get(AclValidator::class),
 		$container->get(Parameters::class),
 		$container->get(Translator::class),
 		$container->get(UserActions::class)
