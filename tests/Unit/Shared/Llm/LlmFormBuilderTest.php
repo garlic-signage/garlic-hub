@@ -88,9 +88,10 @@ class LlmFormBuilderTest extends TestCase
 			'DELETE_ACTION'     => '/settings/llm/connection/delete',
 			'MODELS_ACTION'     => '/settings/llm/models',
 			'TASKS_ACTION'      => '/settings/llm/tasks',
-		] + $labels, array_diff_key($form, array_flip(['connections', 'new_connection', 'no_connections', 'tasks', 'has_tasks'])));
+		] + $labels, array_diff_key($form, array_flip(['connections', 'new_connection', 'no_connections', 'is_company', 'tasks', 'has_tasks'])));
 		static::assertSame([], $form['connections']);
 		static::assertTrue($form['no_connections']);
+		static::assertTrue($form['is_company']);
 		static::assertSame(['CONNECTION_ID' => 0, 'NAME' => '', 'BASE_URL' => '', 'api_types' => self::apiTypes('openai'), 'API_KEY_HINT' => 'main.llm_api_key_optional', 'can_delete' => false], $form['new_connection']);
 	}
 
@@ -101,12 +102,12 @@ class LlmFormBuilderTest extends TestCase
 
 		static::assertSame([['CONNECTION_ID' => 4, 'NAME' => 'Firma', 'BASE_URL' => 'https://llm.example.test/v1', 'api_types' => self::apiTypes('openai'), 'API_KEY_HINT' => 'main.llm_api_key_stored', 'can_delete' => true]], $form['connections']);
 		static::assertFalse($form['no_connections']);
+		static::assertTrue($form['is_company']);
 		static::assertTrue($form['has_tasks']);
 		static::assertSame(LlmTask::TASKS, array_column($form['tasks'], 'TASK'));
 		static::assertSame([
 			'TASK'           => LlmTask::TEXT,
 			'LANG_TASK'      => 'main.llm_task_text',
-			'LANG_TASK_HINT' => 'main.llm_task_text_hint',
 			'company'        => ['modes' => [['VALUE' => 'disabled', 'LANG_VALUE' => 'Aus', 'is_selected' => false], ['VALUE' => 'company_all', 'LANG_VALUE' => 'Alle', 'is_selected' => true]]],
 			'locked'         => [],
 			'editable'       => ['providers' => [
@@ -130,6 +131,7 @@ class LlmFormBuilderTest extends TestCase
 		static::assertSame([], $form['tasks'][0]['locked']);
 		static::assertSame(['VALUE' => '0', 'LANG_VALUE' => 'main.llm_no_provider', 'is_selected' => true], $form['tasks'][0]['editable']['providers'][0] ?? null);
 		static::assertSame(['LANG_LOCKED' => 'main.llm_task_of_company'], $form['tasks'][1]['locked']);
+		static::assertFalse($form['is_company']);
 		static::assertSame([], $form['tasks'][1]['editable']);
 
 		$none = $this->builder->build('/account/llm', [], [], [], []);

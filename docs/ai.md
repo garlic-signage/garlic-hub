@@ -268,8 +268,8 @@ Modules (controllers, MediaTaggingService, PlaylistFillingService)
 
 A new helper:
 
-1. Choose a task of `LlmTask` or add one (it appears in both forms, with `llm_task_<task>` and `_hint` in
-   `main.ini`).
+1. Choose a task of `LlmTask` or add one (it appears in both forms, with `llm_task_<task>` in `main.ini`; what
+   the model has to be able to do is in the help of `account` and `users`).
 2. A class in `Shared/Llm` with `isAvailable()` and the call: instructions in English, the language of the user as
    locale in the prompt, the answer checked, never trusted.
 3. A controller in the module which checks the rights before it asks the AI, and the button only when

@@ -94,6 +94,7 @@ readonly class LlmFormBuilder
 			'connections'    => $items,
 			'new_connection' => $this->buildConnection(['connection_id' => 0, 'name' => '', 'api_type' => LlmConnection::API_OPENAI, 'base_url' => '', 'has_key' => false]),
 			'no_connections' => $items === [],
+			'is_company'     => $isCompany,
 			'tasks'          => $tasks,
 			'has_tasks'      => $tasks !== []
 		];
@@ -132,12 +133,11 @@ readonly class LlmFormBuilder
 			$options[] = ['VALUE' => (string) $connection['connection_id'], 'LANG_VALUE' => $connection['name'], 'is_selected' => $connection['connection_id'] === $selected];
 
 		return [
-			'TASK'           => $task,
-			'LANG_TASK'      => $this->translate('llm_task_' . $task),
-			'LANG_TASK_HINT' => $this->translate('llm_task_' . $task . '_hint'),
-			'company'        => $isCompany ? ['modes' => $this->options('llm_mode_selects', (string) ($row['mode'] ?? CompanyLlmService::MODE_DISABLED))] : [],
-			'locked'         => $isLocked ? ['LANG_LOCKED' => $this->translate('llm_task_of_company')] : [],
-			'editable'       => $isLocked ? [] : ['providers' => $options, 'MODEL' => (string) ($row['model'] ?? '')]
+			'TASK'      => $task,
+			'LANG_TASK' => $this->translate('llm_task_' . $task),
+			'company'   => $isCompany ? ['modes' => $this->options('llm_mode_selects', (string) ($row['mode'] ?? CompanyLlmService::MODE_DISABLED))] : [],
+			'locked'    => $isLocked ? ['LANG_LOCKED' => $this->translate('llm_task_of_company')] : [],
+			'editable'  => $isLocked ? [] : ['providers' => $options, 'MODEL' => (string) ($row['model'] ?? '')]
 		];
 	}
 
