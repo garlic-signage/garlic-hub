@@ -274,11 +274,11 @@ footer nav ul #compile_time {margin-left: auto;}
 /* pages and dialogs look the same, "…" marks the entries which open a dialog */
 .context-menu li a {display: flex; align-items: center; gap: 8px; width: 100%; color: inherit;}
 
-.context-menu .delete {
+.context-menu .delete {color: var(--gh-danger-fg);}
+.context-menu .delete:last-child {
     border-top: 1px solid var(--gh-border-color);
     margin-top: 4px;
     padding-top: 12px;
-    color: var(--gh-danger-fg);
 }
 
 .context-menu li:hover { background-color: var(--gh-hover-bg); }
