@@ -2,4 +2,11 @@
 <section id="companyLlm" class="main-element-group">
 	<p>{{LANG_EXPLANATION}}</p>
 	{{> llm_settings}}
+	<h2>{{LANG_NETWORKS}}</h2>
+	<p id="llm_networks_hint">{{LANG_NETWORKS_HINT}}</p>
+	<form action="{{NETWORKS_ACTION}}" method="post" class="llm-networks">
+		<input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
+		<textarea name="networks" rows="5" aria-label="{{LANG_NETWORKS}}" aria-describedby="llm_networks_hint" placeholder="192.168.1.20:11434" spellcheck="false">{{NETWORKS}}</textarea>
+		<button type="submit" class="primary">{{LANG_SAVE}}</button>
+	</form>
 </section>

@@ -21,6 +21,8 @@ declare(strict_types=1);
 
 namespace App\Shared\Llm;
 
+use App\Framework\Exceptions\CoreException;
+use App\Framework\Llm\LlmAllowlist;
 use App\Framework\Llm\LlmClientFactory;
 use App\Framework\Security\Crypt;
 use Doctrine\DBAL\Exception;
@@ -41,6 +43,7 @@ readonly class CompanyLlmService extends LlmSettings
 	public function __construct(
 		CompanyLlmConnectionRepository $connectionRepository,
 		CompanyLlmTaskRepository $taskRepository,
+		private LlmNetworkStore $networkStore,
 		Crypt $crypt,
 		LlmClientFactory $clientFactory
 	) {
@@ -103,6 +106,47 @@ readonly class CompanyLlmService extends LlmSettings
 		}
 
 		return array_values(array_unique($errors));
+	}
+
+	/**
+	 * The internal addresses the admin has released. They are valid for all providers of the company and of its users.
+	 *
+	 * @return list<string>
+	 */
+	public function findNetworks(int $companyId): array
+	{
+		return $this->networkStore->load($companyId);
+	}
+
+	public function findAllowlist(int $companyId): LlmAllowlist
+	{
+		return new LlmAllowlist($this->findNetworks($companyId));
+	}
+
+	/**
+	 * Replaces the released addresses. With a wrong entry nothing is stored.
+	 *
+	 * @param string $input the entries, separated by white space or commas
+	 * @return list<string> the wrong entries, none when it is stored
+	 * @throws CoreException
+	 */
+	public function saveNetworks(int $companyId, string $input): array
+	{
+		$networks = [];
+		$wrong    = [];
+		foreach (preg_split('/[\s,]+/', $input, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $entry)
+		{
+			$network = LlmAllowlist::normalize($entry);
+			if ($network === null)
+				$wrong[] = $entry;
+			else
+				$networks[] = $network;
+		}
+
+		if ($wrong === [])
+			$this->networkStore->save($companyId, array_values(array_unique($networks)));
+
+		return $wrong;
 	}
 
 	/**

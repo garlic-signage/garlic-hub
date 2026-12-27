@@ -24,6 +24,7 @@ namespace Tests\Integration\Modules\Users\Controller;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\TemplateEngine\PageResponse;
 use App\Modules\Users\Controller\CompanyLlmController;
+use App\Shared\Llm\LlmNetworkStore;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -198,5 +199,80 @@ class CompanyLlmControllerTest extends ContainerTestCase
 		static::assertSame(302, $response->getStatusCode());
 		static::assertSame('/', $response->getHeaderLine('Location'));
 		static::assertSame(['No rights'], $this->flash('error'));
+	}
+
+	private function storeNetworks(string $networks): ResponseInterface
+	{
+		return $this->controller->storeNetworks($this->request('/users/llm/networks', ['networks' => $networks]), new Response());
+	}
+
+	private function store(): LlmNetworkStore
+	{
+		return $this->container->get(LlmNetworkStore::class);
+	}
+
+	/**
+	 * @return array{list<string>,list<string>} of the companies 1 and 2
+	 */
+	private function networks(): array
+	{
+		return [$this->store()->load(1), $this->store()->load(2)];
+	}
+
+	/**
+	 * In Enterprise every customer is a company: his releases are only for him.
+	 */
+	public function testTheAdminReplacesTheInternalAddressesOfHisCompanyOnly(): void
+	{
+		$this->store()->save(1, ['10.0.0.1']);
+		$this->store()->save(2, ['10.0.0.2']);
+		$this->actingAs(1);
+
+		$response = $this->storeNetworks("192.168.1.20/24\r\n127.0.0.1:11434, 127.0.0.1:11434\n");
+
+		static::assertSame('/users/llm', $response->getHeaderLine('Location'));
+		static::assertSame([$this->text('llm_networks_saved')], $this->flash('success'));
+		static::assertSame([['192.168.1.0/24', '127.0.0.1:11434'], ['10.0.0.2']], $this->networks());
+		$page = $this->controller->show(new ServerRequestFactory()->createServerRequest('GET', '/users/llm'), new Response());
+		static::assertInstanceOf(PageResponse::class, $page);
+		static::assertSame("192.168.1.0/24\n127.0.0.1:11434", $page->getTemplateData()['NETWORKS']);
+
+		$this->storeNetworks('');
+		static::assertSame([[], ['10.0.0.2']], $this->networks());
+	}
+
+	public function testAWrongInternalAddressIsNamedAndNothingIsStored(): void
+	{
+		$this->store()->save(1, ['10.0.0.1']);
+		$this->actingAs(1);
+
+		$this->storeNetworks("10.0.0.5\nollama\n169.254.169.254");
+
+		static::assertSame([$this->container->get(Translator::class)->translate('llm_invalid_networks', 'main', ['entries' => 'ollama, 169.254.169.254'])], $this->flash('error'));
+		static::assertStringContainsString('ollama, 169.254.169.254', $this->flash('error')[0]);
+		static::assertSame([['10.0.0.1'], []], $this->networks());
+	}
+
+	public function testAUserWithoutTheRightReleasesNothing(): void
+	{
+		$this->actingAs(2);
+
+		static::assertSame('/', $this->storeNetworks('10.0.0.5')->getHeaderLine('Location'));
+		static::assertSame([[], []], $this->networks());
+	}
+
+	/**
+	 * One rule for all: also the provider of the admin needs the release.
+	 */
+	public function testTheProviderOfTheAdminNeedsTheRelease(): void
+	{
+		$this->actingAs(1);
+
+		$response = $this->controller->models($this->request('/users/llm/models', ['connection_id' => '0', 'api_type' => 'openai', 'base_url' => 'http://127.0.0.1:1/v1', 'api_key' => '']), new Response());
+		static::assertStringContainsString($this->text('llm_internal_address'), (string) json_encode(json_decode((string) $response->getBody(), true), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+		$this->storeNetworks('127.0.0.1');
+		$response = $this->controller->models($this->request('/users/llm/models', ['connection_id' => '0', 'api_type' => 'openai', 'base_url' => 'http://127.0.0.1:1/v1', 'api_key' => '']), new Response());
+		static::assertStringContainsString($this->text('llm_connection_failed'), (string) json_encode(json_decode((string) $response->getBody(), true), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 	}
 }

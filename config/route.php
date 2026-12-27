@@ -138,6 +138,7 @@ $app->group('', function (RouteCollectorProxy $group) use ($container)
 	$group->post('/users/llm/connection', resolve([\App\Modules\Users\Controller\CompanyLlmController::class, 'storeConnection'], $container));
 	$group->post('/users/llm/connection/delete', resolve([\App\Modules\Users\Controller\CompanyLlmController::class, 'deleteConnection'], $container));
 	$group->post('/users/llm/tasks', resolve([\App\Modules\Users\Controller\CompanyLlmController::class, 'storeTasks'], $container));
+	$group->post('/users/llm/networks', resolve([\App\Modules\Users\Controller\CompanyLlmController::class, 'storeNetworks'], $container));
 	$group->post('/users/llm/models', resolve([\App\Modules\Users\Controller\CompanyLlmController::class, 'models'], $container));
 	$group->get('/users/sso/new', resolve([SsoProvidersController::class, 'newForm'], $container));
 	$group->get('/users/sso/edit/{id:\d+}', resolve([SsoProvidersController::class, 'editForm'], $container));

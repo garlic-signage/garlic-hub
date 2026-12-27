@@ -42,8 +42,8 @@ use Psr\Http\Message\ServerRequestInterface;
 use Slim\Flash\Messages;
 
 /**
- * The AI of the company for the module admin of users, like the SSO providers: its providers and for each task who
- * works with which AI. In Core it is the AI of the installation.
+ * The AI of the company for the module admin of users, like the SSO providers: its providers, for each task who
+ * works with which AI and the internal addresses which may be asked. In Core it is the AI of the installation.
  */
 readonly class CompanyLlmController
 {
@@ -81,8 +81,12 @@ readonly class CompanyLlmController
 			'this_layout' => [
 				'template' => 'users/llm',
 				'data'     => $form + [
-					'LANG_PAGE_HEADER' => $title,
-					'LANG_EXPLANATION' => $this->translator->translate('company_llm_explanation', self::MODULE_NAME)
+					'LANG_PAGE_HEADER'   => $title,
+					'LANG_EXPLANATION'   => $this->translator->translate('company_llm_explanation', self::MODULE_NAME),
+					'NETWORKS_ACTION'    => self::PAGE . '/networks',
+					'NETWORKS'           => implode("\n", $this->companyLlmService->findNetworks($companyId)),
+					'LANG_NETWORKS'      => $this->translator->translate('company_llm_networks', self::MODULE_NAME),
+					'LANG_NETWORKS_HINT' => $this->translator->translate('company_llm_networks_hint', self::MODULE_NAME)
 				]
 			]
 		]);
@@ -152,6 +156,27 @@ readonly class CompanyLlmController
 	}
 
 	/**
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws FrameworkException
+	 * @throws UserException
+	 */
+	public function storeNetworks(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+	{
+		$companyId = $this->companyOfManager();
+		if ($companyId === null)
+			return $this->noRights($response);
+
+		$wrong = $this->companyLlmService->saveNetworks($companyId, RequestInput::of($request->getParsedBody())->text('networks'));
+		if ($wrong === [])
+			return $this->withMessages($response, [], 'llm_networks_saved');
+
+		$this->flash->addMessage('error', $this->translator->translate('llm_invalid_networks', 'main', ['entries' => implode(', ', $wrong)]));
+
+		return $response->withHeader('Location', self::PAGE)->withStatus(302);
+	}
+
+	/**
 	 * The models for the selection in the form, as JSON.
 	 *
 	 * @throws CoreException
@@ -169,7 +194,7 @@ readonly class CompanyLlmController
 		$input = RequestInput::of($request->getParsedBody());
 		try
 		{
-			$models = $this->companyLlmService->findModels($companyId, [
+			$models = $this->companyLlmService->findModels($companyId, $this->companyLlmService->findAllowlist($companyId), [
 				'connection_id' => $input->id('connection_id'),
 				'api_type'      => $input->text('api_type'),
 				'base_url'      => $input->text('base_url'),

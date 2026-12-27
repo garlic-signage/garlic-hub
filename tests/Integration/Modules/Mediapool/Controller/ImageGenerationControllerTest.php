@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Modules\Mediapool\Controller;
 
+use App\Framework\Llm\LlmAllowlist;
 use App\Framework\Llm\LlmClient;
 use App\Framework\Llm\LlmClientFactory;
 use App\Framework\Llm\LlmConnection;
@@ -56,7 +57,7 @@ class ImageGenerationControllerTest extends ControllerTestCase
 		$this->endpoint = new MockHandler($answers);
 		$container = $this->container;
 		static::assertInstanceOf(Container::class, $container);
-		$container->set(LlmClientFactory::class, new LlmClientFactory(new Client(['handler' => HandlerStack::create($this->endpoint)]), static fn(string $host): array => []));
+		$container->set(LlmClientFactory::class, new LlmClientFactory(new Client(['handler' => HandlerStack::create($this->endpoint)]), static fn(string $host): array => ['93.184.216.34']));
 
 		return $container->get(ImageGenerationController::class)->generate($this->request('POST', $body), $this->newResponse());
 	}
@@ -110,14 +111,14 @@ class ImageGenerationControllerTest extends ControllerTestCase
 	{
 		$this->actingAs(2);
 		$this->withLlm(2);
-		$factory = new class(new Client(['handler' => HandlerStack::create(new MockHandler([self::answer(self::png())]))]), static fn(string $host): array => []) extends LlmClientFactory
+		$factory = new class(new Client(['handler' => HandlerStack::create(new MockHandler([self::answer(self::png())]))]), static fn(string $host): array => ['93.184.216.34']) extends LlmClientFactory
 		{
 			public int $timeout = 0;
 
-			public function create(LlmConnection $connection, int $timeout = 60): LlmClient
+			public function create(LlmConnection $connection, LlmAllowlist $allowlist, int $timeout = 60): LlmClient
 			{
 				$this->timeout = $timeout;
-				return parent::create($connection, $timeout);
+				return parent::create($connection, $allowlist, $timeout);
 			}
 		};
 		$container = $this->container;

@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Framework\Llm;
 
 use App\Framework\Llm\LlmAddress;
+use App\Framework\Llm\LlmAllowlist;
 use App\Framework\Llm\LlmClientFactory;
 use App\Framework\Llm\LlmConnection;
 use App\Framework\Llm\LlmException;
@@ -33,8 +34,8 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The address of an LLM comes from the user: private networks are allowed (an own Ollama), link-local addresses
- * (metadata of the cloud) and addresses with credentials, query or fragment are not.
+ * The address of an LLM comes from the user: internal addresses need a release by the admin, link-local
+ * addresses (metadata of the cloud) and addresses with credentials, query or fragment are never allowed.
  */
 class LlmAddressTest extends TestCase
 {
@@ -100,49 +101,96 @@ class LlmAddressTest extends TestCase
 		static::assertSame($blocked, LlmAddress::isBlockedAddress($address));
 	}
 
-	/**
-	 * A name is checked by its addresses: a name of the attacker can point to the metadata service.
-	 */
-	#[Group('units')]
-	public function testANameIsBlockedWhenOneOfItsAddressesIsLinkLocal(): void
+	private function address(): LlmAddress
 	{
-		$address = new LlmAddress(static fn(string $host): array => match ($host)
+		return new LlmAddress(static fn(string $host): array => match ($host)
 		{
 			'metadata.evil.test' => ['10.0.0.1', '169.254.169.254'],
+			'dual.evil.test'     => ['93.184.216.34', '10.0.0.1'],
 			'ollama'             => ['172.18.0.5'],
+			'api.example.com'    => ['93.184.216.34', '2606:2800:220:1::1'],
 			default              => []
 		});
+	}
 
-		static::assertTrue($address->isBlocked('http://metadata.evil.test/v1'));
-		static::assertTrue($address->isBlocked('http://169.254.169.254/latest'));
-		static::assertTrue($address->isBlocked('http://[fe80::1]:8080/v1'));
-		static::assertFalse($address->isBlocked('http://ollama:11434/v1'));
-		static::assertFalse($address->isBlocked('http://unknown.test/v1'), 'a name without address fails at the request');
+	private function assertRefused(string $key, string $url, LlmAllowlist $allowlist): void
+	{
+		try
+		{
+			$this->address()->resolve($url, $allowlist);
+			static::fail('Expected LlmException for ' . $url);
+		}
+		catch (LlmException $e)
+		{
+			static::assertSame($key, $e->getTranslationKey(), $url);
+		}
 	}
 
 	#[Group('units')]
-	public function testTheFactoryCreatesNoClientForABlockedAddress(): void
+	public function testAnAddressOfTheInternetNeedsNoRelease(): void
 	{
-		$requests = new MockHandler([]);
-		$factory  = new LlmClientFactory(new Client(['handler' => HandlerStack::create($requests)]), static fn(string $host): array => $host === 'evil.test' ? ['169.254.169.254'] : []);
+		static::assertSame('93.184.216.34', $this->address()->resolve('https://api.example.com/v1', new LlmAllowlist()));
+		static::assertSame('2606:2800:220:1::1', $this->address()->resolve('https://[2606:2800:220:1::1]/v1', new LlmAllowlist()));
+	}
 
-		foreach (['http://evil.test/v1', 'http://169.254.169.254/v1'] as $url)
+	#[Group('units')]
+	public function testAnInternalAddressIsRefusedUntilItIsReleased(): void
+	{
+		foreach (['http://ollama:11434/v1', 'http://127.0.0.1/v1', 'http://[::1]/v1', 'http://[::ffff:10.0.0.1]/v1', 'http://100.100.100.200/v1', 'http://0.0.0.0/v1', 'http://dual.evil.test/v1'] as $url)
+			$this->assertRefused('llm_internal_address', $url, new LlmAllowlist());
+
+		static::assertSame('172.18.0.5', $this->address()->resolve('http://ollama:11434/v1', new LlmAllowlist(['172.18.0.0/16:11434'])));
+		$this->assertRefused('llm_internal_address', 'http://ollama:22/v1', new LlmAllowlist(['172.18.0.0/16:11434']));
+	}
+
+	/**
+	 * Without a port in the address the one of the scheme counts.
+	 */
+	#[Group('units')]
+	public function testThePortOfTheSchemeCounts(): void
+	{
+		static::assertSame('10.0.0.1', $this->address()->resolve('http://10.0.0.1/v1', new LlmAllowlist(['10.0.0.1:80'])));
+		static::assertSame('10.0.0.1', $this->address()->resolve('https://10.0.0.1/v1', new LlmAllowlist(['10.0.0.1:443'])));
+		$this->assertRefused('llm_internal_address', 'https://10.0.0.1/v1', new LlmAllowlist(['10.0.0.1:80']));
+	}
+
+	/**
+	 * A name is checked by all its addresses: a name of the attacker can point to the metadata service.
+	 */
+	#[Group('units')]
+	public function testLinkLocalStaysBlockedAlsoWithARelease(): void
+	{
+		$everything = new LlmAllowlist(['0.0.0.0/0', '::/0']);
+		foreach (['http://metadata.evil.test/v1', 'http://169.254.169.254/latest', 'http://[fe80::1]:8080/v1', 'http://[::ffff:169.254.169.254]/v1'] as $url)
+			$this->assertRefused('llm_blocked_address', $url, $everything);
+	}
+
+	/**
+	 * Without an address nothing could be checked, curl would resolve the name on its own.
+	 */
+	#[Group('units')]
+	public function testANameWithoutAddressIsRefused(): void
+	{
+		$this->assertRefused('llm_connection_failed', 'http://unknown.test/v1', new LlmAllowlist(['0.0.0.0/0']));
+	}
+
+	#[Group('units')]
+	public function testTheFactoryCreatesNoClientForARefusedAddress(): void
+	{
+		$factory = new LlmClientFactory(new Client(['handler' => HandlerStack::create(new MockHandler([]))]), static fn(string $host): array => ['10.0.0.1']);
+		foreach ([LlmConnection::API_OPENAI, LlmConnection::API_AUTOMATIC1111] as $api)
 		{
-			foreach ([LlmConnection::API_OPENAI, LlmConnection::API_AUTOMATIC1111] as $api)
+			$connection = new LlmConnection($api, 'http://ollama:11434/v1', 'model');
+			try
 			{
-				try
-				{
-					$factory->create(new LlmConnection($api, $url, 'model'));
-					static::fail('Expected LlmException for ' . $url);
-				}
-				catch (LlmException $e)
-				{
-					static::assertSame('llm_blocked_address', $e->getTranslationKey());
-				}
+				$factory->create($connection, new LlmAllowlist());
+				static::fail('Expected LlmException');
 			}
+			catch (LlmException $e)
+			{
+				static::assertSame('llm_internal_address', $e->getTranslationKey());
+			}
+			$factory->create($connection, new LlmAllowlist(['10.0.0.1']));
 		}
-		// a private address stays allowed: no exception
-		$factory->create(new LlmConnection(LlmConnection::API_OPENAI, 'http://ollama:11434/v1', 'model'));
-		$this->addToAssertionCount(1);
 	}
 }

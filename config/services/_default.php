@@ -31,6 +31,7 @@ use App\Shared\Audit\DatabaseAuditLog;
 use App\Shared\Audit\NullAuditLog;
 use App\Shared\Llm\CompanyLlmConnectionRepository;
 use App\Shared\Llm\CompanyLlmTaskRepository;
+use App\Shared\Llm\LlmNetworkStore;
 use App\Shared\Llm\UserLlmConnectionRepository;
 use App\Shared\Llm\UserLlmTaskRepository;
 use App\Framework\Llm\LlmClientFactory;
@@ -515,6 +516,10 @@ $dependencies[CompanyLlmConnectionRepository::class] = DI\factory(function (Cont
 $dependencies[CompanyLlmTaskRepository::class] = DI\factory(function (ContainerInterface $container)
 {
 	return new CompanyLlmTaskRepository($container->get('SqlConnection'));
+});
+$dependencies[LlmNetworkStore::class] = DI\factory(function (ContainerInterface $container)
+{
+	return new LlmNetworkStore($container->get(Config::class)->getPaths('settingsOverrideDir'));
 });
 $dependencies[LlmClientFactory::class] = DI\factory(function ()
 {

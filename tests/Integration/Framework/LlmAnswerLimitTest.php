@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Framework;
 
+use App\Framework\Llm\LlmAllowlist;
 use App\Framework\Llm\LlmClientFactory;
 use App\Framework\Llm\LlmConnection;
 use App\Framework\Llm\LlmException;
@@ -98,7 +99,7 @@ PHP);
 	{
 		$url = 'http://127.0.0.1:' . self::$port . '/' . $size . '/' . ($withLength ? 'length' : 'chunked') . '/v1';
 
-		return new LlmClientFactory()->create(new LlmConnection(LlmConnection::API_OPENAI, $url, ''), 30)->listModels();
+		return new LlmClientFactory()->create(new LlmConnection(LlmConnection::API_OPENAI, $url, ''), new LlmAllowlist(['127.0.0.1']), 30)->listModels();
 	}
 
 	/**
@@ -128,5 +129,16 @@ PHP);
 			// with the Content-Length before the answer comes, without it while it comes
 			static::assertSame($withLength ? 'llm_answer_too_large' : 'llm_no_models', $e->getTranslationKey());
 		}
+	}
+
+	/**
+	 * The request goes to the checked address: the name is not resolved again (DNS rebinding), it does not even exist.
+	 */
+	public function testTheRequestGoesToTheCheckedAddress(): void
+	{
+		$factory    = new LlmClientFactory(null, static fn(string $host): array => ['127.0.0.1']);
+		$connection = new LlmConnection(LlmConnection::API_OPENAI, 'http://Ollama.invalid.:' . self::$port . '/100/length/v1', '');
+
+		static::assertSame(['qwen3'], $factory->create($connection, new LlmAllowlist(['127.0.0.1:' . self::$port]))->listModels());
 	}
 }

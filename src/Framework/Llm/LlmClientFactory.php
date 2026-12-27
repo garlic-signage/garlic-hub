@@ -30,8 +30,8 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * The adapter for the API of a connection. The address comes from the user: no redirects, only http(s)
- * and a time limit, the answer of a wrong address is never shown (LlmException).
+ * The adapter for the API of a connection. The address comes from the user: no redirects, only http(s), internal
+ * addresses only when they are released, the request goes to the checked IP address and has a time limit, the answer of a wrong address is never shown (LlmException).
  */
 class LlmClientFactory
 {
@@ -53,21 +53,21 @@ class LlmClientFactory
 	}
 
 	/**
+	 * @param LlmAllowlist $allowlist the internal addresses the admin has released
 	 * @param int $timeout seconds for the whole request
 	 * @throws LlmException
 	 */
-	public function create(LlmConnection $connection, int $timeout = self::TIMEOUT): LlmClient
+	public function create(LlmConnection $connection, LlmAllowlist $allowlist, int $timeout = self::TIMEOUT): LlmClient
 	{
 		if (!self::isValidUrl($connection->baseUrl))
 			throw new LlmException('llm_invalid_url');
 
-		if ($this->address->isBlocked($connection->baseUrl))
-			throw new LlmException('llm_blocked_address');
+		$httpClient = $this->createHttpClient($this->address->resolve($connection->baseUrl, $allowlist), $timeout);
 
 		return match ($connection->apiType)
 		{
-			LlmConnection::API_OPENAI        => $this->createOpenAi($connection, $timeout),
-			LlmConnection::API_AUTOMATIC1111 => new Automatic1111Client($this->createHttpClient($timeout), $connection->baseUrl, $connection->model, $connection->apiKey),
+			LlmConnection::API_OPENAI        => $this->createOpenAi($connection, $httpClient),
+			LlmConnection::API_AUTOMATIC1111 => new Automatic1111Client($httpClient, $connection->baseUrl, $connection->model, $connection->apiKey),
 			default                          => throw new LlmException('llm_unknown_api')
 		};
 	}
@@ -77,23 +77,28 @@ class LlmClientFactory
 		return LlmAddress::isValidUrl($url);
 	}
 
-	private function createOpenAi(LlmConnection $connection, int $timeout): LlmClient
+	private function createOpenAi(LlmConnection $connection, ClientInterface $httpClient): LlmClient
 	{
 		$factory = OpenAI::factory()
 			->withBaseUri(rtrim($connection->baseUrl, '/'))
-			->withHttpClient($this->createHttpClient($timeout));
+			->withHttpClient($httpClient);
 		if ($connection->apiKey !== '')
 			$factory = $factory->withApiKey($connection->apiKey);
 
 		return new OpenAiCompatibleClient($factory->make(), $connection->model);
 	}
 
-	private function createHttpClient(int $timeout): ClientInterface
+	/**
+	 * @param string $ip the checked address, every connection of the client goes there
+	 */
+	private function createHttpClient(string $ip, int $timeout): ClientInterface
 	{
 		return $this->httpClient ?? new GuzzleClient([
 			RequestOptions::CONNECT_TIMEOUT => min(self::CONNECT_TIMEOUT, $timeout),
 			RequestOptions::TIMEOUT         => $timeout,
 			RequestOptions::ALLOW_REDIRECTS => false,
+			// without a host it is valid for every spelling of it, CURLOPT_RESOLVE has to match the name
+			'curl'                          => [CURLOPT_CONNECT_TO => ['::' . (str_contains($ip, ':') ? '[' . $ip . ']' : $ip) . ':']],
 			// an answer above the limit: refused by its Content-Length, or stopped while it comes (LimitedSink)
 			RequestOptions::ON_HEADERS      => static function (ResponseInterface $response): void
 			{

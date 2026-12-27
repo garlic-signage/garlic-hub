@@ -21,11 +21,13 @@ declare(strict_types=1);
 
 namespace App\Framework\Llm;
 
+use App\Framework\Security\PublicIp;
 use Closure;
 
 /**
- * The address of an LLM comes from the user (own connections) or the admin. Private networks stay allowed: an Ollama
- * in the LAN or on the server is the usual own model. Never allowed:
+ * The address of an LLM comes from the user (own connections) or the admin. Addresses of the internet are allowed,
+ * internal ones (an Ollama in the LAN or on the server) only when the admin has released them (LlmAllowlist).
+ * Never allowed, also not with a release:
  * - credentials, a query or a fragment in the address: the API path is appended to it, with them any path of any
  *   service could be asked and its answer read back as list of models;
  * - link-local addresses, also by a name which resolves to one: the metadata service of the cloud (169.254.169.254)
@@ -58,30 +60,35 @@ final readonly class LlmAddress
 	}
 
 	/**
-	 * The host or one of its addresses is link-local (or the metadata service).
+	 * The IP address the request has to use: a name resolved again could lead to another one.
+	 * One address which is not allowed is enough to refuse the name.
+	 *
+	 * @throws LlmException
 	 */
-	public function isBlocked(string $url): bool
+	public function resolve(string $url, LlmAllowlist $allowlist): string
 	{
-		$host = trim((string) parse_url($url, PHP_URL_HOST), '[]');
+		$host      = trim((string) parse_url($url, PHP_URL_HOST), '[]');
+		$port      = parse_url($url, PHP_URL_PORT) ?: (parse_url($url, PHP_URL_SCHEME) === 'https' ? 443 : 80);
 		$addresses = filter_var($host, FILTER_VALIDATE_IP) !== false ? [$host] : ($this->resolve)($host);
+		if ($addresses === [])
+			throw new LlmException('llm_connection_failed');
+
 		foreach ($addresses as $address)
 		{
 			if (self::isBlockedAddress($address))
-				return true;
+				throw new LlmException('llm_blocked_address');
+			if (!PublicIp::isPublic($address) && !$allowlist->allows($address, $port))
+				throw new LlmException('llm_internal_address');
 		}
 
-		return false;
+		return $addresses[0];
 	}
 
 	public static function isBlockedAddress(string $address): bool
 	{
-		$binary = @inet_pton($address);
-		if ($binary === false)
+		$binary = self::toBinary($address);
+		if ($binary === null)
 			return false;
-
-		// an IPv4 address mapped into IPv6 (::ffff:a.b.c.d) is the IPv4 address
-		if (strlen($binary) === 16 && str_starts_with($binary, str_repeat("\0", 10) . "\xff\xff"))
-			$binary = substr($binary, 12);
 
 		if (strlen($binary) === 4)
 			return $binary[0] === "\xa9" && $binary[1] === "\xfe"; // 169.254.0.0/16
@@ -91,6 +98,19 @@ final readonly class LlmAddress
 			return true;
 
 		return $binary === inet_pton(self::AWS_METADATA_IPV6);
+	}
+
+	/**
+	 * The bytes of an IP address, null when it is none. An IPv4 address mapped into IPv6 (::ffff:a.b.c.d) is the
+	 * IPv4 address.
+	 */
+	public static function toBinary(string $address): ?string
+	{
+		$binary = @inet_pton($address);
+		if ($binary === false)
+			return null;
+
+		return strlen($binary) === 16 && str_starts_with($binary, str_repeat("\0", 10) . "\xff\xff") ? substr($binary, 12) : $binary;
 	}
 
 	/**

@@ -46,6 +46,28 @@ appear.
 In both forms the button next to the model loads the models of the address and offers them in a dialog. A key is
 stored encrypted (`Crypt`) and never shown again: an empty field keeps it, as long as the address stays the same.
 
+### Internal addresses
+
+A provider with an internal address (loopback, private network, Docker network) is refused until the module admin of
+`users` releases the address on `/users/llm`. The rule is the same for everybody, also for the providers of the admin.
+The list is empty by default. After an update from 1.3.0 a local provider works again as soon as its address is
+released.
+
+One entry per line, an IP address or a network, with or without a port:
+
+| Entry                 | Releases                                             |
+|-----------------------|------------------------------------------------------|
+| `192.168.1.20:11434`  | one port of one machine, the best choice             |
+| `192.168.1.20`        | all ports of one machine                             |
+| `192.168.1.0/24`      | a whole network                                      |
+| `[fd00::5]:11434`     | IPv6 with a port stands in brackets                  |
+
+Host names are no entries. A provider may have a name as address, all IP addresses of the name must be released then:
+for `localhost` these can be `127.0.0.1` and `::1`, for a container the network of Docker.
+
+The list belongs to the company and is valid for its providers and the ones of its users. It is in
+`var/settings/llm_networks.json` (`LlmNetworkStore`), by `company_id`, not in the database: a backup needs this file, too.
+
 ### Providers which work
 
 | Provider                     | Texts | Tag images              | Generate images                    |
@@ -198,18 +220,21 @@ requests of the browser stop after 6 seconds (`FetchClient`).
   no user data. With a local server nothing leaves the network.
 - **Rights:** a helper works only on what the user may edit (text box, medium, playlist) and offers only media the
   user may read.
-- **The address of a provider** may be any http or https address, also in the intranet, because local servers are
-  the main use. To keep it from being a tool to look into the intranet:
+- **The address of a provider** may be any http or https address of the internet, an internal one only when the admin has
+  released it. To keep it from being a tool to look into the intranet:
+  - Internal addresses are checked by IP address and port for every request (`LlmAddress`, `LlmAllowlist`,
+    `llm_internal_address`): a removed entry works at once, also for stored providers.
+  - The request goes to the checked IP address, the name is not resolved again (no DNS rebinding).
   - A user stores own providers and loads their models only when the company lets him set up at least one task
     himself ("own models of the users"), otherwise the server asks no address for him (`llm_own_not_released`).
   - No credentials, query or fragment in the address (`?`, `#`, `@`): the path of the API is appended to it, so
     no other path of another service can be asked and read back as list of models.
   - No link-local address (`169.254.0.0/16`, `fe80::/10`, the IPv6 metadata address of AWS), also not by a name
-    which resolves to one: the metadata service of a cloud server gives its credentials (`LlmAddress`,
-    `llm_blocked_address`). The address is resolved again for the request, it is not pinned.
+    which resolves to one: the metadata service of a cloud server gives its credentials (`llm_blocked_address`). They
+    can not be released.
   - No redirects, a connect timeout of 5 seconds, and the user never sees the answer of the endpoint, only a
     translated message (`LlmException`). The messages stay distinct (timeout, no connection, key refused), a user
-    with own models can tell open from closed ports in the network: the admin accepts this with the release.
+    with own models can tell open from closed ports of the released addresses: an entry with a port avoids that.
   - An answer has at most 20 MB (`LlmClientFactory::MAX_ANSWER_BYTES`): a larger Content-Length is refused before
     the answer comes (`llm_answer_too_large`), without one the transfer stops at the limit (`LimitedSink`).
   Image URLs of an answer are not loaded.
@@ -230,10 +255,12 @@ Modules (controllers, MediaTaggingService, PlaylistFillingService)
   library `openai-php/client`; `Automatic1111Client` speaks the web API of Automatic1111 and makes images only.
   Another API is a new class and a new `api_type` (`LlmConnection::API_TYPES`, `[llm_api_type_selects]` in
   `main.ini`); `LlmSettings::servesTask()` decides which tasks a type serves. `LlmClientFactory` builds the
-  client with Guzzle: http/https only, no redirects, timeouts, no link-local addresses (`LlmAddress`).
+  client with Guzzle: http/https only, no redirects, timeouts, internal addresses only from the `LlmAllowlist` it gets,
+  link-local ones never (`LlmAddress`). `PublicIp` decides what is internal, for the upload from a URL, too.
 - **`Shared/Llm`** decides which AI a user gets: `LlmResolver::isAvailable($UID, $task)` for showing a helper,
   `forUser($UID, $task)` for the client (throws `llm_not_configured`). `LlmTask` lists the tasks. The settings are
-  in `user_llm_connections`, `user_llm_tasks`, `company_llm_connections` and `company_llm_tasks`. The helpers are
+  in `user_llm_connections`, `user_llm_tasks`, `company_llm_connections` and `company_llm_tasks`,
+  the released addresses in `var/settings/llm_networks.json`. The helpers are
   `TextCorrection`, `MediaTagging`, `PlaylistComposition` and `ImageGeneration`: each one builds its prompt, asks
   for JSON where it needs a structure, removes the `<think>` part of reasoning models and checks the answer.
 - **Modules** check the rights, collect the data and answer the browser. A controller turns an `LlmException`

@@ -140,8 +140,9 @@ readonly class Orchestrator
 			throw new LlmException('llm_own_not_released');
 
 		$input = RequestInput::of($post);
+		$UID   = $this->userSession->getUID();
 
-		return $this->userLlmService->findModels($this->userSession->getUID(), [
+		return $this->userLlmService->findModels($UID, $this->llmResolver->findAllowlist($UID), [
 			'connection_id' => $input->id('connection_id'),
 			'api_type'      => $input->text('api_type'),
 			'base_url'      => $input->text('base_url'),

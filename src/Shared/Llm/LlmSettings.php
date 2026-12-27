@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Llm;
 
+use App\Framework\Llm\LlmAllowlist;
 use App\Framework\Llm\LlmClientFactory;
 use App\Framework\Llm\LlmConnection;
 use App\Framework\Llm\LlmException;
@@ -132,7 +133,7 @@ abstract readonly class LlmSettings
 	 * @throws Exception
 	 * @throws LlmException
 	 */
-	public function findModels(int $ownerId, array $input): array
+	public function findModels(int $ownerId, LlmAllowlist $allowlist, array $input): array
 	{
 		// @infection-ignore-all no provider has the id 0, asking for it gives none as well
 		$stored  = $input['connection_id'] === 0 ? null : $this->findConnection($ownerId, $input['connection_id']);
@@ -153,7 +154,7 @@ abstract readonly class LlmSettings
 			$connection = new LlmConnection(trim($input['api_type']), $baseUrl, '', $apiKey);
 		}
 
-		return $this->clientFactory->create($connection, LlmClientFactory::MODELS_TIMEOUT)->listModels();
+		return $this->clientFactory->create($connection, $allowlist, LlmClientFactory::MODELS_TIMEOUT)->listModels();
 	}
 
 	/**

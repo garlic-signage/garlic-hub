@@ -12,6 +12,8 @@
 .llm-form .llm-model {display: flex; gap: 0.5rem; align-items: center;}
 .llm-form .llm-model input {flex: 1; min-width: 0;}
 .llm-form .llm-model button {white-space: nowrap;}
+.llm-networks {display: grid; gap: 0.5rem; justify-items: start; max-width: 41rem;}
+.llm-networks textarea {width: 100%; box-sizing: border-box;}
 @media (max-width: 600px) {.llm-form {grid-template-columns: minmax(0, 1fr);} .llm-form .llm-buttons {grid-column: 1;}}
 
 /* the selection of a model (/js/core/LlmModelsDialog.js) */

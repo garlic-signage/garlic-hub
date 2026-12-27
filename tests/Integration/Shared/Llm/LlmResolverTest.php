@@ -26,6 +26,10 @@ use App\Framework\Llm\LlmException;
 use App\Framework\Llm\LlmMessage;
 use App\Framework\Llm\LlmRequest;
 use App\Shared\Llm\CompanyLlmService;
+use App\Shared\Acl\AclHelper;
+use App\Shared\User\UsersService;
+use App\Shared\Llm\UserLlmService;
+use App\Shared\Llm\LlmNetworkStore;
 use App\Shared\Llm\LlmResolver;
 use App\Shared\Llm\LlmTask;
 use DI\Container;
@@ -59,7 +63,7 @@ class LlmResolverTest extends ContainerTestCase
 		$this->endpoint = new MockHandler();
 		$container      = $this->container;
 		static::assertInstanceOf(Container::class, $container);
-		$container->set(LlmClientFactory::class, new LlmClientFactory(new Client(['handler' => HandlerStack::create($this->endpoint)]), static fn(string $host): array => []));
+		$container->set(LlmClientFactory::class, new LlmClientFactory(new Client(['handler' => HandlerStack::create($this->endpoint)]), static fn(string $host): array => ['93.184.216.34']));
 		$this->resolver = $container->get(LlmResolver::class);
 	}
 
@@ -183,5 +187,31 @@ class LlmResolverTest extends ContainerTestCase
 
 		static::assertSame('', $this->usedBy(2));
 		static::assertSame([CompanyLlmService::MODE_COMPANY_ALL, null], $this->connection->fetchNumeric('SELECT mode, connection_id FROM company_llm_tasks'));
+	}
+
+	/**
+	 * The release of another company does not count, also not for the own provider of a user.
+	 */
+	public function testAnInternalAddressNeedsTheReleaseOfTheOwnCompany(): void
+	{
+		$container = $this->container;
+		$factory   = new LlmClientFactory(new Client(['handler' => HandlerStack::create($this->endpoint)]), static fn(string $host): array => ['10.0.0.5']);
+		$resolver  = new LlmResolver($container->get(UserLlmService::class), $container->get(CompanyLlmService::class), $factory, $container->get(UsersService::class), $container->get(AclHelper::class));
+		$this->ownLlm(2);
+		$this->companyDecides(CompanyLlmService::MODE_USER_OWN);
+		$container->get(LlmNetworkStore::class)->save(2, ['10.0.0.5']);
+
+		try
+		{
+			$resolver->forUser(2, self::TEXT);
+			static::fail('Expected LlmException');
+		}
+		catch (LlmException $e)
+		{
+			static::assertSame('llm_internal_address', $e->getTranslationKey());
+		}
+
+		$container->get(LlmNetworkStore::class)->save(1, ['10.0.0.5:80']);
+		$resolver->forUser(2, self::TEXT);
 	}
 }

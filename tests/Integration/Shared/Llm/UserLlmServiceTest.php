@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Shared\Llm;
 
+use App\Framework\Llm\LlmAllowlist;
 use App\Framework\Llm\LlmClientFactory;
 use App\Framework\Llm\LlmException;
 use App\Shared\Llm\LlmTask;
@@ -50,7 +51,7 @@ class UserLlmServiceTest extends ContainerTestCase
 		$this->endpoint = new MockHandler();
 		$container      = $this->container;
 		static::assertInstanceOf(Container::class, $container);
-		$container->set(LlmClientFactory::class, new LlmClientFactory(new Client(['handler' => HandlerStack::create($this->endpoint)]), static fn(string $host): array => []));
+		$container->set(LlmClientFactory::class, new LlmClientFactory(new Client(['handler' => HandlerStack::create($this->endpoint)]), static fn(string $host): array => ['93.184.216.34']));
 		$this->service = $container->get(UserLlmService::class);
 	}
 
@@ -61,7 +62,7 @@ class UserLlmServiceTest extends ContainerTestCase
 	{
 		$this->endpoint->append(new Response(200, ['Content-Type' => 'application/json'], '{"object":"list","data":[{"id":"gpt-5","object":"model"}]}'));
 
-		return $this->service->findModels(2, ['connection_id' => $connectionId, 'api_type' => 'openai', 'base_url' => $baseUrl, 'api_key' => $apiKey]);
+		return $this->service->findModels(2, new LlmAllowlist(), ['connection_id' => $connectionId, 'api_type' => 'openai', 'base_url' => $baseUrl, 'api_key' => $apiKey]);
 	}
 
 	private function sentAuthorization(): string
@@ -273,7 +274,7 @@ class UserLlmServiceTest extends ContainerTestCase
 		$connectionId = $this->addProvider();
 		$this->endpoint->append(new Response(200, ['Content-Type' => 'application/json'], '{"object":"list","data":[{"id":"gpt-5","object":"model"}]}'));
 
-		static::assertSame(['gpt-5'], $this->service->findModels(2, ['connection_id' => $connectionId, 'api_type' => ' openai ', 'base_url' => ' https://api.openai.com/v1/ ', 'api_key' => ' ']));
+		static::assertSame(['gpt-5'], $this->service->findModels(2, new LlmAllowlist(), ['connection_id' => $connectionId, 'api_type' => ' openai ', 'base_url' => ' https://api.openai.com/v1/ ', 'api_key' => ' ']));
 		static::assertSame('Bearer sk-secret', $this->sentAuthorization());
 	}
 

@@ -23,6 +23,7 @@ namespace App\Shared\Llm;
 
 use App\Framework\Exceptions\CoreException;
 use App\Framework\Exceptions\UserException;
+use App\Framework\Llm\LlmAllowlist;
 use App\Framework\Llm\LlmClient;
 use App\Framework\Llm\LlmClientFactory;
 use App\Framework\Llm\LlmException;
@@ -114,7 +115,20 @@ readonly class LlmResolver
 		if ($connection === null)
 			throw new LlmException('llm_not_configured');
 
-		return $timeout === null ? $this->clientFactory->create($connection) : $this->clientFactory->create($connection, $timeout);
+		$allowlist = $this->findAllowlist($UID);
+
+		return $timeout === null ? $this->clientFactory->create($connection, $allowlist) : $this->clientFactory->create($connection, $allowlist, $timeout);
+	}
+
+	/**
+	 * The internal addresses which the company of the user has released, also for his own providers.
+	 *
+	 * @throws Exception
+	 * @throws UserException
+	 */
+	public function findAllowlist(int $UID): LlmAllowlist
+	{
+		return $this->companyLlmService->findAllowlist($this->companyOf($UID));
 	}
 
 	/**

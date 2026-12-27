@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Framework\Llm;
 
+use App\Framework\Llm\LlmAllowlist;
 use App\Framework\Llm\LlmClientFactory;
 use App\Framework\Llm\LlmConnection;
 use App\Framework\Llm\LlmException;
@@ -54,7 +55,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	{
 		$this->endpoint = new MockHandler($answers);
 
-		return new LlmClientFactory(new Client(['handler' => HandlerStack::create($this->endpoint)]), static fn(string $host): array => []);
+		return new LlmClientFactory(new Client(['handler' => HandlerStack::create($this->endpoint)]), static fn(string $host): array => ['93.184.216.34']);
 	}
 
 	private static function answer(string $content): Response
@@ -101,7 +102,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	#[Group('units')]
 	public function testTheConversationGoesToTheChatCompletionsOfTheEndpoint(): void
 	{
-		$client = $this->factory([self::answer('Hallo Welt')])->create(new LlmConnection('openai', 'http://ollama:11434/v1/', 'qwen3', 'sk-1'));
+		$client = $this->factory([self::answer('Hallo Welt')])->create(new LlmConnection('openai', 'http://ollama:11434/v1/', 'qwen3', 'sk-1'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']));
 
 		$answer = $client->complete(new LlmRequest('Be short.', [LlmMessage::user('Describe it', ['data:image/jpeg;base64,AAAA'])], true));
 
@@ -126,7 +127,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	#[Group('units')]
 	public function testALocalLlmWithoutKeyGetsNoAuthorization(): void
 	{
-		$client = $this->factory([self::answer('ok')])->create(new LlmConnection('openai', 'http://localhost:11434/v1', 'llama3'));
+		$client = $this->factory([self::answer('ok')])->create(new LlmConnection('openai', 'http://localhost:11434/v1', 'llama3'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']));
 
 		$client->complete(new LlmRequest('', [LlmMessage::user('Hi')]));
 
@@ -153,7 +154,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	#[Group('units')]
 	public function testTheAnswerOfAFailingEndpointIsNotPassedOn(Response|Throwable $failure): void
 	{
-		$client = $this->factory([$failure])->create(new LlmConnection('openai', 'http://10.0.0.1/v1', 'm'));
+		$client = $this->factory([$failure])->create(new LlmConnection('openai', 'http://10.0.0.1/v1', 'm'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']));
 
 		try
 		{
@@ -170,7 +171,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	#[Group('units')]
 	public function testAnEmptyAnswerIsNoAnswer(): void
 	{
-		$client = $this->factory([self::answer("  \n")])->create(new LlmConnection('openai', 'https://api.openai.com/v1', 'gpt'));
+		$client = $this->factory([self::answer("  \n")])->create(new LlmConnection('openai', 'https://api.openai.com/v1', 'gpt'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']));
 
 		$this->assertLlmError('llm_no_answer', fn() => $client->complete(new LlmRequest('', [LlmMessage::user('Hi')])));
 	}
@@ -192,13 +193,13 @@ class OpenAiCompatibleClientTest extends TestCase
 	#[Group('units')]
 	public function testOnlyHttpAddressesAreCalled(string $url): void
 	{
-		$this->assertLlmError('llm_invalid_url', fn() => $this->factory([])->create(new LlmConnection('openai', $url, 'm')));
+		$this->assertLlmError('llm_invalid_url', fn() => $this->factory([])->create(new LlmConnection('openai', $url, 'm'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080'])));
 	}
 
 	#[Group('units')]
 	public function testAnUnknownApiHasNoAdapter(): void
 	{
-		$this->assertLlmError('llm_unknown_api', fn() => $this->factory([])->create(new LlmConnection('anthropic', 'https://api.anthropic.com', 'claude')));
+		$this->assertLlmError('llm_unknown_api', fn() => $this->factory([])->create(new LlmConnection('anthropic', 'https://api.anthropic.com', 'claude'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080'])));
 	}
 
 	/**
@@ -212,7 +213,7 @@ class OpenAiCompatibleClientTest extends TestCase
 			['id' => 'Llama-3.2-3B', 'object' => 'model', 'created' => 1],
 			['id' => 'qwen3-30b', 'object' => 'model', 'created' => 1, 'owned_by' => 'me']
 		]]));
-		$client = $this->factory([$list])->create(new LlmConnection('openai', 'http://192.168.10.251:8080/v1', '', 'sk-1'), LlmClientFactory::MODELS_TIMEOUT);
+		$client = $this->factory([$list])->create(new LlmConnection('openai', 'http://192.168.10.251:8080/v1', '', 'sk-1'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']), LlmClientFactory::MODELS_TIMEOUT);
 
 		static::assertSame(['Llama-3.2-3B', 'qwen3-30b'], $client->listModels());
 		static::assertSame('GET', $this->sent()->getMethod());
@@ -244,7 +245,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	#[Group('units')]
 	public function testAFailingModelListTellsOnlyTheReason(Response|Throwable $failure, string $reason): void
 	{
-		$client = $this->factory([$failure])->create(new LlmConnection('openai', 'http://10.0.0.1/v1', ''));
+		$client = $this->factory([$failure])->create(new LlmConnection('openai', 'http://10.0.0.1/v1', ''), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']));
 
 		try
 		{
@@ -269,7 +270,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	#[Group('units')]
 	public function testAnImageComesWithItsDataFromTheImagesApi(): void
 	{
-		$client = $this->factory([self::imageAnswer(['b64_json' => base64_encode('PNG-BYTES')])])->create(new LlmConnection('openai', 'http://ollama:11434/v1', 'flux-schnell'));
+		$client = $this->factory([self::imageAnswer(['b64_json' => base64_encode('PNG-BYTES')])])->create(new LlmConnection('openai', 'http://ollama:11434/v1', 'flux-schnell'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']));
 
 		static::assertSame('PNG-BYTES', $client->generateImage('A beach', '1536x1024'));
 		static::assertSame('http://ollama:11434/v1/images/generations', (string) $this->sent()->getUri());
@@ -282,7 +283,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	#[Group('units')]
 	public function testTheImagesApiGetsNoNegativePrompt(): void
 	{
-		$client = $this->factory([self::imageAnswer(['b64_json' => base64_encode('PNG')])])->create(new LlmConnection('openai', 'http://ollama:11434/v1', 'flux'));
+		$client = $this->factory([self::imageAnswer(['b64_json' => base64_encode('PNG')])])->create(new LlmConnection('openai', 'http://ollama:11434/v1', 'flux'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']));
 
 		$client->generateImage('A beach', '1024x1024', 'people');
 
@@ -297,7 +298,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	#[Group('units')]
 	public function testTheGptImageModelsGetNoResponseFormat(): void
 	{
-		$client = $this->factory([self::imageAnswer(['b64_json' => base64_encode('PNG')])])->create(new LlmConnection('openai', 'https://api.openai.com/v1', 'gpt-image-1', 'sk-1'));
+		$client = $this->factory([self::imageAnswer(['b64_json' => base64_encode('PNG')])])->create(new LlmConnection('openai', 'https://api.openai.com/v1', 'gpt-image-1', 'sk-1'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']));
 
 		$client->generateImage('A beach', '1024x1024');
 
@@ -310,7 +311,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	#[Group('units')]
 	public function testAnImageOnlyAsUrlIsNoAnswer(): void
 	{
-		$client = $this->factory([self::imageAnswer(['url' => 'http://169.254.169.254/latest/meta-data'])])->create(new LlmConnection('openai', 'http://ollama:11434/v1', 'flux'));
+		$client = $this->factory([self::imageAnswer(['url' => 'http://169.254.169.254/latest/meta-data'])])->create(new LlmConnection('openai', 'http://ollama:11434/v1', 'flux'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']));
 
 		$this->assertLlmError('llm_no_answer', static fn() => $client->generateImage('A beach', '1024x1024'));
 		static::assertCount(0, $this->endpoint);
@@ -319,7 +320,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	#[Group('units')]
 	public function testAFailingImagesApiIsNotReachable(): void
 	{
-		$client = $this->factory([new Response(404, [], 'internal secret')])->create(new LlmConnection('openai', 'http://lmstudio:1234/v1', 'flux'));
+		$client = $this->factory([new Response(404, [], 'internal secret')])->create(new LlmConnection('openai', 'http://lmstudio:1234/v1', 'flux'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']));
 
 		$this->assertLlmError('llm_not_reachable', static fn() => $client->generateImage('A beach', '1024x1024'));
 	}
@@ -327,7 +328,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	#[Group('units')]
 	public function testEveryMessageOfTheConversationIsSent(): void
 	{
-		$client = $this->factory([self::answer('ok')])->create(new LlmConnection('openai', 'http://ollama:11434/v1', 'qwen3'));
+		$client = $this->factory([self::answer('ok')])->create(new LlmConnection('openai', 'http://ollama:11434/v1', 'qwen3'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']));
 
 		$client->complete(new LlmRequest('', [LlmMessage::user('eins'), new LlmMessage(LlmMessage::ROLE_ASSISTANT, 'zwei'), LlmMessage::user('drei')]));
 
@@ -342,7 +343,7 @@ class OpenAiCompatibleClientTest extends TestCase
 	public function testAnUnreachableEndpointKeepsTheCause(): void
 	{
 		$refused = static fn(): ConnectException => new ConnectException('refused', new Request('POST', 'http://ollama:11434/v1'));
-		$client  = $this->factory([$refused(), $refused()])->create(new LlmConnection('openai', 'http://ollama:11434/v1', 'qwen3'));
+		$client  = $this->factory([$refused(), $refused()])->create(new LlmConnection('openai', 'http://ollama:11434/v1', 'qwen3'), new LlmAllowlist(['10.0.0.1', '192.168.10.251:8080']));
 
 		foreach ([static fn() => $client->complete(new LlmRequest('', [LlmMessage::user('Hi')])), static fn() => $client->generateImage('A beach', '1024x1024')] as $call)
 		{

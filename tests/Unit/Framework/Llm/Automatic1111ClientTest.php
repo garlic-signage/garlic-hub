@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Framework\Llm;
 
 use App\Framework\Llm\Automatic1111Client;
+use App\Framework\Llm\LlmAllowlist;
 use App\Framework\Llm\LlmClientFactory;
 use App\Framework\Llm\LlmConnection;
 use App\Framework\Llm\LlmException;
@@ -52,8 +53,8 @@ class Automatic1111ClientTest extends TestCase
 	private function client(array $answers, string $model = 'flux_1_schnell_q5p.ckpt', string $apiKey = ''): Automatic1111Client
 	{
 		$this->endpoint = new MockHandler($answers);
-		$client = new LlmClientFactory(new Client(['handler' => HandlerStack::create($this->endpoint)]), static fn(string $host): array => [])
-			->create(new LlmConnection(LlmConnection::API_AUTOMATIC1111, 'http://drawthings:7860/', $model, $apiKey));
+		$client = new LlmClientFactory(new Client(['handler' => HandlerStack::create($this->endpoint)]), static fn(string $host): array => ['93.184.216.34'])
+			->create(new LlmConnection(LlmConnection::API_AUTOMATIC1111, 'http://drawthings:7860/', $model, $apiKey), new LlmAllowlist());
 		static::assertInstanceOf(Automatic1111Client::class, $client);
 
 		return $client;
