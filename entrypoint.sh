@@ -35,11 +35,21 @@ mkdir -p \
   /var/www/var/storage/playlists/items/thumbs \
   /var/www/var/storage/playlists/items/originals
 
-# media.php signs its delivery urls with it, so an empty value (as in .env.dist) counts as missing
-if ! grep -qE '^APP_SECRET=[[:space:]]*[^[:space:]#]' /var/www/.env; then
-    echo "Appending random APP_SECRET..."
+# media.php signs its delivery urls with it and the images of the template items are named with it. The .env is part
+# of the image, so the secret is kept in the volume: a new container must find the images of the old one.
+# An empty value (as in .env.dist) counts as missing.
+SECRET_PATTERN='^APP_SECRET=[[:space:]]*[^[:space:]#]'
+SECRET_FILE=/var/www/var/keys/app_secret
+if ! grep -qE "$SECRET_PATTERN" /var/www/.env; then
+    if ! grep -qsE "$SECRET_PATTERN" "$SECRET_FILE"; then
+        echo "Create random APP_SECRET..."
+        echo "APP_SECRET=$(openssl rand -hex 16)" > "$SECRET_FILE"
+    fi
     sed -i '/^APP_SECRET=/d' /var/www/.env
-    echo "APP_SECRET=$(openssl rand -hex 16)" >> /var/www/.env
+    cat "$SECRET_FILE" >> /var/www/.env
+elif ! grep -qsE "$SECRET_PATTERN" "$SECRET_FILE"; then
+    # a container from before the secret was kept in the volume, or an own .env
+    grep -E "$SECRET_PATTERN" /var/www/.env > "$SECRET_FILE"
 fi
 
 # the edition edge is called core now: an older .env still names it edge
