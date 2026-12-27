@@ -91,7 +91,19 @@
 		</nav>
 	</header>
 	<main>
+		{{#administration_menu}}
+		<h1>{{LANG_ADMINISTRATION}}</h1>
+		<div class="main-element-group administration">
+		<nav aria-label="{{LANG_ADMINISTRATION}}">
+			{{#areas}}
+			<a href="{{URL}}"{{#is_active}} class="active" aria-current="true"{{/is_active}}>{{LANG_MENU_POINT}}</a>
+			{{/areas}}
+		</nav>
+		{{/administration_menu}}
 		{{{MAIN_CONTENT}}}
+		{{#administration_menu}}
+		</div>
+		{{/administration_menu}}
 	</main>
 	<footer>
 		<nav aria-label="Footer Navigation" class="menu_company_legals">

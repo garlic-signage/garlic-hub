@@ -113,6 +113,7 @@ use App\Shared\Layout\LayoutDataProvider;
 use App\Shared\Layout\MainMenuBuilder;
 use App\Shared\Layout\UserMenuBuilder;
 use App\Shared\Layout\AdministrationLinks;
+use App\Shared\Layout\AdministrationMenuBuilder;
 use App\Shared\User\UsersService;
 use Defuse\Crypto\Key;
 use Doctrine\DBAL\Configuration;
@@ -177,9 +178,12 @@ $dependencies[LayoutDataProvider::class] = DI\factory(function (ContainerInterfa
 	// use it: the lazy object creates Messages (and starts the session) when a message is needed.
 	$flash      = new ReflectionClass(Messages::class)->newLazyProxy(static fn(): Messages => $container->get(Messages::class));
 
+	$administrationLinks = new AdministrationLinks($aclHelper, $translator, $container->get(SelfUpdate::class));
+
 	return new LayoutDataProvider(
 		new MainMenuBuilder($session, $translator),
-		new UserMenuBuilder($session, $translator, $container->get(SettingsService::class), new AdministrationLinks($container->get(AclHelper::class), $translator, $container->get(SelfUpdate::class))),
+		new UserMenuBuilder($session, $translator, $container->get(SettingsService::class), $administrationLinks),
+		new AdministrationMenuBuilder($session, $translator, $administrationLinks),
 		new LanguageSelectBuilder($translator, $locales),
 		new FlashMessagesBuilder($flash),
 		new HelpBuilder($container->get(Config::class)->getPaths('translationDir'), $locales, $translator),

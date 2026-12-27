@@ -77,10 +77,11 @@ a sub admin nothing until his scope comes with the Enterprise edition. A box wit
 ## User menu and administration
 
 - The user menu has "Settings" for the module admin of `system` and "Administration" for everybody who
-  administers an area. The administration page (`/administration`, `Shared\Layout\AdministrationLinks`) shows only
-  the areas whose rights the user has: user management (module and sub admin of `users`), SSO providers (module admin
-  of `users`), templates (module and sub admin of `templates`), audit log (module admin of `system`).
-  New areas go onto this page, not into the menu.
+  administers an area. The administration has a tab per area (`Shared\Layout\AdministrationLinks`), only for those whose
+  rights the user has: users (module and sub admin of `users`), login by SSO and models (module admin of `users`),
+  templates (module and sub admin of `templates`), design, log and update (module admin of `system`).
+  "Administration" opens the first of them. The layout shows the tabs (`AdministrationMenuBuilder`), the pages know
+  nothing of them. New areas go into `AdministrationLinks`, not into the user menu.
 
 ## Users
 

@@ -157,14 +157,16 @@ dialog footer
 .dialog-footer button {padding: 5px 10px; font-size: 14px; cursor: pointer;}
 dialog fieldset {background-color: unset; border:0;}
 dialog .close-button {color: var(--gh-on-secondary-color);}
-/* the tabs of a page (/js/core/PageTabs.js): the rights of a user, the settings */
-.page-tabs .tab-header {display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--gh-border-color);}
-.page-tabs .tab-button {padding: 0.5rem 1rem; border: 0; background: none; cursor: pointer; color: var(--gh-primary-text-color);}
-.page-tabs .tab-button.active {font-weight: bold; border-bottom: 2px solid var(--gh-secondary-color);}
+/* the tabs of a page (/js/core/PageTabs.js): the rights of a user, the settings; the areas of the administration are links and look the same */
+.page-tabs .tab-header, .administration > nav {display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--gh-border-color);}
+.page-tabs .tab-button, .administration > nav a {padding: 0.5rem 1rem; line-height: normal; border-radius: var(--gh-border-radius); border: 0; background: none; cursor: pointer; color: var(--gh-primary-text-color);}
+.page-tabs .tab-button.active, .administration > nav a.active {font-weight: bold; border-bottom: 2px solid var(--gh-secondary-color);}
+.administration > h1 {margin: 1rem 0; font-size: 1.2rem;}
 .page-tabs .tab-content {display: none; padding: 1rem 0;}
 .page-tabs .tab-content.active {display: block;}
 /* a form inside a tab: the tabs are the box already */
 .page-tabs .tab-content .main-element-group {box-shadow: none; padding: 0; margin: 0;}
+.administration .main-element-group {box-shadow: none; padding: 0; margin: 0 0 1.5rem 0;}
 
 /* the share dialog of a unit (/js/core/UnitShareDialog.js): a compact list, not a datatable */
 dialog.unit-share {width: min(28rem, 92vw); padding: 0; border: 1px solid var(--gh-box-border-color); border-radius: var(--gh-border-radius);}

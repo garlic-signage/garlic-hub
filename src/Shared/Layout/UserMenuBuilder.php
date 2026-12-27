@@ -59,7 +59,7 @@ readonly class UserMenuBuilder
 	}
 
 	/**
-	 * The settings and the administration, the areas of the administration are on its page.
+	 * The settings and the administration, which opens its first area: the others are the tabs there.
 	 *
 	 * @return list<array{LINK_USER_ACCESS: string, LANG_USER_ACCESS: string}>
 	 * @throws CoreException
@@ -72,8 +72,9 @@ readonly class UserMenuBuilder
 		if ($this->settingsService->findEditableModules($UID) !== [])
 			$points[] = ['LINK_USER_ACCESS' => '/system/settings', 'LANG_USER_ACCESS' => $this->translator->translate('settings', 'system')];
 
-		if ($this->administrationLinks->build($UID) !== [])
-			$points[] = ['LINK_USER_ACCESS' => '/administration', 'LANG_USER_ACCESS' => $this->translator->translate('administration', 'system')];
+		$areas = $this->administrationLinks->build($UID);
+		if ($areas !== [])
+			$points[] = ['LINK_USER_ACCESS' => $areas[0]['LINK'], 'LANG_USER_ACCESS' => $this->translator->translate('administration', 'system')];
 
 		return $points;
 	}

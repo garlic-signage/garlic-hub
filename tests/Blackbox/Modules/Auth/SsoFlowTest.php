@@ -75,9 +75,9 @@ class SsoFlowTest extends BlackboxTestCase
 		$browser = $this->browser();
 		$browser->login('admin', 'Test1234!');
 
-		// from the menu over the administration page
-		static::assertStringContainsString('href="/administration"', (string) $browser->get('/')->getBody());
-		static::assertStringContainsString('href="/users/sso"', (string) $browser->get('/administration')->getBody());
+		// from the menu over the tabs of the administration
+		static::assertStringContainsString('href="/users"', (string) $browser->get('/')->getBody());
+		static::assertStringContainsString('href="/users/sso"', (string) $browser->get('/users')->getBody());
 
 		$list = $browser->get('/users/sso');
 		static::assertSame(200, $list->getStatusCode());

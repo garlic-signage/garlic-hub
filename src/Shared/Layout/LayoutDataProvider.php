@@ -44,6 +44,7 @@ readonly class LayoutDataProvider implements LayoutDataProviderInterface
 	public function __construct(
 		private MainMenuBuilder $mainMenuBuilder,
 		private UserMenuBuilder $userMenuBuilder,
+		private AdministrationMenuBuilder $administrationMenuBuilder,
 		private LanguageSelectBuilder $languageSelectBuilder,
 		private FlashMessagesBuilder $flashMessagesBuilder,
 		private HelpBuilder $helpBuilder,
@@ -69,6 +70,7 @@ readonly class LayoutDataProvider implements LayoutDataProviderInterface
 			'messages'             => $this->flashMessagesBuilder->build(),
 			'main_menu'            => $this->mainMenuBuilder->build($request->getUri()->getPath()),
 			'user_menu'            => $this->userMenuBuilder->build(),
+			'administration_menu'  => $this->administrationMenuBuilder->build($request->getUri()->getPath()),
 			'language_select'      => $this->languageSelectBuilder->build(),
 			'help'                 => $this->helpBuilder->build($request->getUri()->getPath(), $branding['APP_NAME']),
 			'CSRF_TOKEN'           => $this->csrfToken->getToken(),

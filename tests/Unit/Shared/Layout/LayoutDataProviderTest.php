@@ -28,6 +28,7 @@ use App\Framework\Localization\Locales\Locales;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\Security\CsrfToken;
 use App\Shared\Branding\BrandingService;
+use App\Shared\Layout\AdministrationMenuBuilder;
 use App\Shared\Layout\FlashMessagesBuilder;
 use App\Shared\Layout\HelpBuilder;
 use App\Shared\Layout\LanguageSelectBuilder;
@@ -66,6 +67,8 @@ class LayoutDataProviderTest extends TestCase
 		$mainMenuStub->method('build')->willReturn([['URL' => '/login', 'LANG_MENU_POINT' => 'Login']]);
 		$userMenuStub = $this->createStub(UserMenuBuilder::class);
 		$userMenuStub->method('build')->willReturn([]);
+		$administrationMenuStub = $this->createStub(AdministrationMenuBuilder::class);
+		$administrationMenuStub->method('build')->willReturn([]);
 		$languageSelectStub = $this->createStub(LanguageSelectBuilder::class);
 		$languageSelectStub->method('build')->willReturn([['LOCALE_LONG' => 'de_DE']]);
 		$flashStub = $this->createStub(FlashMessagesBuilder::class);
@@ -83,7 +86,7 @@ class LayoutDataProviderTest extends TestCase
 		$brandingStub = $this->createStub(BrandingService::class);
 		$brandingStub->method('findForLayout')->willReturn(['APP_NAME' => 'Garlic Hub', 'branding_css' => ['/design.css'], 'LOGO_URL' => '/logo.png', 'FAVICON_URL' => '/icon.png']);
 
-		return new LayoutDataProvider($mainMenuStub, $userMenuStub, $languageSelectStub, $flashStub, $helpStub,
+		return new LayoutDataProvider($mainMenuStub, $userMenuStub, $administrationMenuStub, $languageSelectStub, $flashStub, $helpStub,
 			$csrfTokenStub, $localesStub, $translatorStub, $this->configStub, $brandingStub, static fn(): bool => $isSystemAdmin);
 	}
 
@@ -101,6 +104,7 @@ class LayoutDataProviderTest extends TestCase
 			'messages'             => [['MESSAGE_TEXT' => 'Saved']],
 			'main_menu'            => [['URL' => '/login', 'LANG_MENU_POINT' => 'Login']],
 			'user_menu'            => [],
+			'administration_menu'  => [],
 			'language_select'      => [['LOCALE_LONG' => 'de_DE']],
 			'help'                 => [],
 			'CSRF_TOKEN'           => 'csrf',

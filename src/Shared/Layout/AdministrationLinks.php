@@ -29,8 +29,8 @@ use App\Shared\Acl\AclHelper;
 use Doctrine\DBAL\Exception;
 
 /**
- * The areas of the administration page, only those whose rights the user has. Without one the user menu has
- * no administration. New areas come here, not into the user menu.
+ * The areas of the administration, a tab for each: only those whose rights the user has. Without one the user menu
+ * has no administration. New areas come here, not into the user menu.
  */
 readonly class AdministrationLinks
 {
@@ -38,7 +38,7 @@ readonly class AdministrationLinks
 	{}
 
 	/**
-	 * @return list<array{LINK:string, LANG_TITLE:string, LANG_TEXT:string}>
+	 * @return list<array{LINK:string, LANG_AREA:string}>
 	 * @throws CoreException
 	 * @throws Exception
 	 * @throws FrameworkException
@@ -47,25 +47,25 @@ readonly class AdministrationLinks
 	{
 		$links = [];
 		if ($this->isAdminOf($UID, 'users'))
-			$links[] = $this->link('/users', $this->translator->translate('management', 'users'), 'administration_users');
+			$links[] = $this->link('/users', 'users');
 
 		// the providers and the LLM belong to the company, a sub admin may not change them
 		if ($this->aclHelper->isModuleAdmin($UID, 'users'))
 		{
-			$links[] = $this->link('/users/sso', $this->translator->translate('sso_providers', 'users'), 'administration_sso');
-			$links[] = $this->link('/users/llm', $this->translator->translate('company_llm', 'users'), 'administration_llm');
+			$links[] = $this->link('/users/sso', 'sso');
+			$links[] = $this->link('/users/llm', 'llm');
 		}
 
 		if ($this->isAdminOf($UID, 'templates'))
-			$links[] = $this->link('/templates', $this->translator->translate('overview', 'templates'), 'administration_templates');
+			$links[] = $this->link('/templates', 'templates');
 
 		if ($this->aclHelper->isModuleAdmin($UID, 'system'))
 		{
-			$links[] = $this->link('/system/design', $this->translator->translate('design', 'system'), 'administration_design');
-			$links[] = $this->link('/system/audit', $this->translator->translate('audit_log', 'system'), 'administration_audit');
+			$links[] = $this->link('/system/design', 'design');
+			$links[] = $this->link('/system/audit', 'audit');
 			// only where garlic-hub-update is installed (Raspberry Pi image)
 			if ($this->selfUpdate->isAvailable())
-				$links[] = $this->link('/system/update', $this->translator->translate('update', 'system'), 'administration_update');
+				$links[] = $this->link('/system/update', 'update');
 		}
 
 		return $links;
@@ -83,12 +83,12 @@ readonly class AdministrationLinks
 	}
 
 	/**
-	 * @return array{LINK:string, LANG_TITLE:string, LANG_TEXT:string}
+	 * @return array{LINK:string, LANG_AREA:string}
 	 * @throws CoreException
 	 * @throws FrameworkException
 	 */
-	private function link(string $link, string $title, string $text): array
+	private function link(string $link, string $area): array
 	{
-		return ['LINK' => $link, 'LANG_TITLE' => $title, 'LANG_TEXT' => $this->translator->translate($text, 'system')];
+		return ['LINK' => $link, 'LANG_AREA' => $this->translator->translate('administration_menu_' . $area, 'system')];
 	}
 }

@@ -34,10 +34,10 @@ class AdministrationHelpTest extends BrowserTestCase
 	{
 		$this->loadFixture('acl/users.sql');
 		$this->login('admin');
-		foreach (['/administration', '/users', '/templates'] as $page)
+		foreach (['/users', '/templates'] as $page)
 		{
 			$this->visit($page);
-			if ($page === '/administration')
+			if ($page === '/users')
 				$this->click('#helpButton');
 			$this->waitForVisible('#helpPanel h1');
 			static::assertSame(0, $this->client()->executeScript('return document.querySelectorAll("#helpPanel .current").length'), $page);

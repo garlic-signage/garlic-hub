@@ -36,6 +36,7 @@ use App\Shared\Layout\UserMenuBuilder;
 use App\Framework\System\SelfUpdate;
 use DI\Container;
 use App\Shared\Layout\AdministrationLinks;
+use App\Shared\Layout\AdministrationMenuBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Slim\Flash\Messages;
@@ -58,9 +59,9 @@ class LayoutDataProviderTest extends ContainerTestCase
 	/**
 	 * @return array<string,mixed>
 	 */
-	private function layout(): array
+	private function layout(string $path = '/'): array
 	{
-		return $this->container->get(LayoutDataProvider::class)->collect((new ServerRequestFactory())->createServerRequest('GET', '/'));
+		return $this->container->get(LayoutDataProvider::class)->collect((new ServerRequestFactory())->createServerRequest('GET', $path));
 	}
 
 	public function testAGuestGetsTheLoginAndNoUserMenu(): void
@@ -109,29 +110,29 @@ class LayoutDataProviderTest extends ContainerTestCase
 
 		$access = $this->layout()['user_menu'][0]['has_user_access'];
 
-		static::assertSame(['/system/settings', '/administration'], array_column($access, 'LINK_USER_ACCESS'));
+		static::assertSame(['/system/settings', '/users'], array_column($access, 'LINK_USER_ACCESS'));
 		static::assertSame(['System settings', 'Administration'], array_column($access, 'LANG_USER_ACCESS'));
 		static::assertSame(['/users', '/users/sso', '/users/llm', '/templates', '/system/design', '/system/audit'], array_column($this->container->get(AdministrationLinks::class)->build(1), 'LINK'));
 	}
 
 	/**
 	 * @return array<string,array{list<array{string,int}>,list<string>,list<string>}> the rights of the user (module and bits),
-	 *         the links of the user menu and the areas of the administration page
+	 *         the links of the user menu and the areas of the administration
 	 */
 	public static function rights(): array
 	{
 		return [
-			'sub admin of the users'     => [[['users', 1]], ['/administration'], ['/users']],
+			'sub admin of the users'     => [[['users', 1]], ['/users'], ['/users']],
 			// the providers belong to the company
-			'module admin of the users'  => [[['users', 2]], ['/administration'], ['/users', '/users/sso', '/users/llm']],
-			'sub admin of the templates' => [[['templates', 4]], ['/administration'], ['/templates']],
-			'module admin of templates'  => [[['templates', 8]], ['/administration'], ['/templates']],
-			'both'                       => [[['users', 1], ['templates', 8]], ['/administration'], ['/users', '/templates']],
+			'module admin of the users'  => [[['users', 2]], ['/users'], ['/users', '/users/sso', '/users/llm']],
+			'sub admin of the templates' => [[['templates', 4]], ['/templates'], ['/templates']],
+			'module admin of templates'  => [[['templates', 8]], ['/templates'], ['/templates']],
+			'both'                       => [[['users', 1], ['templates', 8]], ['/users'], ['/users', '/templates']],
 			'editor of the templates'    => [[['templates', 2]], [], []],
 			'a player admin'             => [[['player', 8]], [], []],
 			// only the module admin of system changes the settings, of every module
 			'module admin of mediapool'  => [[['mediapool', 8]], [], []],
-			'module admin of system'     => [[['system', 8]], ['/system/settings', '/administration'], ['/system/design', '/system/audit']],
+			'module admin of system'     => [[['system', 8]], ['/system/settings', '/system/design'], ['/system/design', '/system/audit']],
 		];
 	}
 
@@ -149,6 +150,74 @@ class LayoutDataProviderTest extends ContainerTestCase
 
 		static::assertSame($links, array_column($this->layout()['user_menu'][0]['has_user_access'], 'LINK_USER_ACCESS'));
 		static::assertSame($areas, array_column($this->container->get(AdministrationLinks::class)->build(2), 'LINK'));
+	}
+
+	/**
+	 * @return array<string,array{string,string}> the path and the marked area, '' without tabs
+	 */
+	public static function administrationPages(): array
+	{
+		return [
+			'the users'            => ['/users', '/users'],
+			'a user'               => ['/users/edit/2', '/users'],
+			'an area below users'  => ['/users/llm', '/users/llm'],
+			'a provider'           => ['/users/sso/new', '/users/sso'],
+			'the templates'        => ['/templates/settings/canvas', '/templates'],
+			'the design'           => ['/system/design', '/system/design'],
+			'the template editor'  => ['/templates/composer/1', ''],
+			'the settings'         => ['/system/settings', ''],
+			'another module'       => ['/playlists', ''],
+			'only the same prefix' => ['/usersx', ''],
+		];
+	}
+
+	#[DataProvider('administrationPages')]
+	public function testTheAdministrationHasTabsWithTheCurrentArea(string $path, string $active): void
+	{
+		$this->actingAs(1);
+
+		$menu = $this->layout($path)['administration_menu'];
+
+		if ($active === '')
+		{
+			static::assertSame([], $menu);
+			return;
+		}
+		static::assertSame('Administration', $menu[0]['LANG_ADMINISTRATION']);
+		static::assertSame(['Users', 'Login', 'Models', 'Templates', 'Design', 'Log'], array_column($menu[0]['areas'], 'LANG_MENU_POINT'));
+		static::assertSame([$active], array_column(array_filter($menu[0]['areas'], static fn(array $area): bool => $area['is_active']), 'URL'));
+	}
+
+	public function testAGuestHasNoTabs(): void
+	{
+		static::assertSame([], $this->layout('/users')['administration_menu']);
+	}
+
+	/**
+	 * @return array<string,array{list<array{string,int}>,string,list<string>}> the rights (module and bits), the path and the areas
+	 */
+	public static function tabRights(): array
+	{
+		return [
+			'no rights'               => [[], '/users', []],
+			'a single area'           => [[['users', 1]], '/users', ['/users']],
+			'two areas'               => [[['users', 1], ['templates', 8]], '/users', ['/users', '/templates']],
+			'a page of another admin' => [[['users', 1], ['templates', 8]], '/system/audit', []],
+		];
+	}
+
+	/**
+	 * @param list<array{string,int}> $rights
+	 * @param list<string> $areas
+	 */
+	#[DataProvider('tabRights')]
+	public function testTheTabsAreOnlyTheAreasOfTheUser(array $rights, string $path, array $areas): void
+	{
+		foreach ($rights as [$module, $bits])
+			$this->connection->executeStatement('INSERT INTO user_acl (UID, acl, module) VALUES (2, ?, ?)', [$bits, $module]);
+		$this->actingAs(2);
+
+		static::assertSame($areas, array_column($this->layout($path)['administration_menu'][0]['areas'] ?? [], 'URL'));
 	}
 
 	public function testTheModuleAdminOfSystemGetsTheUpdateWhereTheUpdaterIsInstalled(): void
@@ -242,6 +311,7 @@ class LayoutDataProviderTest extends ContainerTestCase
 		$provider = new LayoutDataProvider(
 			$this->container->get(MainMenuBuilder::class),
 			$this->container->get(UserMenuBuilder::class),
+			$this->container->get(AdministrationMenuBuilder::class),
 			$this->container->get(LanguageSelectBuilder::class),
 			$this->container->get(FlashMessagesBuilder::class),
 			$this->createStub(HelpBuilder::class),

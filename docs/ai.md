@@ -26,7 +26,7 @@ A task without a model is off: its helper does not appear.
 
 ### Who decides: company and user
 
-The module admin of `users` decides per task on `/users/llm` (link on the administration page):
+The module admin of `users` decides per task on `/users/llm` (tab of the administration):
 
 | Mode                                | Effect                                                                 |
 |-------------------------------------|------------------------------------------------------------------------|
