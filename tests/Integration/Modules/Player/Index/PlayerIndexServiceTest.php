@@ -139,6 +139,19 @@ class PlayerIndexServiceTest extends PlayerIndexTestCase
 		static::assertStringNotContainsString('{{', $smil);
 	}
 
+	public function testTheIndexHasTheRefreshIntervalOfThePlayer(): void
+	{
+		$this->givePlayer(PlayerStatus::RELEASED->value, 1);
+		foreach ([60, 900] as $refresh)
+		{
+			$this->connection->update('player', ['refresh' => $refresh], ['player_id' => 5]);
+
+			$index = (string) file_get_contents($this->service()->handleIndexRequest(2, self::AGENT, [], false));
+
+			static::assertStringContainsString('<meta http-equiv="Refresh" content="' . $refresh . '" />', $index);
+		}
+	}
+
 	public function testTheScreenIsBlankOutsideOfTheScreenTimes(): void
 	{
 		foreach ([self::AGENT, 'ADAPI/1.0 (UUID:' . self::UUID . '; NAME:Eingang) SK8855-ADAPI/2.0.5 (MODEL:XMP-2200)'] as $agent)
