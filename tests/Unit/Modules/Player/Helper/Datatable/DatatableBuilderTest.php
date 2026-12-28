@@ -82,7 +82,6 @@ class DatatableBuilderTest extends TestCase
 	 */
 	private function adminParameters(): void
 	{
-		$this->parameters->addActivity();
 		$this->parameters->addOwner();
 		$this->parameters->setUserInputs([]);
 		$this->parameters->parseInputFilterAllUsers(['player_name']);
@@ -126,14 +125,14 @@ class DatatableBuilderTest extends TestCase
 	}
 
 	#[Group('units')]
-	public function testTheFormOfAUserHasNameAndModel(): void
+	public function testTheFormOfAUserHasActivityNameAndModel(): void
 	{
 		$this->parameters->setUserInputs([]);
 		$this->parameters->parseInputFilterAllUsers(['player_name']);
 
 		$this->builder->collectFormElements();
 
-		static::assertSame(['player_name', 'model', 'location_zip', 'location_city'], array_keys($this->builder->getDatatableStructure()['form']));
+		static::assertSame(['activity', 'player_name', 'model', 'location_zip', 'location_city'], array_keys($this->builder->getDatatableStructure()['form']));
 	}
 
 	#[Group('units')]

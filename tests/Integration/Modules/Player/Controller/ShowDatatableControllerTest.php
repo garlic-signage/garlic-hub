@@ -208,18 +208,19 @@ class ShowDatatableControllerTest extends PlayerControllerTestCase
 		static::assertSame([], $this->idsOf(['player_name' => 'Bernd']));
 	}
 
-	/**
-	 * The core edition has no filter by activity (and none by the owner): the field is not there, and the address
-	 * with it shows the same list.
-	 */
-	public function testTheCoreEditionHasNoFilterByActivity(): void
+	public function testTheFilterByActivityIsTheFirstOneAndFindsWhatTheListShows(): void
 	{
 		$this->actingAs(1);
 		$this->lastAccessSecondsAgo(1, 10);
-		$this->lastAccessSecondsAgo(2, 5000);
+		$this->lastAccessSecondsAgo(2, 900);
+		$this->lastAccessSecondsAgo(3, 5000);
+		$this->lastAccessSecondsAgo(4, 5000);
 
-		static::assertSame(['player_name', 'model', 'location_zip', 'location_city', 'UID'], array_column($this->list()->getTemplateData()['form_element'], 'LANG_ELEMENT_NAME'));
-		static::assertSame([1, 2, 3, 4], $this->idsOf(['activity' => 'active']));
+		static::assertSame(['activity', 'player_name', 'model', 'location_zip', 'location_city', 'UID'], array_column($this->list()->getTemplateData()['form_element'], 'LANG_ELEMENT_NAME'));
+		static::assertSame([1], $this->idsOf(['activity' => 'active']));
+		static::assertSame([2], $this->idsOf(['activity' => 'pending']));
+		static::assertSame([3, 4], $this->idsOf(['activity' => 'inactive']));
+		static::assertSame([1, 2, 3, 4], $this->idsOf(['activity' => '']), 'The empty value is no filter.');
 	}
 
 	public function testTheFilterByModel(): void

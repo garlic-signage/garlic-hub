@@ -45,6 +45,7 @@ class Parameters extends BaseFilterParameters
 	 * @var array<string, array{scalar_type: ScalarType, default_value: mixed, parsed: bool}>
 	 */
 	protected array $moduleParameters = [
+		self::PARAMETER_ACTIVITY => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
 		self::PARAMETER_PLAYER_NAME => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
 		// a string: the model 0 is "unknown", only the empty value of the select means all models
 		self::PARAMETER_MODEL => ['scalar_type' => ScalarType::STRING, 'default_value' => '', 'parsed' => false],
@@ -62,10 +63,5 @@ class Parameters extends BaseFilterParameters
 		$this->currentParameters = array_merge($this->defaultParameters, $this->moduleParameters);
 
 		$this->setDefaultForParameter(self::PARAMETER_SORT_COLUMN, self::PARAMETER_PLAYER_ID);
-	}
-
-	public function addActivity(): void
-	{
-		$this->addParameter(self::PARAMETER_ACTIVITY, ScalarType::STRING, '');
 	}
 }

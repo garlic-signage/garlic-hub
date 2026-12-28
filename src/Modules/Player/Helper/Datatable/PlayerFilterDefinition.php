@@ -79,11 +79,16 @@ readonly class PlayerFilterDefinition implements FilterDefinition
 			switch ($key)
 			{
 				case 'activity':
-					$activity = $parameter['value'] ?? '';
-					if ($activity === PlayerActivity::ACTIVE->value)
-						$where[self::TABLE.'.last_access'] = Where::raw(self::TABLE.'.last_access >= '.$this->activeSince());
-					elseif ($activity === PlayerActivity::INACTIVE->value)
-						$where[self::TABLE.'.last_access'] = Where::raw(self::TABLE.'.last_access < '.$this->activeSince());
+					$lastAccess = self::TABLE.'.last_access';
+					$condition  = match ($parameter['value'] ?? '')
+					{
+						PlayerActivity::ACTIVE->value   => $lastAccess.' >= '.$this->refreshIntervalsAgo(2),
+						PlayerActivity::PENDING->value  => $lastAccess.' < '.$this->refreshIntervalsAgo(2).' AND '.$lastAccess.' >= '.$this->refreshIntervalsAgo(4),
+						PlayerActivity::INACTIVE->value => $lastAccess.' < '.$this->refreshIntervalsAgo(4),
+						default                         => ''
+					};
+					if ($condition !== '')
+						$where[$lastAccess] = Where::raw($condition);
 					break;
 
 				case 'playlist_id':
@@ -105,14 +110,14 @@ readonly class PlayerFilterDefinition implements FilterDefinition
 	}
 
 	/**
-	 * A player is active when it accessed the server within two refresh intervals.
-	 * Same threshold as PlayerRepository::findAllForDashboard.
+	 * A player is active when it accessed the server within two refresh intervals, pending within four, then inactive.
+	 * Same thresholds as PlayerRepository::findAllForDashboard and the colors of the list.
 	 */
-	private function activeSince(): string
+	private function refreshIntervalsAgo(int $count): string
 	{
 		if ($this->platform instanceof SQLitePlatform)
-			return "DATETIME('now', '-' || (2 * ".self::TABLE.".refresh) || ' seconds')";
+			return "DATETIME('now', '-' || (".$count." * ".self::TABLE.".refresh) || ' seconds')";
 
-		return 'DATE_SUB(NOW(), INTERVAL (2 * '.self::TABLE.'.refresh) SECOND)';
+		return 'DATE_SUB(NOW(), INTERVAL ('.$count.' * '.self::TABLE.'.refresh) SECOND)';
 	}
 }

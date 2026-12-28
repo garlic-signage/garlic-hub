@@ -24,14 +24,16 @@ namespace App\Modules\Player\Enums;
 /**
  * Represents the activity status of a player.
  *
- * The PlayerActivity enum provides three possible statuses:
+ * The PlayerActivity enum provides four possible statuses:
  * - ALL: Represents all players, regardless of their activity status.
  * - ACTIVE: Represents players who are currently active.
+ * - PENDING: Represents players who missed their last requests, but not for long.
  * - INACTIVE: Represents players who are currently inactive.
  */
 enum PlayerActivity: string
 {
 	case ALL = 'all';
 	case ACTIVE = 'active';
+	case PENDING = 'pending';
 	case INACTIVE = 'inactive';
 }

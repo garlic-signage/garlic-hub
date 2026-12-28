@@ -29,8 +29,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Integration\Support\RepositoryTestCase;
 
 /**
- * The filters of the player list against the real schema. The filter by activity and by playlist belong to the
- * enterprise edition (the core list has neither), but the definition has to work for them.
+ * The filters of the player list against the real schema. The list has no filter by playlist, but the
+ * definition has to work for it.
  * Players of player/players.sql: 1 and 2 play the playlist 1, 3 plays the playlist 2, 4 plays none; all have the refresh time 300.
  */
 #[Group('db')]
@@ -85,15 +85,16 @@ class PlayerFilterDefinitionTest extends RepositoryTestCase
 		static::assertSame(['playlists'], array_keys($this->definition->userJoins()));
 	}
 
-	public function testPlayersAreActiveWhenTheyAskedWithinTwoRefreshTimes(): void
+	public function testPlayersAreActiveWithinTwoRefreshTimesAndPendingWithinFour(): void
 	{
 		$this->lastAccessSecondsAgo(1, 10);
 		$this->lastAccessSecondsAgo(2, 590);
 		$this->lastAccessSecondsAgo(3, 610);
-		$this->lastAccessSecondsAgo(4, 100_000);
+		$this->lastAccessSecondsAgo(4, 1210);
 
 		static::assertEqualsCanonicalizing([1, 2], $this->idsFor(['activity' => 'active']));
-		static::assertEqualsCanonicalizing([3, 4], $this->idsFor(['activity' => 'inactive']));
+		static::assertSame([3], $this->idsFor(['activity' => 'pending']));
+		static::assertSame([4], $this->idsFor(['activity' => 'inactive']));
 		static::assertEqualsCanonicalizing([1, 2, 3, 4], $this->idsFor(['activity' => 'all']));
 		static::assertEqualsCanonicalizing([1, 2, 3, 4], $this->idsFor(['activity' => '']));
 	}

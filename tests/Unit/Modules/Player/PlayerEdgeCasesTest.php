@@ -67,9 +67,11 @@ class PlayerEdgeCasesTest extends TestCase
 		$definition = new PlayerFilterDefinition(new FilterConditions(), new MariaDBPlatform());
 
 		$active   = $definition->whereForFiltering(['activity' => ['value' => 'active']]);
+		$pending  = $definition->whereForFiltering(['activity' => ['value' => 'pending']]);
 		$inactive = $definition->whereForFiltering(['activity' => ['value' => 'inactive']]);
 
 		static::assertSame('player.last_access >= DATE_SUB(NOW(), INTERVAL (2 * player.refresh) SECOND)', $active['player.last_access']->sql('p'));
-		static::assertSame('player.last_access < DATE_SUB(NOW(), INTERVAL (2 * player.refresh) SECOND)', $inactive['player.last_access']->sql('p'));
+		static::assertSame('player.last_access < DATE_SUB(NOW(), INTERVAL (2 * player.refresh) SECOND) AND player.last_access >= DATE_SUB(NOW(), INTERVAL (4 * player.refresh) SECOND)', $pending['player.last_access']->sql('p'));
+		static::assertSame('player.last_access < DATE_SUB(NOW(), INTERVAL (4 * player.refresh) SECOND)', $inactive['player.last_access']->sql('p'));
 	}
 }

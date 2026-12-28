@@ -53,7 +53,7 @@ class EnumsTest extends TestCase
 				'UNKNOWN' => 0, 'IADEA_XMP1X0' => 1, 'IADEA_XMP3X0' => 2, 'IADEA_XMP3X50' => 3, 'COMPATIBLE' => 4,
 				'IADEA_XMP2X00' => 5, 'GARLIC' => 6, 'IDS' => 7, 'QBIC' => 8, 'SCREENLITE' => 9,
 			]],
-			'player activity' => [PlayerActivity::class, ['ALL' => 'all', 'ACTIVE' => 'active', 'INACTIVE' => 'inactive']],
+			'player activity' => [PlayerActivity::class, ['ALL' => 'all', 'ACTIVE' => 'active', 'PENDING' => 'pending', 'INACTIVE' => 'inactive']],
 			'player commands' => [PlayerCommands::class, [
 				'UPDATE_CONFIGURATION' => 'update_configuration', 'REBOOT' => 'reboot', 'UPDATE_FIRMWARE' => 'update_firmware',
 				'CLEAR_CACHE' => 'clear_cache', 'CLEAR_WEBCACHE' => 'clear_webcache', 'UPDATE_URLS_LIST' => 'update_urls_list',

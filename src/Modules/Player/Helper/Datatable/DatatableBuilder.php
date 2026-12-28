@@ -43,12 +43,6 @@ class DatatableBuilder extends AbstractDatatableBuilder
 		parent::__construct($buildService, $parameters, $aclValidator, $translator);
 	}
 
-	protected function addModuleParameters(): void
-	{
-		if ($this->parameters instanceof Parameters)
-			$this->parameters->addActivity();
-	}
-
 	/**
 	 * @throws CoreException
 	 * @throws FrameworkException
@@ -67,18 +61,16 @@ class DatatableBuilder extends AbstractDatatableBuilder
 	{
 		$form       = [];
 
-		if ($this->parameters->hasParameter(Parameters::PARAMETER_ACTIVITY))
-		{
-			$form[Parameters::PARAMETER_ACTIVITY] = $this->buildService->buildFormField([
-				'type' => FieldType::DROPDOWN,
-				'id' => Parameters::PARAMETER_ACTIVITY,
-				'name' => Parameters::PARAMETER_ACTIVITY,
-				'title' => $this->translator->translate(Parameters::PARAMETER_ACTIVITY, 'player'),
-				'label' => $this->translator->translate(Parameters::PARAMETER_ACTIVITY, 'player'),
-				'value' => $this->parameters->getValueOfParameter(Parameters::PARAMETER_ACTIVITY),
-				'options' => $this->translator->translateArrayForOptions(Parameters::PARAMETER_ACTIVITY . '_selects', 'player')
-			]);
-		}
+		$form[Parameters::PARAMETER_ACTIVITY] = $this->buildService->buildFormField([
+			'type' => FieldType::DROPDOWN,
+			'id' => Parameters::PARAMETER_ACTIVITY,
+			'name' => Parameters::PARAMETER_ACTIVITY,
+			'title' => $this->translator->translate(Parameters::PARAMETER_ACTIVITY, 'player'),
+			'label' => $this->translator->translate(Parameters::PARAMETER_ACTIVITY, 'player'),
+			'value' => $this->parameters->getValueOfParameter(Parameters::PARAMETER_ACTIVITY),
+			'options' => $this->translator->translateArrayForOptions(Parameters::PARAMETER_ACTIVITY . '_selects', 'player')
+		]);
+
 		$form[Parameters::PARAMETER_PLAYER_NAME] = $this->buildService->buildFormField([
 			'type' => FieldType::TEXT,
 			'id' => Parameters::PARAMETER_PLAYER_NAME,

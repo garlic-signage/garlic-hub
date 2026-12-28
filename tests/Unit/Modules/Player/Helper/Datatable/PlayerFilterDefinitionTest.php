@@ -83,7 +83,7 @@ class PlayerFilterDefinitionTest extends TestCase
 		$definition = new PlayerFilterDefinition(new FilterConditions(), new MySQL80Platform());
 
 		static::assertEquals(
-			['player.last_access' => Where::raw('player.last_access < DATE_SUB(NOW(), INTERVAL (2 * player.refresh) SECOND)')],
+			['player.last_access' => Where::raw('player.last_access < DATE_SUB(NOW(), INTERVAL (4 * player.refresh) SECOND)')],
 			$this->where(['activity' => 'inactive'], $definition)
 		);
 	}

@@ -52,17 +52,13 @@ class ParametersTest extends TestCase
 	#[Group('units')]
 	public function testConstructor(): void
 	{
-		static::assertCount(9, $this->parameters->getCurrentParameters());
+		static::assertCount(10, $this->parameters->getCurrentParameters());
 		static::assertSame('player', $this->parameters->getModuleName());
 	}
 
 	#[Group('units')]
-	public function testAddActivity(): void
+	public function testTheActivityIsAParameterInEveryEdition(): void
 	{
-		// Call the method to add the activity parameter
-		$this->parameters->addActivity();
-
-		// Assert that the parameter is now present
 		static::assertTrue($this->parameters->hasParameter(Parameters::PARAMETER_ACTIVITY));
 
 		// Assert that the parameter has the correct type and default value
