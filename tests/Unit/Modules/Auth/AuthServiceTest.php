@@ -21,74 +21,39 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Modules\Auth;
 
-use Psr\Log\NullLogger;
-use App\Framework\Http\ClientIp;
 use App\Framework\Exceptions\AuthException;
+use App\Framework\Http\ClientIp;
 use App\Modules\Auth\AuthService;
 use App\Modules\Auth\AutoLoginService;
 use App\Modules\Auth\LoginThrottle;
-use App\Shared\User\UserStatus;
 use App\Shared\Audit\AuditAction;
 use App\Shared\Audit\AuditLog;
-use App\Shared\Audit\NullAuditLog;
+use App\Shared\User\TwoFactor\TwoFactorService;
 use App\Shared\User\UserEntity;
 use App\Shared\User\UsersService;
+use App\Shared\User\UserStatus;
 use Doctrine\DBAL\Exception\InvalidArgumentException as DbalException;
-use Monolog\Handler\TestHandler;
-use Monolog\LogRecord;
-use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\MemoryLoginAttempts;
-use App\Shared\User\TwoFactor\TwoFactorService;
+use Psr\Log\NullLogger;
 
 /**
- * The service works with the real LoginThrottle. The stubs are the borders: the database (UsersService)
- * and the cookie (AutoLoginService). The whole login with the database is tested in tests/Integration/Modules/Auth.
+ * The decisions of the service, all others are mocked. Nothing here hashes a password, so the tests are fast:
+ * the login with password and the work with the real LoginThrottle are tested in
+ * tests/Integration/Modules/Auth/Services/AuthServiceTest.
  */
 class AuthServiceTest extends TestCase
 {
-	private const string PASSWORD = 'correct_password';
+	private const string IP = '10.0.0.1';
 
-	private UsersService&Stub $userService;
-	private AutoLoginService&Stub $autoLoginService;
-	private TestHandler $logs;
-	private AuthService $authService;
-
-	/** @var array<string,array{UID:int|string,password:string,status:int}> users by identifier */
-	private array $users = [];
-	/** @var list<array{int,string}> the hashes which were stored */
-	private array $storedHashes = [];
-	private int $removedCookies = 0;
-	private int $forgottenCookies = 0;
 	private ?string $remoteAddress;
 
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->remoteAddress = $_SERVER['REMOTE_ADDR'] ?? null;
-		$_SERVER['REMOTE_ADDR'] = '10.0.0.1';
-
-		$this->users = ['user@example.com' => ['UID' => 1, 'password' => $this->hash(self::PASSWORD), 'status' => UserStatus::REGISTERED->value]];
-
-		$this->userService = $this->createStub(UsersService::class);
-		$this->userService->method('findUser')->willReturnCallback(fn(string $identifier): array => $this->users[$identifier] ?? []);
-		$this->userService->method('getUserById')->willReturnCallback(fn(int $UID): UserEntity => $this->entity($UID));
-		$this->userService->method('updatePasswordHash')->willReturnCallback(function (int $UID, string $hash): int
-		{
-			$this->storedHashes[] = [$UID, $hash];
-
-			return 1;
-		});
-
-		$this->autoLoginService = $this->createStub(AutoLoginService::class);
-		$this->autoLoginService->method('removeAutoLogin')->willReturnCallback(function (): void { $this->removedCookies++; });
-		$this->autoLoginService->method('forgetCookie')->willReturnCallback(function (): void { $this->forgottenCookies++; });
-
-		$this->logs        = new TestHandler();
-		$this->authService = new AuthService($this->userService, $this->autoLoginService, new Logger('test', [$this->logs]), new LoginThrottle(new MemoryLoginAttempts()), new NullAuditLog(), $this->createStub(TwoFactorService::class), new ClientIp('', new NullLogger()));
+		$this->remoteAddress    = $_SERVER['REMOTE_ADDR'] ?? null;
+		$_SERVER['REMOTE_ADDR'] = self::IP;
 	}
 
 	protected function tearDown(): void
@@ -101,548 +66,310 @@ class AuthServiceTest extends TestCase
 		parent::tearDown();
 	}
 
-	/**
-	 * A cheap hash: the tests need no expensive one.
-	 */
-	private function hash(string $password, int $cost = 4): string
+	private function service(?UsersService $users = null, ?AutoLoginService $autoLogin = null, ?LoginThrottle $throttle = null, ?AuditLog $auditLog = null, ?TwoFactorService $twoFactor = null): AuthService
 	{
-		return password_hash($password, PASSWORD_BCRYPT, ['cost' => $cost]);
-	}
-
-	private function entity(int $UID): UserEntity
-	{
-		$status = UserStatus::REGISTERED->value;
-		foreach ($this->users as $user)
-		{
-			if ($user['UID'] === $UID)
-				$status = $user['status'];
-		}
-
-		return new UserEntity(['UID' => $UID, 'status' => $status, 'username' => 'user', 'locale' => 'en_US'], [], [], [], []);
+		return new AuthService(
+			$users ?? $this->createStub(UsersService::class),
+			$autoLogin ?? $this->createStub(AutoLoginService::class),
+			new NullLogger(),
+			$throttle ?? $this->createStub(LoginThrottle::class),
+			$auditLog ?? $this->createStub(AuditLog::class),
+			$twoFactor ?? $this->createStub(TwoFactorService::class),
+			new ClientIp('', new NullLogger())
+		);
 	}
 
 	/**
-	 * @throws \Exception
+	 * @param array<string,mixed> $main
 	 */
-	#[Group('units')]
-	public function testALoginWithTheRightPasswordGivesTheUser(): void
-	{
-		$entity = $this->authService->login('user@example.com', self::PASSWORD);
-
-		static::assertInstanceOf(UserEntity::class, $entity);
-		static::assertSame(1, $entity->getMain()['UID']);
-		static::assertSame('', $this->authService->getErrorMessage());
-	}
-
-	/**
-	 * @return array<string,array{string,string}>
-	 */
-	public static function wrongCredentialProvider(): array
-	{
-		return [
-			'wrong password'  => ['user@example.com', 'wrong'],
-			'empty password'  => ['user@example.com', ''],
-			'unknown user'    => ['nobody@example.com', self::PASSWORD],
-			'empty user'      => ['', self::PASSWORD],
-		];
-	}
-
-	/**
-	 * Unknown user and wrong password get the same answer, otherwise names can be collected.
-	 *
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	#[DataProvider('wrongCredentialProvider')]
-	public function testWrongCredentialsAreAllTheSame(string $identifier, string $password): void
-	{
-		static::assertNull($this->authService->login($identifier, $password));
-		static::assertSame('Invalid credentials.', $this->authService->getErrorMessage());
-	}
-
-	/**
-	 * @return array<string,array{int,string}> the status and the error, '' for a user who may log in
-	 */
-	public static function statusProvider(): array
-	{
-		return [
-			'deleted'        => [UserStatus::DELETED->value, 'login//account_deleted'],
-			'locked'         => [UserStatus::BLOCKED->value, 'login//account_locked'],
-			'not verified'   => [UserStatus::NOT_VERIFIED->value, 'login//account_inactive'],
-			'regular'        => [UserStatus::REGISTERED->value, ''],
-			'premium'        => [5, ''],
-			'technician'     => [8, ''],
-			'admin'          => [9, ''],
-		];
-	}
-
-	/**
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	#[DataProvider('statusProvider')]
-	public function testOnlyUsersWithAnAllowedStatusGetIn(int $status, string $error): void
-	{
-		$this->users['user@example.com']['status'] = $status;
-
-		$entity = $this->authService->login('user@example.com', self::PASSWORD);
-
-		static::assertSame($error === '', $entity !== null);
-		static::assertSame($error, $this->authService->getErrorMessage());
-	}
-
-	/**
-	 * A running session ends with the same statuses which stop the login.
-	 */
-	#[Group('units')]
-	#[DataProvider('statusProvider')]
-	public function testOnlyUsersWithAnAllowedStatusKeepTheirSession(int $status, string $error): void
-	{
-		$this->users['user@example.com']['status'] = $status;
-
-		static::assertSame($error === '', $this->authService->isUserActive(1, null));
-	}
-
-	/**
-	 * A user who can not log in learns that only after the password was right: the status is no hint for a stranger.
-	 *
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testTheStatusOfAUserIsNotToldWithAWrongPassword(): void
-	{
-		$this->users['user@example.com']['status'] = UserStatus::DELETED->value;
-
-		static::assertNull($this->authService->login('user@example.com', 'wrong'));
-		static::assertSame('Invalid credentials.', $this->authService->getErrorMessage());
-	}
-
-	/**
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testTooManyFailuresLockEvenTheRightPassword(): void
-	{
-		for ($i = 0; $i < LoginThrottle::MAX_FAILURES_PER_USER_AND_IP; $i++)
-			$this->authService->login('user@example.com', 'wrong');
-
-		static::assertNull($this->authService->login('user@example.com', self::PASSWORD));
-		static::assertSame('Too many failed login attempts. Please try again later.', $this->authService->getErrorMessage());
-	}
-
-	/**
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testTheLockIsForTheAddressAndTheUser(): void
-	{
-		for ($i = 0; $i < LoginThrottle::MAX_FAILURES_PER_USER_AND_IP; $i++)
-			$this->authService->login('user@example.com', 'wrong');
-
-		$_SERVER['REMOTE_ADDR'] = '10.0.0.2';
-
-		static::assertNotNull($this->authService->login('user@example.com', self::PASSWORD));
-	}
-
-	/**
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testARightPasswordStartsTheCountAgain(): void
-	{
-		for ($round = 0; $round < 2; $round++)
-		{
-			for ($i = 0; $i < LoginThrottle::MAX_FAILURES_PER_USER_AND_IP - 1; $i++)
-				$this->authService->login('user@example.com', 'wrong');
-			static::assertNotNull($this->authService->login('user@example.com', self::PASSWORD));
-		}
-	}
-
-	/**
-	 * Behind a trusted reverse proxy the failures of one visitor do not lock the others: every one has his address.
-	 *
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testBehindATrustedProxyTheVisitorsHaveTheirOwnLimit(): void
-	{
-		$service = new AuthService($this->userService, $this->autoLoginService, new Logger('test', [$this->logs]), new LoginThrottle(new MemoryLoginAttempts()), new NullAuditLog(), $this->createStub(TwoFactorService::class), new ClientIp('10.0.0.1', new NullLogger()));
-		try
-		{
-			for ($i = 0; $i < LoginThrottle::MAX_FAILURES_PER_IP; $i++)
-			{
-				$_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.7';
-				$service->login('user' . $i . '@example.com', 'wrong');
-			}
-			static::assertNull($service->login('user@example.com', self::PASSWORD));
-
-			$_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.9';
-			static::assertNotNull($service->login('user@example.com', self::PASSWORD));
-		}
-		finally
-		{
-			unset($_SERVER['HTTP_X_FORWARDED_FOR']);
-		}
-	}
-
-	/**
-	 * The attempt counts before the password is checked, a right one takes it back: the logins of an office
-	 * behind one address do not fill its limit.
-	 *
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testRightPasswordsDoNotCountForTheAddress(): void
-	{
-		for ($i = 0; $i <= LoginThrottle::MAX_FAILURES_PER_IP; $i++)
-			static::assertNotNull($this->authService->login('user@example.com', self::PASSWORD));
-	}
-
-	/**
-	 * The service lives for the whole request. A failed login by cookie before (the AuthMiddleware tries it
-	 * for every guest with a cookie) must not stop the login by password.
-	 *
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testAFailedLoginByCookieBeforeDoesNotStopTheLoginByPassword(): void
-	{
-		$this->autoLoginService->method('loadTokenFromCookie')->willThrowException(new AuthException('Autologin expired.'));
-		static::assertNull($this->authService->loginByCookie());
-		static::assertSame('Autologin expired.', $this->authService->getErrorMessage());
-		static::assertSame(1, $this->forgottenCookies, 'the cookie is no login at the next request either');
-
-		$entity = $this->authService->login('user@example.com', self::PASSWORD);
-
-		static::assertNotNull($entity);
-		static::assertSame('', $this->authService->getErrorMessage());
-	}
-
-	/**
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testAFailedLoginByPasswordBeforeDoesNotStopTheLoginByCookie(): void
-	{
-		$this->autoLoginService->method('loadTokenFromCookie')->willReturn('token');
-		$this->autoLoginService->method('loginSilent')->willReturn(1);
-		$this->authService->login('user@example.com', 'wrong');
-
-		static::assertNotNull($this->authService->loginByCookie());
-		static::assertSame('', $this->authService->getErrorMessage());
-	}
-
-	/**
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testTheLoginByCookieGivesTheUser(): void
-	{
-		$this->autoLoginService->method('loadTokenFromCookie')->willReturn('token');
-		$this->autoLoginService->method('loginSilent')->willReturn(1);
-
-		$entity = $this->authService->loginByCookie();
-
-		static::assertSame(1, $entity?->getMain()['UID']);
-		static::assertSame(0, $this->removedCookies);
-		static::assertSame(0, $this->forgottenCookies);
-	}
-
-	/**
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	#[DataProvider('statusProvider')]
-	public function testTheLoginByCookieAsksForTheStatusToo(int $status, string $error): void
-	{
-		$this->users['user@example.com']['status'] = $status;
-		$this->autoLoginService->method('loadTokenFromCookie')->willReturn('token');
-		$this->autoLoginService->method('loginSilent')->willReturn(1);
-
-		$entity = $this->authService->loginByCookie();
-
-		static::assertSame($error === '', $entity !== null);
-		static::assertSame($error, $this->authService->getErrorMessage());
-		// the cookie of a user who may not log in is taken away, it would be tried at every request
-		static::assertSame($error === '' ? 0 : 1, $this->removedCookies);
-	}
-
-	/**
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testAnOutdatedHashIsReplacedAndStillAcceptsThePassword(): void
-	{
-		// PHP asks for a higher cost today than the 4 of the test hashes
-		$this->authService->login('user@example.com', self::PASSWORD);
-
-		static::assertCount(1, $this->storedHashes);
-		[$UID, $hash] = $this->storedHashes[0];
-		static::assertSame(1, $UID);
-		static::assertTrue(password_verify(self::PASSWORD, $hash));
-		static::assertFalse(password_needs_rehash($hash, PASSWORD_DEFAULT));
-	}
-
-	/**
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testACurrentHashStaysAsItIs(): void
-	{
-		$this->users['user@example.com']['password'] = password_hash(self::PASSWORD, PASSWORD_DEFAULT);
-
-		$this->authService->login('user@example.com', self::PASSWORD);
-
-		static::assertSame([], $this->storedHashes);
-	}
-
-	/**
-	 * @return array<string,array{string,string}>
-	 */
-	public static function noRenewalProvider(): array
-	{
-		return [
-			'wrong password' => ['user@example.com', 'wrong'],
-			'unknown user'   => ['nobody@example.com', self::PASSWORD],
-		];
-	}
-
-	/**
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	#[DataProvider('noRenewalProvider')]
-	public function testNothingIsStoredWithoutASuccessfulLogin(string $identifier, string $password): void
-	{
-		$this->authService->login($identifier, $password);
-
-		static::assertSame([], $this->storedHashes);
-	}
-
-	/**
-	 * A database which can not store the new hash must not take the login away.
-	 *
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testAHashWhichCanNotBeStoredDoesNotStopTheLogin(): void
+	private function usersWith(array $main): UsersService
 	{
 		$users = $this->createStub(UsersService::class);
-		$users->method('findUser')->willReturn($this->users['user@example.com']);
-		$users->method('getUserById')->willReturn($this->entity(1));
-		$users->method('updatePasswordHash')->willThrowException(new DbalException('database is read only'));
-		$service = new AuthService($users, $this->autoLoginService, new Logger('test', [$this->logs]), new LoginThrottle(new MemoryLoginAttempts()), new NullAuditLog(), $this->createStub(TwoFactorService::class), new ClientIp('', new NullLogger()));
+		$users->method('getUserById')->willReturn($this->entity($main));
 
-		static::assertNotNull($service->login('user@example.com', self::PASSWORD));
-		static::assertTrue($this->logs->hasWarningThatContains('could not be renewed'));
+		return $users;
+	}
+
+	/**
+	 * @param array<string,mixed> $main
+	 */
+	private function entity(array $main = []): UserEntity
+	{
+		return new UserEntity($main + ['UID' => 1, 'status' => UserStatus::REGISTERED->value, 'username' => 'user', 'locale' => 'en_US'], [], [], [], []);
+	}
+
+	/**
+	 * @return array<string,array{int,string}>
+	 */
+	public static function refusedStatusProvider(): array
+	{
+		return [
+			'deleted'      => [UserStatus::DELETED->value, 'login//account_deleted'],
+			'locked'       => [UserStatus::BLOCKED->value, 'login//account_locked'],
+			'not verified' => [UserStatus::NOT_VERIFIED->value, 'login//account_inactive'],
+		];
 	}
 
 	/**
 	 * @throws \Exception
 	 */
 	#[Group('units')]
-	public function testThePasswordIsNeverLogged(): void
+	public function testABlockedLoginIsNeitherCheckedNorAudited(): void
 	{
-		$this->authService->login('user@example.com', 'Sup3r-Secret-Typo');
-		$this->authService->login('user@example.com', self::PASSWORD);
+		$throttle = $this->createMock(LoginThrottle::class);
+		$throttle->expects($this->once())->method('attempt')->with('user@example.com', self::IP)->willReturn(false);
+		$throttle->expects($this->never())->method('succeeded');
+		$auditLog = $this->createMock(AuditLog::class);
+		$auditLog->expects($this->never())->method('record');
+		$service = $this->service(throttle: $throttle, auditLog: $auditLog);
 
-		foreach ($this->logs->getRecords() as $record)
-		{
-			static::assertStringNotContainsString('Sup3r-Secret-Typo', $record->message . json_encode($record->context));
-			static::assertStringNotContainsString(self::PASSWORD, $record->message . json_encode($record->context));
-		}
+		static::assertNull($service->login('user@example.com', 'any'));
+		static::assertSame('Too many failed login attempts. Please try again later.', $service->getErrorMessage());
 	}
 
 	/**
-	 * Both paths do one expensive hash operation (about 50 ms and more), so they stay in the same order of
-	 * magnitude. Otherwise the time would tell whether a name exists.
-	 *
 	 * @throws \Exception
 	 */
 	#[Group('units')]
-	public function testAnUnknownUserTakesAsLongAsAWrongPassword(): void
+	public function testTheSecondFactorIsNeededWhenTheUserTurnedItOn(): void
 	{
-		$this->users['user@example.com']['password'] = password_hash(self::PASSWORD, PASSWORD_DEFAULT);
-
-		$start = hrtime(true);
-		$this->authService->login('unknown', 'wrong');
-		$unknown = hrtime(true) - $start;
-
-		$start = hrtime(true);
-		$this->authService->login('user@example.com', 'wrong');
-		$wrong = hrtime(true) - $start;
-
-		static::assertGreaterThan(10_000_000, $unknown);
-		static::assertLessThan(3, $unknown / $wrong);
-		static::assertGreaterThan(1 / 3, $unknown / $wrong);
-	}
-
-	/**
-	 * A database which can not store the audit entry must not turn a wrong password into an error page.
-	 *
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testAnAuditLogWhichFailsDoesNotStopTheFailedLogin(): void
-	{
-		$auditLog = $this->createStub(AuditLog::class);
-		$auditLog->method('record')->willThrowException(new DbalException('database is locked'));
-		$service = new AuthService($this->userService, $this->autoLoginService, new Logger('test', [$this->logs]), new LoginThrottle(new MemoryLoginAttempts()), $auditLog, $this->createStub(TwoFactorService::class), new ClientIp('', new NullLogger()));
-
-		static::assertNull($service->login('user@example.com', 'wrong'));
-		static::assertSame('Invalid credentials.', $service->getErrorMessage());
-		static::assertTrue($this->logs->hasErrorThatContains('could not be audited'));
-	}
-
-	/**
-	 * The audit log gets the user and the address of every wrong code, the system (0) did it.
-	 *
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testAWrongCodeIsAuditedWithTheUserAndTheAddress(): void
-	{
-		$recorded = [];
-		$auditLog = $this->createStub(AuditLog::class);
-		$auditLog->method('record')->willReturnCallback(static function (int $UID, string $module, AuditAction $action, int|string|null $unitId = null, ?int $targetUID = null, array $details = []) use (&$recorded): void
-		{
-			$recorded[] = [$UID, $module, $action, $unitId, $targetUID, $details];
-		});
-		$service = new AuthService($this->userService, $this->autoLoginService, new Logger('test', [$this->logs]), new LoginThrottle(new MemoryLoginAttempts()), $auditLog, $this->createStub(TwoFactorService::class), new ClientIp('', new NullLogger()));
-
-		for ($i = 1; $i <= LoginThrottle::MAX_SECOND_FACTOR_FAILURES_PER_USER; $i++)
-		{
-			$_SERVER['REMOTE_ADDR'] = '10.0.1.' . $i;
-			$service->loginWithSecondFactor(1, '000000');
-		}
-
-		static::assertSame([0, 'auth', AuditAction::TWO_FACTOR_FAILED, null, 1, ['ip_address' => '10.0.1.1']], $recorded[0]);
-		static::assertSame([0, 'auth', AuditAction::TWO_FACTOR_LOCKED, null, 1, ['ip_address' => '10.0.1.10']], $recorded[count($recorded) - 1]);
-	}
-
-	/**
-	 * Who has the password guesses the code from many addresses: after ten wrong codes the user is locked on all
-	 * of them, also for the right code, and the audit log gets the lock once.
-	 *
-	 * @throws \Exception
-	 */
-	#[Group('units')]
-	public function testWrongCodesFromManyAddressesLockTheSecondFactorOfTheUser(): void
-	{
-		$recorded = [];
-		$auditLog = $this->createStub(AuditLog::class);
-		$auditLog->method('record')->willReturnCallback(static function (int $UID, string $module, AuditAction $action) use (&$recorded): void
-		{
-			$recorded[] = $action;
-		});
 		$twoFactor = $this->createStub(TwoFactorService::class);
-		$twoFactor->method('verify')->willReturnCallback(static fn(int $UID, string $code): bool => $code === '123456');
-		$service = new AuthService($this->userService, $this->autoLoginService, new Logger('test', [$this->logs]), new LoginThrottle(new MemoryLoginAttempts()), $auditLog, $twoFactor, new ClientIp('', new NullLogger()));
+		$twoFactor->method('isEnabled')->willReturnCallback(static fn(int $UID): bool => $UID === 1);
+		$service = $this->service(twoFactor: $twoFactor);
 
-		for ($i = 1; $i <= LoginThrottle::MAX_SECOND_FACTOR_FAILURES_PER_USER; $i++)
-		{
-			$_SERVER['REMOTE_ADDR'] = '10.0.1.' . $i;
-			static::assertNull($service->loginWithSecondFactor(1, '000000'));
-		}
-		static::assertSame('two_factor_blocked', $service->getErrorMessage());
+		static::assertTrue($service->needsSecondFactor(1));
+		static::assertFalse($service->needsSecondFactor(2));
+	}
 
-		$_SERVER['REMOTE_ADDR'] = '10.0.2.1';
+	/**
+	 * @throws \Exception
+	 */
+	#[Group('units')]
+	public function testAValidCodeGivesTheUserAndFreesTheAttempt(): void
+	{
+		$throttle = $this->createMock(LoginThrottle::class);
+		$throttle->expects($this->once())->method('attemptSecondFactor')->with(1, self::IP)->willReturn(1);
+		$throttle->expects($this->once())->method('succeededSecondFactor')->with(1, self::IP);
+		$twoFactor = $this->createMock(TwoFactorService::class);
+		$twoFactor->expects($this->once())->method('verify')->with(1, '123456')->willReturn(true);
+		$auditLog = $this->createMock(AuditLog::class);
+		$auditLog->expects($this->never())->method('record');
+		$service = $this->service($this->usersWith([]), throttle: $throttle, auditLog: $auditLog, twoFactor: $twoFactor);
+
+		static::assertSame(1, $service->loginWithSecondFactor(1, '123456')?->getMain()['UID']);
+		static::assertSame('', $service->getErrorMessage());
+	}
+
+	/**
+	 * A code which is not checked tells nobody whether it was right.
+	 *
+	 * @throws \Exception
+	 */
+	#[Group('units')]
+	public function testABlockedSecondFactorDoesNotCheckTheCode(): void
+	{
+		$throttle = $this->createStub(LoginThrottle::class);
+		$throttle->method('attemptSecondFactor')->willReturn(0);
+		$twoFactor = $this->createMock(TwoFactorService::class);
+		$twoFactor->expects($this->never())->method('verify');
+		$service = $this->service(throttle: $throttle, twoFactor: $twoFactor);
+
 		static::assertNull($service->loginWithSecondFactor(1, '123456'));
 		static::assertSame('two_factor_blocked', $service->getErrorMessage());
-		static::assertSame([AuditAction::TWO_FACTOR_LOCKED], array_values(array_filter($recorded, static fn(AuditAction $action): bool => $action === AuditAction::TWO_FACTOR_LOCKED)));
-		static::assertCount(LoginThrottle::MAX_SECOND_FACTOR_FAILURES_PER_USER + 1, $recorded, 'every wrong code and the lock');
 	}
 
 	/**
-	 * A password typed into the field of the user name must not end in the log: of a name which is no user only the
-	 * beginning is logged, a user is logged by his name.
-	 *
+	 * @return array<string,array{bool,string}>
+	 */
+	public static function wrongCodeProvider(): array
+	{
+		return [
+			'more attempts are left' => [false, 'two_factor_wrong'],
+			'it was the last one'    => [true, 'two_factor_blocked'],
+		];
+	}
+
+	/**
 	 * @throws \Exception
 	 */
 	#[Group('units')]
-	public function testTheLogGetsOnlyTheBeginningOfANameWhichIsNoUser(): void
+	#[DataProvider('wrongCodeProvider')]
+	public function testAWrongCodeTellsWhetherTheUserIsBlockedNow(bool $blocked, string $error): void
 	{
-		$this->authService->login('Secret-Pass-123', 'anything');
-		$this->authService->login('user@example.com', 'wrong');
+		$throttle = $this->createMock(LoginThrottle::class);
+		$throttle->method('attemptSecondFactor')->willReturn(1);
+		$throttle->method('isSecondFactorBlocked')->willReturn($blocked);
+		$throttle->expects($this->never())->method('succeededSecondFactor');
+		$auditLog = $this->createMock(AuditLog::class);
+		$auditLog->expects($this->once())->method('record')->with(0, 'auth', AuditAction::TWO_FACTOR_FAILED, null, 1, ['ip_address' => self::IP]);
+		$service = $this->service(throttle: $throttle, auditLog: $auditLog);
 
-		$logged = array_map(static fn(LogRecord $record): string => (string) json_encode($record->context) . $record->message, $this->logs->getRecords());
-		static::assertStringNotContainsString('Secret-Pass', implode("\n", $logged));
-		static::assertTrue($this->hasLoggedUsername('Sec…'));
-		static::assertTrue($this->hasLoggedUsername('user@example.com'));
+		static::assertNull($service->loginWithSecondFactor(1, '000000'));
+		static::assertSame($error, $service->getErrorMessage());
 	}
 
 	/**
-	 * Characters, not bytes: a name of umlauts is not cut in the middle of one.
-	 */
-	#[Group('units')]
-	public function testTheLoggedNamesAreCutByCharacters(): void
-	{
-		$long = str_repeat('ü', 70);
-		$this->users[$long] = ['UID' => 3, 'password' => $this->hash(self::PASSWORD), 'status' => UserStatus::REGISTERED->value];
-
-		$this->authService->login($long, 'wrong');
-		$this->authService->login('abc', 'wrong');
-		$this->authService->login('äöü', 'wrong');
-		$this->authService->login('äöüß', 'wrong');
-
-		static::assertTrue($this->hasLoggedUsername(str_repeat('ü', 64)), 'a user up to 64 characters');
-		static::assertTrue($this->hasLoggedUsername('abc'), 'three characters are the beginning already');
-		static::assertTrue($this->hasLoggedUsername('äöü'));
-		static::assertTrue($this->hasLoggedUsername('äöü…'));
-	}
-
-	/**
-	 * The database may give the id as text: the failed login is still audited for the user.
-	 *
 	 * @throws \Exception
 	 */
 	#[Group('units')]
-	public function testAFailedLoginIsAuditedForTheUserAlsoWithTheIdAsText(): void
+	public function testAnAuditLogWhichFailsDoesNotTurnAWrongCodeIntoAnError(): void
 	{
-		$targets  = [];
+		$throttle = $this->createStub(LoginThrottle::class);
+		$throttle->method('attemptSecondFactor')->willReturn(1);
 		$auditLog = $this->createStub(AuditLog::class);
-		$auditLog->method('record')->willReturnCallback(static function (int $UID, string $module, AuditAction $action, int|string|null $unitId = null, ?int $targetUID = null) use (&$targets): void
-		{
-			$targets[] = $targetUID;
-		});
-		$this->users['user@example.com']['UID'] = '1';
-		$service = new AuthService($this->userService, $this->autoLoginService, new Logger('test', [$this->logs]), new LoginThrottle(new MemoryLoginAttempts()), $auditLog, $this->createStub(TwoFactorService::class), new ClientIp('', new NullLogger()));
+		$auditLog->method('record')->willThrowException(new DbalException('database is locked'));
+		$service = $this->service(throttle: $throttle, auditLog: $auditLog);
 
-		static::assertNull($service->login('user@example.com', 'wrong'));
-		static::assertSame([1], $targets);
+		static::assertNull($service->loginWithSecondFactor(1, '000000'));
+		static::assertSame('two_factor_wrong', $service->getErrorMessage());
 	}
 
 	/**
-	 * An admin may have blocked the user meanwhile: the SSO login reads him fresh, not from the cache.
+	 * An admin may have blocked the user between the password and the code.
 	 *
 	 * @throws \Exception
 	 */
 	#[Group('units')]
-	public function testTheSsoLoginReadsTheUserWithoutTheCache(): void
+	#[DataProvider('refusedStatusProvider')]
+	public function testAValidCodeDoesNotLetARefusedUserIn(int $status, string $error): void
 	{
-		$events = [];
-		$users  = $this->createStub(UsersService::class);
-		$users->method('invalidateCache')->willReturnCallback(static function (int $UID) use (&$events): void { $events[] = 'invalidate ' . $UID; });
-		$users->method('getUserById')->willReturnCallback(function (int $UID) use (&$events): UserEntity
-		{
-			$events[] = 'read ' . $UID;
+		$throttle = $this->createStub(LoginThrottle::class);
+		$throttle->method('attemptSecondFactor')->willReturn(1);
+		$twoFactor = $this->createStub(TwoFactorService::class);
+		$twoFactor->method('verify')->willReturn(true);
+		$service = $this->service($this->usersWith(['status' => $status]), throttle: $throttle, twoFactor: $twoFactor);
 
-			return $this->entity($UID);
-		});
-		$service = new AuthService($users, $this->autoLoginService, new Logger('test', [$this->logs]), new LoginThrottle(new MemoryLoginAttempts()), new NullAuditLog(), $this->createStub(TwoFactorService::class), new ClientIp('', new NullLogger()));
-
-		static::assertNotNull($service->loginBySso(1));
-		static::assertSame(['invalidate 1', 'read 1'], $events);
+		static::assertNull($service->loginWithSecondFactor(1, '123456'));
+		static::assertSame($error, $service->getErrorMessage());
 	}
 
-	private function hasLoggedUsername(string $username): bool
+	/**
+	 * @throws \Exception
+	 */
+	#[Group('units')]
+	#[DataProvider('refusedStatusProvider')]
+	public function testTheSsoLoginDoesNotLetARefusedUserIn(int $status, string $error): void
 	{
-		foreach ($this->logs->getRecords() as $record)
-		{
-			if (($record->context['username'] ?? null) === $username)
-				return true;
-		}
+		$service = $this->service($this->usersWith(['status' => $status]));
 
-		return false;
+		static::assertNull($service->loginBySso(1));
+		static::assertSame($error, $service->getErrorMessage());
+	}
+
+	/**
+	 * @throws \Exception
+	 */
+	#[Group('units')]
+	public function testTheLoginByCookieUsesItsTokenAndUpdatesTheStatistics(): void
+	{
+		$autoLogin = $this->createMock(AutoLoginService::class);
+		$autoLogin->method('loadTokenFromCookie')->willReturn('token');
+		$autoLogin->expects($this->once())->method('loginSilent')->with('token')->willReturn(1);
+		$users = $this->createMock(UsersService::class);
+		$users->method('getUserById')->willReturn($this->entity());
+		$users->expects($this->once())->method('updateUserStats')->with(1);
+
+		static::assertNotNull($this->service($users, $autoLogin)->loginByCookie());
+	}
+
+	/**
+	 * @throws \Exception
+	 */
+	#[Group('units')]
+	public function testARefusedLoginByCookieDoesNotUpdateTheStatistics(): void
+	{
+		$autoLogin = $this->createStub(AutoLoginService::class);
+		$autoLogin->method('loadTokenFromCookie')->willReturn('token');
+		$autoLogin->method('loginSilent')->willReturn(1);
+		$users = $this->createMock(UsersService::class);
+		$users->method('getUserById')->willReturn($this->entity(['status' => UserStatus::BLOCKED->value]));
+		$users->expects($this->never())->method('updateUserStats');
+
+		static::assertNull($this->service($users, $autoLogin)->loginByCookie());
+	}
+
+	/**
+	 * A token which is refused forgets the cookie, but a database error keeps it: the next request may work.
+	 *
+	 * @throws \Exception
+	 */
+	#[Group('units')]
+	public function testARefusedTokenForgetsTheCookie(): void
+	{
+		$autoLogin = $this->createMock(AutoLoginService::class);
+		$autoLogin->method('loadTokenFromCookie')->willReturn('token');
+		$autoLogin->method('loginSilent')->willThrowException(new AuthException('Token is unknown.'));
+		$autoLogin->expects($this->once())->method('forgetCookie');
+		$service = $this->service(autoLogin: $autoLogin);
+
+		static::assertNull($service->loginByCookie());
+		static::assertSame('Token is unknown.', $service->getErrorMessage());
+	}
+
+	/**
+	 * @throws \Exception
+	 */
+	#[Group('units')]
+	public function testADatabaseErrorKeepsTheCookie(): void
+	{
+		$autoLogin = $this->createMock(AutoLoginService::class);
+		$autoLogin->method('loadTokenFromCookie')->willReturn('token');
+		$autoLogin->method('loginSilent')->willThrowException(new DbalException('database is locked'));
+		$autoLogin->expects($this->never())->method('forgetCookie');
+		$autoLogin->expects($this->never())->method('removeAutoLogin');
+
+		$this->expectException(DbalException::class);
+		$this->service(autoLogin: $autoLogin)->loginByCookie();
+	}
+
+	/**
+	 * @throws \Exception
+	 */
+	#[Group('units')]
+	public function testTheAutologinIsCreatedForTheUser(): void
+	{
+		$autoLogin = $this->createMock(AutoLoginService::class);
+		$autoLogin->expects($this->once())->method('createAutologinCookie')->with(7);
+
+		$this->service(autoLogin: $autoLogin)->createAutologin(7);
+	}
+
+	/**
+	 * @throws \Exception
+	 */
+	#[Group('units')]
+	public function testTheLogoutInvalidatesTheCacheAndRemovesTheAutologin(): void
+	{
+		$users = $this->createMock(UsersService::class);
+		$users->expects($this->once())->method('invalidateCache')->with(7);
+		$autoLogin = $this->createMock(AutoLoginService::class);
+		$autoLogin->expects($this->once())->method('removeAutoLogin');
+
+		$this->service($users, $autoLogin)->logout(['UID' => 7, 'username' => 'user']);
+	}
+
+	/**
+	 * @return array<string,array{array<string,mixed>,?string,bool}> the user, the password change the session knows, active
+	 */
+	public static function sessionProvider(): array
+	{
+		return [
+			'password never changed'       => [[], null, true],
+			'same password'                => [['last_password_change' => '2026-12-01 10:00:00'], '2026-12-01 10:00:00', true],
+			'password changed since login' => [['last_password_change' => '2026-12-02 10:00:00'], '2026-12-01 10:00:00', false],
+			'first change since login'     => [['last_password_change' => '2026-12-02 10:00:00'], null, false],
+			'no status'                    => [['status' => null], null, false],
+		];
+	}
+
+	/**
+	 * @param array<string,mixed> $main
+	 * @throws \Exception
+	 */
+	#[Group('units')]
+	#[DataProvider('sessionProvider')]
+	public function testASessionEndsWithAPasswordChange(array $main, ?string $passwordChangeOfSession, bool $active): void
+	{
+		static::assertSame($active, $this->service($this->usersWith($main))->isUserActive(1, $passwordChangeOfSession));
 	}
 }
