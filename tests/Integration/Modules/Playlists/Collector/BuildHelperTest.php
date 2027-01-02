@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Modules\Playlists\Collector;
 
+use App\Framework\Config\Config;
 use App\Modules\Playlists\Collector\Builder\BuildHelper;
 use App\Modules\Playlists\Collector\ContentReader;
 use App\Modules\Playlists\Collector\ExternalContentReader;
@@ -28,8 +29,10 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
+use League\Flysystem\Filesystem;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Tests\Integration\Support\MediaWorkspace;
 use Tests\Support\RecordingLogger;
 
@@ -40,6 +43,8 @@ use Tests\Support\RecordingLogger;
 #[Group('io')]
 class BuildHelperTest extends TestCase
 {
+	private const int READ_LIMIT = 50;
+
 	private MediaWorkspace $workspace;
 	private RecordingLogger $logger;
 	private MockHandler $http;
@@ -100,6 +105,52 @@ class BuildHelperTest extends TestCase
 		$this->write(2, 'items', 'X');
 
 		static::assertSame("\nX\n|\nX\n", $this->buildHelper->collectItems(1));
+	}
+
+	/**
+	 * The check for recursion asks the database, the players get the exported files, and these can be older:
+	 * playlist 1 was exported with 2 in it, then 2 was removed from 1 without a new export. Now 1 may be inserted
+	 * into 2, and after the export of 2 the files contain each other.
+	 */
+	public function testItemsOfPlaylistsWhichContainEachOtherDoNotRecurse(): void
+	{
+		$this->write(1, 'items', 'A {ITEMS_2} B');
+		$this->write(2, 'items', 'C {ITEMS_1} D');
+		$reads = 0;
+
+		$items = $this->buildHelperWithReadLimit($reads)->collectItems(1);
+
+		static::assertLessThan(self::READ_LIMIT, $reads, 'the playlists are read again and again');
+		static::assertSame("A \nC  D\n B", $items);
+		static::assertNotEmpty($this->logger->messages['error'] ?? []);
+	}
+
+	public function testPrefetchesOfPlaylistsWhichContainEachOtherDoNotRecurse(): void
+	{
+		$this->write(1, 'prefetch', 'A {PREFETCH_2} B');
+		$this->write(2, 'prefetch', 'C {PREFETCH_1} D');
+		$reads = 0;
+
+		$prefetches = $this->buildHelperWithReadLimit($reads)->collectPrefetches(1);
+
+		static::assertLessThan(self::READ_LIMIT, $reads, 'the playlists are read again and again');
+		static::assertSame('A C  D B', $prefetches);
+		static::assertNotEmpty($this->logger->messages['error'] ?? []);
+	}
+
+	public function testExclusivesOfPlaylistsWhichContainEachOtherDoNotRecurse(): void
+	{
+		$this->write(1, 'exclusive', 'A {ITEMS_2} B');
+		$this->write(1, 'items', 'E {ITEMS_2} F');
+		$this->write(2, 'exclusive', '');
+		$this->write(2, 'items', 'C {ITEMS_1} D');
+		$reads = 0;
+
+		$exclusive = $this->buildHelperWithReadLimit($reads)->collectExclusives(1);
+
+		static::assertLessThan(self::READ_LIMIT, $reads, 'the playlists are read again and again');
+		static::assertSame('A C  D B', $exclusive);
+		static::assertNotEmpty($this->logger->messages['error'] ?? []);
 	}
 
 	public function testAnExternalPlaylistIsDownloadedAndNested(): void
@@ -195,5 +246,31 @@ class BuildHelperTest extends TestCase
 	private function write(int $playlistId, string $file, string $content): void
 	{
 		$this->workspace->filesystem->write('var/smil/playlists/' . $playlistId . '/' . $file . '.smil', $content);
+	}
+
+	/**
+	 * An endless recursion would end the whole test run without memory: the reader stops it after READ_LIMIT reads.
+	 *
+	 * @param int $reads counts the reads
+	 */
+	private function buildHelperWithReadLimit(int &$reads): BuildHelper
+	{
+		$reader = new class($this->workspace->config, $this->workspace->filesystem, self::READ_LIMIT, $reads) extends ContentReader
+		{
+			public function __construct(Config $config, Filesystem $filesystem, private readonly int $limit, private int &$reads)
+			{
+				parent::__construct($config, $filesystem);
+			}
+
+			public function init(int $playlistId): static
+			{
+				if (++$this->reads >= $this->limit)
+					throw new RuntimeException('endless recursion');
+
+				return parent::init($playlistId);
+			}
+		};
+
+		return new BuildHelper($reader, new ExternalContentReader($this->workspace->filesystem, new Client(), 'var/smil/playlists'), $this->logger);
 	}
 }
