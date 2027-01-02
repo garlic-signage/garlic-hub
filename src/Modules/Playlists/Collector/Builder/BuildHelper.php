@@ -45,11 +45,14 @@ class BuildHelper
 		$this->logger = $logger;
 	}
 
-	public function collectItems(int $playlistId): string
+	/**
+	 * @param array<int,array<int,true>> $parents only for the nested calls, see removeRecursions()
+	 */
+	public function collectItems(int $playlistId, array $parents = []): string
 	{
 		try
 		{
-			$items      = $this->contentReader->init($playlistId)->loadPlaylistItems();
+			$items      = $this->removeRecursions($this->contentReader->init($playlistId)->loadPlaylistItems(), $playlistId, $parents);
 			$countMatch = preg_match_all('/{ITEMS_.*?}/', $items, $placeholders);
 			if ($countMatch > 0)
 			{
@@ -60,7 +63,7 @@ class BuildHelper
 					if (is_int($subPlaylistId) && $subPlaylistId > 0)
 					{
 						$items   = $this->addFillDefault($items, $subPlaylistId);
-						$recurse = $this->collectItems((int) $subPlaylistId);
+						$recurse = $this->collectItems((int) $subPlaylistId, $parents);
 						if (!empty($recurse))
 							$items = str_replace('{ITEMS_'.$subPlaylistId.'}', "\n".$recurse."\n", $items);
 						else
@@ -85,18 +88,21 @@ class BuildHelper
 		return $items;
 	}
 
-	public function collectPrefetches(int $playlistId): string
+	/**
+	 * @param array<int,array<int,true>> $parents only for the nested calls, see removeRecursions()
+	 */
+	public function collectPrefetches(int $playlistId, array $parents = []): string
 	{
 		try
 		{
-			$prefetches = $this->contentReader->init($playlistId)->loadPlaylistPrefetch();
+			$prefetches = $this->removeRecursions($this->contentReader->init($playlistId)->loadPlaylistPrefetch(), $playlistId, $parents);
 			$countMatch = preg_match_all('/{PREFETCH_.*?}/', $prefetches, $placeholders); // check if there are any nested container with change greediness when more than one PREFETCH in one line happens
 			if ($countMatch > 0)
 			{
 				foreach ($placeholders[0] as $placeholder)
 				{
 					$subPlaylistId = $this->parsePlaylistPlaceholder($placeholder);
-					$recurse = $this->collectPrefetches((int) $subPlaylistId);
+					$recurse = $this->collectPrefetches((int) $subPlaylistId, $parents);
 					$prefetches = str_replace('{PREFETCH_' . $subPlaylistId . '}', $recurse, $prefetches);
 				}
 			}
@@ -109,11 +115,14 @@ class BuildHelper
 		return $prefetches;
 	}
 
-	public function collectExclusives(int $playlistId, string $exclusive = ''): string
+	/**
+	 * @param array<int,array<int,true>> $parents only for the nested calls, see removeRecursions()
+	 */
+	public function collectExclusives(int $playlistId, string $exclusive = '', array $parents = []): string
 	{
 		try
 		{
-			$exclusive .= $this->contentReader->init($playlistId)->loadPlaylistExclusive();
+			$exclusive .= $this->removeRecursions($this->contentReader->init($playlistId)->loadPlaylistExclusive(), $playlistId, $parents);
 			$countMatch = preg_match_all('/{ITEMS_.*}/', $exclusive, $placeholders);
 			if ($countMatch > 0)
 			{
@@ -121,8 +130,9 @@ class BuildHelper
 				{
 					$subPlaylistId = $this->parsePlaylistPlaceholder($placeholder);
 					$exclusive     = $this->addFillDefault($exclusive, (int) $subPlaylistId);
-					$exclusive     = str_replace('{ITEMS_' . $subPlaylistId . '}', $this->contentReader->init((int) $subPlaylistId)->loadPlaylistItems(), $exclusive);
-					$exclusive     = $this->collectExclusives((int) $subPlaylistId, $exclusive); // check if there is something nested
+					$subItems      = $this->removeRecursions($this->contentReader->init((int) $subPlaylistId)->loadPlaylistItems(), (int) $subPlaylistId, $parents);
+					$exclusive     = str_replace('{ITEMS_' . $subPlaylistId . '}', $subItems, $exclusive);
+					$exclusive     = $this->collectExclusives((int) $subPlaylistId, $exclusive, $parents); // check if there is something nested
 				}
 			}
 		}
@@ -159,6 +169,31 @@ class BuildHelper
 			return $content;
 
 		return (string) preg_replace('/ ?>(\s*\{ITEMS_' . $subPlaylistId . '\})/', $attribute . '>$1', $content);
+	}
+
+	/**
+	 * The exported files can contain each other, although the database does not allow it: a file is older than the
+	 * playlist when a nested playlist was removed without a new export. A placeholder which leads back to the
+	 * playlist itself or to one it is nested in is removed, otherwise the collecting would never end.
+	 *
+	 * @param array<int,array<int,true>> $parents the playlists around every nested playlist, completed with the ones of this content
+	 */
+	private function removeRecursions(string $content, int $playlistId, array &$parents): string
+	{
+		$around = ($parents[$playlistId] ?? []) + [$playlistId => true];
+
+		return (string) preg_replace_callback('/{(?:ITEMS|PREFETCH)_(\d+)}/', function (array $match) use ($playlistId, $around, &$parents): string
+		{
+			$subPlaylistId = (int) $match[1];
+			if (isset($around[$subPlaylistId]))
+			{
+				$this->logger->error('Recursion: playlist ' . $playlistId . ' contains playlist ' . $subPlaylistId . ', which it is nested in. It is left out.');
+				return '';
+			}
+			$parents[$subPlaylistId] = ($parents[$subPlaylistId] ?? []) + $around;
+
+			return $match[0];
+		}, $content);
 	}
 
 	private function parsePlaylistPlaceholder(string $placeholder): string|int
