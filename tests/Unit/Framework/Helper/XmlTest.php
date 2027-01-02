@@ -76,4 +76,24 @@ class XmlTest extends TestCase
 		static::assertSame('Title  with <"special"> & \'chars\'', (string) $xml['a']);
 		static::assertSame('Title  with <"special"> & \'chars\'', (string) $xml);
 	}
+
+	/**
+	 * BuildHelper replaces placeholders like {ITEMS_0#url} in the exported SMIL by string,
+	 * so a value must not be able to bring its own placeholder. A player still has to read the original value.
+	 */
+	#[Group('units')]
+	public function testEscapeEscapesCurlyBraces(): void
+	{
+		$value   = 'Title {ITEMS_0#https://example.com/smil} {ITEMS_12}';
+		$escaped = Xml::escape($value);
+
+		static::assertStringNotContainsString('{', $escaped);
+		static::assertStringNotContainsString('}', $escaped);
+
+		$xml = simplexml_load_string('<r a="' . $escaped . '">' . $escaped . '</r>');
+
+		static::assertNotFalse($xml);
+		static::assertSame($value, (string) $xml['a']);
+		static::assertSame($value, (string) $xml);
+	}
 }

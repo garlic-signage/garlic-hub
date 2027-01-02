@@ -38,6 +38,8 @@ class Xml
 	{
 		$escaped = htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-		return (string) preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $escaped);
-	}
+        $escaped = (string) preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $escaped);
+
+// the collector searches the exported files for placeholders like {ITEMS_3}, a text of a user must not look like one
+        return str_replace(['{', '}'], ['&#123;', '&#125;'], $escaped);	}
 }
