@@ -19,17 +19,13 @@ jobs:
   infection:
     name: infection
     runs-on: ubuntu-latest
-    timeout-minutes: 90 # a run takes about 45 minutes
+    timeout-minutes: 150 # a run takes about 80 minutes
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-app
         with:
           coverage: pcov
-
-      # Imagick reads a pdf with Ghostscript: without it the process of the tests ended at the first pdf.
-      # ffmpeg for the tests of audio and video, which are skipped without it.
-      - name: Tools of the media
-        run: sudo apt-get update -q && sudo apt-get install -y -q ghostscript ffmpeg
+          media-tools: 'true'
 
       # the configuration writes the reports to var/infection/
       - name: Infection
