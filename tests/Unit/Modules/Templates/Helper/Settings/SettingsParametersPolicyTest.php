@@ -48,8 +48,13 @@ class SettingsParametersPolicyTest extends TestCase
 	{
 		$session = $this->createStub(UserSession::class);
 		$session->method('getUID')->willReturn(7);
-		$acl = $this->createMock(AclValidator::class);
-		$acl->method('isAdmin')->with(7, self::TEMPLATE)->willReturn($isAdmin);
+		$acl = $this->createStub(AclValidator::class);
+		$acl->method('isAdmin')->willReturnCallback(static function (int $UID, array $template) use ($isAdmin): bool
+		{
+			static::assertSame([7, self::TEMPLATE], [$UID, $template]);
+
+			return $isAdmin;
+		});
 
 		return new SettingsParametersPolicy($this->parameters, $acl, $session);
 	}

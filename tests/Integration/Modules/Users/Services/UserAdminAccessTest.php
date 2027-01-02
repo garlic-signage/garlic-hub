@@ -56,7 +56,7 @@ class UserAdminAccessTest extends ContainerTestCase
 		$this->actingAs(2);
 		$before = $this->passwordOf(1);
 
-		$this->attempt(['UID' => 1, 'resetPassword' => 1, 'username' => 'admin', 'email' => 'admin@example.com']);
+		$this->tryToPost(['UID' => 1, 'resetPassword' => 1, 'username' => 'admin', 'email' => 'admin@example.com']);
 
 		static::assertSame($before, $this->passwordOf(1));
 		static::assertSame(0, $this->countTokens(1));
@@ -67,7 +67,7 @@ class UserAdminAccessTest extends ContainerTestCase
 	{
 		$this->actingAs(2);
 
-		$this->attempt(['UID' => 1, 'username' => 'hacked', 'email' => 'hacked@example.com', 'status' => 0, 'locale' => 'de_DE']);
+		$this->tryToPost(['UID' => 1, 'username' => 'hacked', 'email' => 'hacked@example.com', 'status' => 0, 'locale' => 'de_DE']);
 
 		$admin = $this->userRow(1);
 		static::assertSame('admin', $admin['username']);
@@ -79,7 +79,7 @@ class UserAdminAccessTest extends ContainerTestCase
 	{
 		$this->actingAs(2);
 
-		$this->attempt(['UID' => 2, 'username' => 'anna', 'email' => 'anna@example.com', 'status' => 9]);
+		$this->tryToPost(['UID' => 2, 'username' => 'anna', 'email' => 'anna@example.com', 'status' => 9]);
 
 		static::assertSame(3, (int) $this->userRow(2)['status']);
 		static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM user_acl WHERE UID = 2'));
@@ -89,7 +89,7 @@ class UserAdminAccessTest extends ContainerTestCase
 	{
 		$this->actingAs(2);
 
-		$this->attempt(['UID' => 0, 'username' => 'evil', 'email' => 'evil@example.com', 'status' => 3, 'locale' => 'en_US']);
+		$this->tryToPost(['UID' => 0, 'username' => 'evil', 'email' => 'evil@example.com', 'status' => 3, 'locale' => 'en_US']);
 
 		static::assertSame(3, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM user_main'));
 	}
@@ -172,7 +172,7 @@ class UserAdminAccessTest extends ContainerTestCase
 	 *
 	 * @param array<string,mixed> $data
 	 */
-	private function attempt(array $data): void
+	private function tryToPost(array $data): void
 	{
 		try
 		{
