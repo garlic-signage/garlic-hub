@@ -188,7 +188,7 @@ The modules:
 
 - **`Account/`** — the logged-in user's own account: change password, forced password change, language.
 - **`Auth/`** — login, logout, auto login, OAuth2 endpoints, `UserSession` and the `AuthMiddleware` (protects all routes except a list of public ones).
-- **`System/`** — the audit log `/system/audit` (a datatable for the module admin of system, readable while the log is off) and the settings page `/system/settings`: a tab per module whose module admin the user is. A module offers settings with a `SettingsSchema` (`Shared/Settings`), found by name as `App\Modules\<Module>\Settings\<Module>SettingsSchema`. Optional subsystems (scheduler, audit log) are off by default, the audit log needs the scheduler.
+- **`System/`** — the audit log `/system/audit` (a datatable for the module admin of system, readable while the log is off), the logs `/system/logs` (`LogFiles`: the ones of `var/logs` to read and download, the ones of `var/weblogs` only to download) and the settings page `/system/settings`: a tab per module whose module admin the user is. A module offers settings with a `SettingsSchema` (`Shared/Settings`), found by name as `App\Modules\<Module>\Settings\<Module>SettingsSchema`. Optional subsystems (scheduler, audit log) are off by default, the audit log needs the scheduler.
 - **`Mediapool/`** — media management.
   - `Helper/Media`, `Helper/Nodes`, `Helper/Uploads` — media files, folder tree, uploads.
   - `Utils/` — handlers per media type (image, video, audio, PDF, widget) and the SSRF check for URL uploads.
@@ -248,10 +248,10 @@ Runtime data.
 - `cache/` — application cache, incl. compiled Mustache templates in `cache/mustache`.
 - `settings/` — the settings an admin changed (`config_<module>.ini`, only the changed keys). `OverridingConfigLoader` puts them over the defaults of `config/settings`.
 - `keys/` — encryption key and the OAuth2 key pair.
-- `logs/` — application logs (`scheduler.log`: the output of the cron); `weblogs/` — web server logs.
+- `logs/` — application logs (`scheduler.log`: the output of the cron); `weblogs/` — web server logs. In the Docker and the Pi image `logrotate` starts a new file every day and keeps 30 days (`dockerapp-configs/logrotate.conf`).
 - `sessions/` — PHP sessions.
 - `devicelogs/` — the reports the players upload, `reports/` — their history as Parquet files, see [Player Reports](docs/player-reports.md).
-- `smil/` — generated SMIL files: `indexes/` per player, `playlists/` per playlist.
+- `smil/` — generated SMIL files: `indexes/` per player (`fetched.smil`: what the player fetched last, shown in its device management), `playlists/` per playlist.
 - `storage/` — uploaded and generated files: `mediapool/` (originals, thumbs), `playlists/`, `templates/`.
 
 ### `vendor/` (git-ignored)

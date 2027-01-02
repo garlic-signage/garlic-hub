@@ -75,6 +75,9 @@ fi
 
 php bin/console.php db:migrate
 
+# before Apache creates them as root: logrotate works as www-data
+touch /var/www/var/weblogs/access.log /var/www/var/weblogs/error.log
+
 chown -R www-data:www-data /var/www/public/var /var/www/var
 chmod -R 775 /var/www/public/var /var/www/var
 

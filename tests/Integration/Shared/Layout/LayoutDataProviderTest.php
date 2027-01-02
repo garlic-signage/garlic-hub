@@ -112,7 +112,7 @@ class LayoutDataProviderTest extends ContainerTestCase
 
 		static::assertSame(['/system/settings', '/users'], array_column($access, 'LINK_USER_ACCESS'));
 		static::assertSame(['System settings', 'Administration'], array_column($access, 'LANG_USER_ACCESS'));
-		static::assertSame(['/users', '/users/sso', '/users/llm', '/templates', '/system/design', '/system/audit'], array_column($this->container->get(AdministrationLinks::class)->build(1), 'LINK'));
+		static::assertSame(['/users', '/users/sso', '/users/llm', '/templates', '/system/design', '/system/audit', '/system/logs'], array_column($this->container->get(AdministrationLinks::class)->build(1), 'LINK'));
 	}
 
 	/**
@@ -132,7 +132,7 @@ class LayoutDataProviderTest extends ContainerTestCase
 			'a player admin'             => [[['player', 8]], [], []],
 			// only the module admin of system changes the settings, of every module
 			'module admin of mediapool'  => [[['mediapool', 8]], [], []],
-			'module admin of system'     => [[['system', 8]], ['/system/settings', '/system/design'], ['/system/design', '/system/audit']],
+			'module admin of system'     => [[['system', 8]], ['/system/settings', '/system/design'], ['/system/design', '/system/audit', '/system/logs']],
 		];
 	}
 
@@ -184,7 +184,7 @@ class LayoutDataProviderTest extends ContainerTestCase
 			return;
 		}
 		static::assertSame('Administration', $menu[0]['LANG_ADMINISTRATION']);
-		static::assertSame(['Users', 'SSO providers', 'LLM / Models', 'Templates', 'Branding', 'Audit log'], array_column($menu[0]['areas'], 'LANG_MENU_POINT'));
+		static::assertSame(['Users', 'SSO providers', 'LLM / Models', 'Templates', 'Branding', 'Audit log', 'Logs'], array_column($menu[0]['areas'], 'LANG_MENU_POINT'));
 		static::assertSame([$active], array_column(array_filter($menu[0]['areas'], static fn(array $area): bool => $area['is_active']), 'URL'));
 	}
 
@@ -231,7 +231,7 @@ class LayoutDataProviderTest extends ContainerTestCase
 
 		try
 		{
-			static::assertSame(['/system/design', '/system/audit', '/system/update'], array_column($this->container->get(AdministrationLinks::class)->build(2), 'LINK'));
+			static::assertSame(['/system/design', '/system/audit', '/system/logs', '/system/update'], array_column($this->container->get(AdministrationLinks::class)->build(2), 'LINK'));
 		}
 		finally
 		{

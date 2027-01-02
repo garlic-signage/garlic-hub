@@ -38,10 +38,12 @@ use App\Modules\System\Helper\Audit\Orchestrator;
 use App\Modules\System\Helper\Audit\Parameters;
 use App\Modules\System\Services\AclValidator;
 use App\Modules\System\Services\AuditDatatableService;
+use App\Modules\System\Services\LogFiles;
 use App\Shared\Acl\AclHelper;
 use App\Shared\Acl\AclUnitProvider;
 use App\Shared\Acl\EditionAclModules;
 use App\Modules\System\Controller\ShowDesignController;
+use App\Modules\System\Controller\ShowLogsController;
 use App\Modules\System\Controller\ShowSettingsController;
 use App\Modules\System\Controller\ShowUpdateController;
 use App\Framework\System\AppVersion;
@@ -54,6 +56,7 @@ use App\Shared\Branding\BrandingService;
 use App\Shared\Settings\SettingsService;
 use Psr\Container\ContainerInterface;
 use Slim\Flash\Messages;
+use Slim\Psr7\Factory\StreamFactory;
 
 $dependencies = [];
 
@@ -140,6 +143,19 @@ $dependencies[ShowUpdateController::class] = DI\factory(function (ContainerInter
 		$container->get(UserSession::class),
 		$container->get(Translator::class),
 		$container->get(CsrfToken::class),
+		$container->get(Messages::class)
+	);
+});
+$dependencies[ShowLogsController::class] = DI\factory(function (ContainerInterface $container)
+{
+	$config = $container->get(Config::class);
+
+	return new ShowLogsController(
+		new LogFiles($config->getPaths('logDir'), $config->getPaths('varDir') . '/weblogs'),
+		$container->get(AclValidator::class),
+		$container->get(UserSession::class),
+		$container->get(Translator::class),
+		new StreamFactory(),
 		$container->get(Messages::class)
 	);
 });

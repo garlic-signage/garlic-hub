@@ -99,7 +99,7 @@ in_root apt-get -y -q install --no-install-recommends \
     apache2 libapache2-mod-xsendfile \
     php8.4-fpm php8.4-cli php8.4-curl php8.4-intl php8.4-mbstring php8.4-xml php8.4-zip \
     php8.4-sqlite3 php8.4-opcache php-imagick \
-    composer unzip sqlite3 ffmpeg ghostscript cron openssl curl unattended-upgrades
+    composer unzip sqlite3 ffmpeg ghostscript cron logrotate openssl curl unattended-upgrades
 
 echo "== garlic-hub $REF ($VERSION)"
 mkdir -p "$ROOT$REL"
@@ -116,6 +116,9 @@ for dir in cache tmp logs weblogs devicelogs keys settings sessions backups upda
     storage/playlists/items/thumbs storage/playlists/items/originals; do
     mkdir -p "$ROOT$SHARED/var/$dir"
 done
+
+# before Apache creates them as root: logrotate works as www-data
+touch "$ROOT$SHARED/var/weblogs/access.log" "$ROOT$SHARED/var/weblogs/error.log"
 
 # without APP_SECRET: boot.sh adds a random one. APP_SELF_UPDATE shows the update page (garlic-hub-update below).
 {
@@ -170,6 +173,10 @@ printf '[Service]\nUMask=0002\n' > "$ROOT/etc/systemd/system/php8.4-fpm.service.
 # the scheduler: every 5 minutes, it ends at once while it is not enabled on the settings page
 echo "*/5 * * * * www-data cd $APP && /usr/bin/php bin/console.php schedule:run >> $SHARED/var/logs/scheduler.log 2>&1" > "$ROOT/etc/cron.d/garlic-hub"
 chmod 644 "$ROOT/etc/cron.d/garlic-hub"
+
+# a new log every day, the old ones are kept for 30 days
+sed "s#/var/www/var#$SHARED/var#g" "$ROOT$REL/dockerapp-configs/logrotate.conf" > "$ROOT/etc/logrotate.d/garlic-hub"
+chmod 644 "$ROOT/etc/logrotate.d/garlic-hub"
 
 echo "== Updates: security updates daily, a restart at 3 at night only when one needs it"
 install -m 644 "$HERE/unattended-upgrades.conf" "$ROOT/etc/apt/apt.conf.d/52garlic-hub-unattended-upgrades"

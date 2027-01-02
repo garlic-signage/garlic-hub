@@ -31,6 +31,7 @@ use App\Framework\TemplateEngine\PageResponse;
 use App\Modules\Player\Helper\DeviceManagement\Orchestrator;
 use App\Modules\Player\Helper\DeviceManagement\TemplatePreparer;
 use Doctrine\DBAL\Exception;
+use League\Flysystem\FilesystemException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Flash\Messages;
@@ -50,6 +51,7 @@ class ShowDeviceManagementController
 	 * @param array<string,string> $args
 	 * @throws CoreException
 	 * @throws Exception
+	 * @throws FilesystemException
 	 * @throws FrameworkException
 	 * @throws UserException
 	 */
@@ -67,6 +69,7 @@ class ShowDeviceManagementController
 	 *
 	 * @throws CoreException
 	 * @throws Exception
+	 * @throws FilesystemException
 	 * @throws FrameworkException
 	 * @throws UserException
 	 */
@@ -95,6 +98,7 @@ class ShowDeviceManagementController
 	/**
 	 * @throws CoreException
 	 * @throws Exception
+	 * @throws FilesystemException
 	 * @throws FrameworkException
 	 * @throws UserException
 	 */
@@ -113,6 +117,7 @@ class ShowDeviceManagementController
 	/**
 	 * @throws CoreException
 	 * @throws Exception
+	 * @throws FilesystemException
 	 * @throws FrameworkException
 	 * @throws ModuleException
 	 * @throws UserException
@@ -150,6 +155,7 @@ class ShowDeviceManagementController
 	/**
 	 * @throws CoreException
 	 * @throws Exception
+	 * @throws FilesystemException
 	 * @throws FrameworkException
 	 * @throws ModuleException
 	 * @throws UserException
@@ -170,6 +176,7 @@ class ShowDeviceManagementController
 	 * @param array<string,mixed> $player
 	 * @param string[] $errors
 	 * @throws CoreException
+	 * @throws FilesystemException
 	 * @throws FrameworkException
 	 */
 	private function showErrors(array $player, array $errors): ResponseInterface

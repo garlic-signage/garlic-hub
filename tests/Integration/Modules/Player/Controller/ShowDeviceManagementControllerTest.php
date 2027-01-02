@@ -21,19 +21,26 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Modules\Player\Controller;
 
+use App\Framework\Config\Config;
 use App\Framework\Helper\Serialization;
 use App\Framework\Localization\Translate\Translator;
 use App\Framework\TemplateEngine\AdapterInterface;
 use App\Framework\TemplateEngine\PageResponse;
 use App\Modules\Player\Controller\ShowDeviceManagementController;
 use App\Modules\Player\Helper\DeviceManagement\Orchestrator;
+use App\Modules\Player\Helper\DeviceManagement\TemplatePreparer;
+use App\Modules\Player\IndexCreation\FetchedIndex;
+use App\Modules\Player\IndexCreation\IndexFile;
 use App\Modules\Player\Services\PlayerDeviceManagementService;
 use App\Shared\Firmware\FirmwareProvider;
 use App\Shared\Settings\SettingsService;
 use DI\Container;
+use League\Flysystem\Filesystem;
+use League\Flysystem\Local\LocalFilesystemAdapter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\NullLogger;
 use App\Shared\Acl\AclGrantService;
 use App\Shared\Acl\AclSections;
 
@@ -132,6 +139,34 @@ class ShowDeviceManagementControllerTest extends PlayerControllerTestCase
 		static::assertStringContainsString('value="http://10.0.0.7:8080/v2"', $fields['api_endpoint']);
 		static::assertStringContainsString('checked', $fields['is_intranet']);
 		static::assertStringContainsString('value="3"', $fields['player_id']);
+	}
+
+	public function testTheTabWithTheIndexShowsWhatThePlayerFetched(): void
+	{
+		$directory = sys_get_temp_dir() . '/garlic-fetched-index-' . bin2hex(random_bytes(4));
+		$files     = new Filesystem(new LocalFilesystemAdapter($directory));
+		static::assertInstanceOf(Container::class, $this->container);
+		$this->container->set(FetchedIndex::class, new FetchedIndex($files, new IndexFile($files, new NullLogger()), $this->container->get(Config::class), new NullLogger()));
+		$this->controller = $this->container->make(ShowDeviceManagementController::class, ['templatePreparer' => $this->container->make(TemplatePreparer::class)]);
+		$this->setPlayer(3, 'last_access = ?', '2027-01-02 12:30:00');
+		$this->actingAs(1);
+
+		try
+		{
+			static::assertSame([], $this->page($this->show(3))->getTemplateData()['index'][0]['fetched']);
+
+			$files->write('var/smil/indexes/' . $this->playerField(3, 'uuid') . '/fetched.smil', '<smil>the index</smil>');
+			$page = $this->page($this->show(3));
+			$html = $this->container->get(AdapterInterface::class)->render($page->getTemplate(), $page->getTemplateData());
+
+			static::assertStringContainsString('2027-01-02 12:30:00', $html);
+			static::assertStringContainsString('&lt;smil&gt;the index&lt;/smil&gt;', $html);
+		}
+		finally
+		{
+			$files->deleteDirectory('var');
+			rmdir($directory);
+		}
 	}
 
 	public function testThePlayerWhichIsNotInTheNetworkHasTheBoxNotChecked(): void
@@ -406,13 +441,13 @@ class ShowDeviceManagementControllerTest extends PlayerControllerTestCase
 	public function testOnlyAPlayerWhichKnowsTheTaskListHasCommandsAndConfiguration(): void
 	{
 		$this->actingAs(1);
-		static::assertSame(['general', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
+		static::assertSame(['general', 'connectivity', 'index'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
 		$this->assertRedirect($this->storeCommands(['player_id' => '3', 'command' => 'reboot']), '/player');
 		$this->assertRedirect($this->storeConfiguration(['player_id' => '3'] + self::CONFIGURATION), '/player');
 		static::assertSame('', $this->playerField(3, 'commands'));
 
 		$this->setPlayer(3, self::SUPERVISED);
-		static::assertSame(['general', 'commands', 'configuration', 'reports', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
+		static::assertSame(['general', 'commands', 'configuration', 'reports', 'connectivity', 'index'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
 	}
 
 	public function testACommandIsGivenOnceAndCancelled(): void
@@ -725,7 +760,7 @@ class ShowDeviceManagementControllerTest extends PlayerControllerTestCase
 		$this->actingAs(1);
 
 		$tabs = array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE');
-		static::assertSame($isSupervised ? ['general', 'commands', 'configuration', 'reports', 'connectivity'] : ['general', 'reports', 'connectivity'], $tabs);
+		static::assertSame($isSupervised ? ['general', 'commands', 'configuration', 'reports', 'connectivity', 'index'] : ['general', 'reports', 'connectivity', 'index'], $tabs);
 
 		$this->storeCommands(['player_id' => '3', 'command' => 'reboot']);
 		static::assertSame($isSupervised ? 'reboot' : '', (string) $this->playerField(3, 'commands'));
@@ -806,7 +841,7 @@ class ShowDeviceManagementControllerTest extends PlayerControllerTestCase
 		$this->setPlayer(3, self::SUPERVISED . ", reports = 'played'");
 		$this->actingAs(1);
 
-		static::assertSame(['general', 'commands', 'configuration', 'connectivity'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
+		static::assertSame(['general', 'commands', 'configuration', 'connectivity', 'index'], array_column($this->page($this->show(3))->getTemplateData()['tabs'], 'MODULE'));
 		$this->assertRedirect($this->storeReports(['inventory']), '/player');
 		static::assertSame('played', $this->playerField(3, 'reports'), 'The choice is kept until the reports are on again.');
 	}

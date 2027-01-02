@@ -43,7 +43,7 @@ class AdministrationHelpTest extends BrowserTestCase
 			static::assertSame(0, $this->client()->executeScript('return document.querySelectorAll("#helpPanel .current").length'), $page);
 		}
 
-		$sections = ['/users/new' => 'new', '/users/edit/2' => 'edit', '/users/rights/2' => 'rights', '/users/sso/new' => 'sso', '/users/llm' => 'llm', '/system/audit' => 'audit', '/templates/settings/canvas' => 'settings'];
+		$sections = ['/users/new' => 'new', '/users/edit/2' => 'edit', '/users/rights/2' => 'rights', '/users/sso/new' => 'sso', '/users/llm' => 'llm', '/system/audit' => 'audit', '/system/logs' => 'logs', '/templates/settings/canvas' => 'settings'];
 		foreach ($sections as $page => $section)
 		{
 			$this->visit($page);

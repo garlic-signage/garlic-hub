@@ -63,6 +63,7 @@ readonly class AdministrationLinks
 		{
 			$links[] = $this->link('/system/design', 'design');
 			$links[] = $this->link('/system/audit', 'audit');
+			$links[] = $this->link('/system/logs', 'logs');
 			// only where garlic-hub-update is installed (Raspberry Pi image)
 			if ($this->selfUpdate->isAvailable())
 				$links[] = $this->link('/system/update', 'update');

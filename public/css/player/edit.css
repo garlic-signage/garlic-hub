@@ -2,6 +2,7 @@
 
 /* the device management: one tab per form (.page-tabs in theme-base.css) */
 .device-management-notice {font-weight: bold;}
+.device-management-index {margin: 0; font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;}
 .device-management-executions {border-collapse: collapse;}
 .device-management-executions td {padding: 0.35rem 2rem 0.35rem 0; border-bottom: 1px solid var(--gh-border-color);}
 .device-management-form .form-submits {margin-top: 1rem;}

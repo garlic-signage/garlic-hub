@@ -357,6 +357,40 @@ class PlayerIndexServiceTest extends PlayerIndexTestCase
 		static::assertSame(1_750_000_000, filemtime($previewPath));
 	}
 
+	private function fetched(): string
+	{
+		return (string) @file_get_contents($this->directory . '/var/smil/indexes/' . self::UUID . '/fetched.smil');
+	}
+
+	public function testTheFetchedIndexIsKeptAndThePreviewDoesNotChangeIt(): void
+	{
+		$this->giveDevice(PlayerStatus::RELEASED->value, 1, PlayerModel::GARLIC, 'garlic-macOS/v0.6.0.679');
+		$path    = $this->service()->handleIndexRequest(2, self::AGENT, ['REQUEST_METHOD' => 'GET'], false);
+		$fetched = (string) file_get_contents($path);
+		static::assertSame($fetched, $this->fetched());
+
+		$this->connection->executeStatement("UPDATE player SET commands = 'reboot' WHERE uuid = ?", [self::UUID]);
+		$this->service()->handlePreviewRequest(5);
+		static::assertStringContainsString('task_scheduler.xml', (string) file_get_contents($path));
+		static::assertSame($fetched, $this->fetched());
+
+		$this->service()->handleIndexRequest(2, self::AGENT, ['REQUEST_METHOD' => 'HEAD'], false);
+		static::assertSame($fetched, $this->fetched());
+
+		$this->service()->handleIndexRequest(2, self::AGENT, ['REQUEST_METHOD' => 'GET'], false);
+		static::assertStringContainsString('task_scheduler.xml', $this->fetched());
+	}
+
+	public function testTheFetchedIndexOfAPlayerInATestStatusIsItsTestFile(): void
+	{
+		$this->givePlayer(PlayerStatus::TEST_SMIL_OK->value);
+
+		$path = $this->service()->handleIndexRequest(2, self::AGENT, [], false);
+
+		static::assertNotSame('', $this->fetched());
+		static::assertSame((string) file_get_contents($path), $this->fetched());
+	}
+
 	public function testThePreviewLeavesNoLastAccess(): void
 	{
 		$this->giveDevice(PlayerStatus::RELEASED->value, 1, PlayerModel::GARLIC, 'garlic-macOS/v0.6.0.679');

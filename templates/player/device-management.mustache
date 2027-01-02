@@ -151,4 +151,16 @@
 	<section class="tab-content" data-module="connectivity">
 		{{> edit_form}}
 	</section>
+
+	{{#index}}
+	<section class="tab-content" data-module="index">
+		{{#fetched}}
+		<p>{{LANG_LAST_ACCESS}}: {{LAST_ACCESS}}</p>
+		<pre class="device-management-index">{{CONTENT}}</pre>
+		{{/fetched}}
+		{{^fetched}}
+		<p>{{LANG_NOT_FETCHED}}</p>
+		{{/fetched}}
+	</section>
+	{{/index}}
 </section>

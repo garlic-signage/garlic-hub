@@ -57,6 +57,7 @@ use App\Modules\Player\Helper\PlayerPlaylist\ResponseBuilder;
 use App\Modules\Player\IndexCreation\Builder\Preparers\PreparerFactory;
 use App\Modules\Player\IndexCreation\Builder\TemplatePreparer;
 use App\Modules\Player\IndexCreation\IndexCreator;
+use App\Modules\Player\IndexCreation\FetchedIndex;
 use App\Modules\Player\IndexCreation\IndexFile;
 use App\Modules\Player\IndexCreation\IndexProvider;
 use App\Modules\Player\IndexCreation\IndexTemplateSelector;
@@ -357,13 +358,21 @@ $dependencies[PlayerDataAssembler::class] = DI\factory(function (ContainerInterf
 		new ContentReader($container->get(Config::class), $container->get('LocalFileSystem'))
 	);
 });
+$dependencies[FetchedIndex::class] = DI\factory(function (ContainerInterface $container)
+{
+	$fileSystem = $container->get('LocalFileSystem');
+	$logger     = $container->get('ModuleLogger');
+
+	return new FetchedIndex($fileSystem, new IndexFile($fileSystem, $logger), $container->get(Config::class), $logger);
+});
 $dependencies[PlayerIndexService::class] = DI\factory(function (ContainerInterface $container)
 {
 	return new PlayerIndexService(
 		$container->get(PlayerDataAssembler::class),
 		$container->get(IndexProvider::class),
 		$container->get('ModuleLogger'),
-		$container->get(ConnectLog::class));
+		$container->get(ConnectLog::class),
+		$container->get(FetchedIndex::class));
 });
 $dependencies[PlayerService::class] = DI\factory(function (ContainerInterface $container)
 {

@@ -28,10 +28,12 @@ use App\Framework\Security\CsrfToken;
 use App\Framework\Utils\Forms\FormTemplatePreparer;
 use App\Modules\Player\Enums\PlayerCommands;
 use App\Modules\Player\Helper\NetworkSettings\SettingsFormBuilder;
+use App\Modules\Player\IndexCreation\FetchedIndex;
 use App\Modules\Player\Reports\CommandExecutions;
 use App\Modules\Player\Reports\DeviceState;
 use DateTimeImmutable;
 use DateTimeZone;
+use League\Flysystem\FilesystemException;
 
 /**
  * The page of the device management: a tab per form. What a player has depends on its model, see PlayerModel.
@@ -54,13 +56,15 @@ class TemplatePreparer
 								private readonly SettingsFormBuilder $networkFormBuilder,
 								private readonly FormTemplatePreparer $formTemplatePreparer,
 								private readonly CommandExecutions    $commandExecutions,
-								private readonly DeviceState          $deviceState)
+								private readonly DeviceState          $deviceState,
+								private readonly FetchedIndex         $fetchedIndex)
 	{}
 
 	/**
 	 * @param array<string,mixed> $player
 	 * @return array<string,mixed>
 	 * @throws CoreException
+	 * @throws FilesystemException
 	 * @throws FrameworkException
 	 */
 	public function prepare(array $player): array
@@ -73,7 +77,7 @@ class TemplatePreparer
 		$dataSections['form_action']       = '/player/device-management/connectivity#connectivity';
 		$dataSections['save_button_label'] = $this->translator->translate('save', 'main');
 
-		$tabs     = ['general', ...($player['has_firmware'] ? ['commands'] : []), ...($player['has_configuration'] ? ['configuration'] : []), ...($player['selectable_reports'] !== [] ? ['reports'] : []), 'connectivity'];
+		$tabs     = ['general', ...($player['has_firmware'] ? ['commands'] : []), ...($player['has_configuration'] ? ['configuration'] : []), ...($player['selectable_reports'] !== [] ? ['reports'] : []), 'connectivity', 'index'];
 		$template = $this->formTemplatePreparer->prepareUITemplate($dataSections);
 		$template['this_layout']['data'] += [
 			'CSRF_TOKEN'    => $this->csrfToken->getToken(),
@@ -91,10 +95,28 @@ class TemplatePreparer
 			]],
 			'commands'      => $player['has_firmware'] ? [$this->prepareCommands($player)] : [],
 			'configuration' => $player['has_configuration'] ? [$this->prepareConfiguration($player)] : [],
-			'reports'       => $player['selectable_reports'] !== [] ? [['report' => $this->prepareReports($player)]] : []
+			'reports'       => $player['selectable_reports'] !== [] ? [['report' => $this->prepareReports($player)]] : [],
+			'index'         => [$this->prepareIndex($player)]
 		];
 
 		return $template;
+	}
+
+	/**
+	 * @param array<string,mixed> $player
+	 * @return array<string,mixed>
+	 * @throws CoreException
+	 * @throws FilesystemException
+	 * @throws FrameworkException
+	 */
+	private function prepareIndex(array $player): array
+	{
+		$content = $this->fetchedIndex->read((string) $player['uuid']);
+
+		return [
+			'LANG_NOT_FETCHED' => $this->translate('index_not_fetched'),
+			'fetched'          => $content === '' ? [] : [['LANG_LAST_ACCESS' => $this->translate('last_access'), 'LAST_ACCESS' => $player['last_access'], 'CONTENT' => $content]]
+		];
 	}
 
 	/**

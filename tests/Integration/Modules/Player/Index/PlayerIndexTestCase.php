@@ -30,6 +30,7 @@ use App\Modules\Player\Entities\PlayerEntityFactory;
 use App\Modules\Player\IndexCreation\Builder\Preparers\PreparerFactory;
 use App\Modules\Player\IndexCreation\Builder\TemplatePreparer;
 use App\Modules\Player\IndexCreation\IndexCreator;
+use App\Modules\Player\IndexCreation\FetchedIndex;
 use App\Modules\Player\IndexCreation\IndexFile;
 use App\Modules\Player\IndexCreation\IndexProvider;
 use App\Modules\Player\IndexCreation\IndexTemplateSelector;
@@ -119,7 +120,8 @@ abstract class PlayerIndexTestCase extends ContainerTestCase
 			new PlayerDataAssembler(new UserAgentHandler(new PlayerDetector($config)), new PlayerIndexRepository($this->connection), $config, new PlayerEntityFactory($config), new ContentReader($config, new Filesystem(new LocalFilesystemAdapter($this->directory)))),
 			new IndexProvider($config, $creator, new PlaceholderIndex($config, new BrandingStore($this->directory . '/settings'), new BrandingFiles($this->directory . '/public/var/branding'), new PlaceholderImage(), $logger)),
 			$logger,
-			new ConnectLog($config, $this->directory . '/connects', $logger)
+			new ConnectLog($config, $this->directory . '/connects', $logger),
+			new FetchedIndex($files, new IndexFile($files, $logger), $config, $logger)
 		);
 	}
 

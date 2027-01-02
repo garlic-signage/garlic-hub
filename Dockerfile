@@ -14,6 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ghostscript \
     ffmpeg \
     cron \
+    logrotate \
     libapache2-mod-xsendfile
 
 # Install required PHP extensions
@@ -49,6 +50,9 @@ COPY dockerapp-configs/http.conf /etc/apache2/sites-available/000-default.conf
 COPY ./dockerapp-configs/php.ini-custom /usr/local/etc/php/conf.d/docker-php-ext-custom.ini
 COPY ./dockerapp-configs/policy.xml /etc/ImageMagick-6/policy.xml
 COPY ./dockerapp-configs/env.core /var/www/.env
+# logrotate ignores a file which others than root may write
+COPY ./dockerapp-configs/logrotate.conf /etc/logrotate.d/garlic-hub
+RUN chmod 644 /etc/logrotate.d/garlic-hub
 
 RUN chown -R www-data:www-data /var/www/
 
