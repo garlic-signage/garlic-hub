@@ -29,6 +29,7 @@ use App\Modules\Player\Services\PlayStatistics;
 use App\Modules\Playlists\Helper\Compose\ItemThumbnailResolver;
 use App\Modules\Playlists\Helper\TemplateItemName;
 use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Integration\Support\ContainerTestCase;
 use Tests\Integration\Support\MediaWorkspace;
@@ -115,5 +116,101 @@ class PlayStatisticsTest extends ContainerTestCase
 	public function testWithoutAnImageOrItemAndForOtherMediaThereIsNoImage(): void
 	{
 		static::assertSame(['Item 3' => '', 'Item 4' => '', 'item99' => ''], $this->images(['7-3', '7-4', '7-99']));
+	}
+
+	private function saveMedium(string $checksum, string $name): void
+	{
+		$this->connection->insert('mediapool_files', ['media_id' => 'm-' . $checksum, 'node_id' => 1, 'UID' => 2, 'checksum' => $checksum, 'mimetype' => 'image/png', 'filename' => $name, 'extension' => 'png', 'thumb_extension' => 'png']);
+	}
+
+	private function period(string $from, string $until): ReportPeriod
+	{
+		return ReportPeriod::of($from, $until, new DateTimeImmutable('2026-12-24', new DateTimeZone('Europe/Berlin')));
+	}
+
+	/**
+	 * A file is one row, whatever playlist and item it was played in, and has its own name, not the one of an item.
+	 * The older ids are the checksum only, also one of digits.
+	 */
+	public function testAFileIsSummedUpAndTheMostPlayedComesFirst(): void
+	{
+		$this->saveMedium('abc', 'lobby.png');
+		$plays = [
+			['content_id' => '12345', 'plays' => 1, 'duration_s' => 5],
+			['content_id' => '7-4-abc', 'plays' => 2, 'duration_s' => 20],
+			['content_id' => '7-3', 'plays' => 2, 'duration_s' => 7],
+			['content_id' => '8-1-abc', 'plays' => 3, 'duration_s' => 31],
+		];
+
+		$contents = $this->statistics->prepare($plays, [], $this->period('2026-12-24', '2026-12-24'))['contents'];
+
+		static::assertEquals([62.5, 25, 12.5], array_column($contents, 'percent'));
+		static::assertSame([
+			['content_id' => 'abc', 'name' => 'lobby.png', 'checksum' => 'abc', 'thumb_extension' => 'png', 'item_thumbnail' => '', 'plays' => 5, 'duration_s' => 51],
+			['content_id' => 'item3', 'name' => 'Item 3', 'checksum' => '', 'thumb_extension' => '', 'item_thumbnail' => '', 'plays' => 2, 'duration_s' => 7],
+			['content_id' => '12345', 'name' => '12345', 'checksum' => '', 'thumb_extension' => '', 'item_thumbnail' => '', 'plays' => 1, 'duration_s' => 5],
+		], array_map(static fn(array $content): array => array_diff_key($content, ['percent' => true]), $contents));
+	}
+
+	public function testASinglePlayIsEverything(): void
+	{
+		$plays = [['content_id' => '7-4', 'plays' => 1, 'duration_s' => 10]];
+
+		static::assertEquals([100], array_column($this->statistics->prepare($plays, [], $this->period('2026-12-24', '2026-12-24'))['contents'], 'percent'));
+		static::assertEquals([100], array_column($this->statistics->sumPerPlaylist($plays), 'percent'));
+	}
+
+	/**
+	 * A file which is not in the media pool any more has the name of its item, without one only its checksum: a long one is cut.
+	 */
+	public function testAFileWhichIsGoneStillHasAName(): void
+	{
+		$names = array_column($this->statistics->describe(['7-4-abcdefghijklmnopqrstu', '7-99-abcdefghijklmnopqrst', '7-99-abcdefghijklmnopqrstu']), 'name');
+
+		static::assertSame(['Item 4', 'abcdefghijklmnopqrst', 'abcdefghijkl…'], $names);
+	}
+
+	public function testTheDaysWithoutAPlayAreInThePeriodsToo(): void
+	{
+		static::assertSame(
+			['2026-12-21' => 0, '2026-12-22' => 4, '2026-12-23' => 0, '2026-12-24' => 1],
+			$this->statistics->prepare([], ['2026-12-22' => 4, '2026-12-24' => 1], $this->period('2026-12-21', '2026-12-24'))['periods']
+		);
+	}
+
+	/**
+	 * At the end of the summer time the hour from 2 to 3 comes twice: both are one bar.
+	 */
+	public function testTheHourWhichComesTwiceIsSummedUp(): void
+	{
+		$periods = $this->statistics->preparePeriods(['2026-10-25T00:00:00Z' => 3, '2026-10-25T01:00:00Z' => 2, '2026-10-25T02:00:00Z' => 9], $this->period('2026-10-25', '2026-10-25'));
+
+		static::assertCount(24, $periods);
+		static::assertSame(['01:00' => 0, '02:00' => 5, '03:00' => 9], array_slice($periods, 1, 3));
+	}
+
+	/**
+	 * The most plays first, then by name. A deleted playlist has its number, the older ids have no playlist.
+	 */
+	public function testThePlaysOfAFilePerPlaylist(): void
+	{
+		foreach ([7 => 'Lobby', 8 => 'Bar'] as $id => $name)
+			$this->connection->insert('playlists', ['playlist_id' => $id, 'UID' => 2, 'playlist_name' => $name]);
+
+		$rows = $this->statistics->sumPerPlaylist([
+			['content_id' => 'abc', 'plays' => 1, 'duration_s' => 3],
+			['content_id' => '7-1-abc', 'plays' => 1, 'duration_s' => 10],
+			['content_id' => '8-3-abc', 'plays' => 2, 'duration_s' => 21],
+			['content_id' => '7-2-abc', 'plays' => 1, 'duration_s' => 12],
+			['content_id' => '99-5-abc', 'plays' => 3, 'duration_s' => 30],
+		]);
+
+		static::assertEquals([37.5, 25, 25, 12.5], array_column($rows, 'percent'));
+		static::assertSame([
+			['playlist_id' => 99, 'name' => '#99', 'plays' => 3, 'duration_s' => 30],
+			['playlist_id' => 8, 'name' => 'Bar', 'plays' => 2, 'duration_s' => 21],
+			['playlist_id' => 7, 'name' => 'Lobby', 'plays' => 2, 'duration_s' => 22],
+			['playlist_id' => 0, 'name' => '', 'plays' => 1, 'duration_s' => 3],
+		], array_map(static fn(array $row): array => array_diff_key($row, ['percent' => true]), $rows));
 	}
 }

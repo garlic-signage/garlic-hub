@@ -598,6 +598,28 @@ class UploadTest extends ContainerTestCase
 	}
 
 	/**
+	 * A stream has no file to measure. Without credentials there are no empty ones in the metadata.
+	 */
+	public function testAStreamIsStoredWithoutAFile(): void
+	{
+		$this->actingAs(2);
+		copy((string) realpath(__DIR__ . '/../../../../..') . '/public/images/icons/stream.svg', $this->dir . '/public/images/icons/stream.svg');
+
+		$result = $this->uploadService->uploadStream(8, 2, 'Cam 1', 'rtsp://media.example.com/cam1');
+
+		static::assertTrue($result['success']);
+		static::assertSame('Cam 1 successful uploaded', $result['message']);
+		$rows = $this->rows();
+		static::assertCount(1, $rows);
+		static::assertSame(
+			['size' => 0, 'dimensions' => [], 'duration' => 0, 'stream_url' => 'rtsp://media.example.com/cam1'],
+			json_decode((string) $rows[0]['metadata'], true)
+		);
+		static::assertSame([$rows[0]['checksum'] . '.svg'], $this->listing('thumbs'));
+		static::assertSame([], $this->listing('originals'));
+	}
+
+	/**
 	 * @param list<string> $names
 	 * @return list<string>
 	 */

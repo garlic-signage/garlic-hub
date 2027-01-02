@@ -40,6 +40,7 @@ class LlmNetworkStoreTest extends TestCase
 	protected function tearDown(): void
 	{
 		@unlink($this->directory . '/llm_networks.json');
+		@rmdir($this->directory . '/llm_networks.json');
 		@rmdir($this->directory);
 		@unlink($this->directory);
 		parent::tearDown();
@@ -74,6 +75,65 @@ class LlmNetworkStoreTest extends TestCase
 		touch($this->directory);
 
 		$this->expectException(CoreException::class);
+		$this->expectExceptionMessage('The internal addresses are not writable: ' . $this->directory . '/llm_networks.json');
 		new LlmNetworkStore($this->directory)->save(1, ['10.0.0.1']);
+	}
+
+	/**
+	 * An admin can read and change the file: the companies are in order, a network has no escaped slash.
+	 *
+	 * @throws CoreException
+	 */
+	public function testTheFileIsReadable(): void
+	{
+		$store = new LlmNetworkStore($this->directory);
+		$store->save(1, ['192.168.1.0/24']);
+		$store->save(2, []);
+		$store->save(1, ['192.168.1.0/24', '10.0.0.1:80']);
+		$store->save(3, ['10.0.0.3']);
+
+		static::assertSame(<<<'JSON'
+			{
+			    "1": [
+			        "192.168.1.0/24",
+			        "10.0.0.1:80"
+			    ],
+			    "2": [],
+			    "3": [
+			        "10.0.0.3"
+			    ]
+			}
+
+			JSON, file_get_contents($this->directory . '/llm_networks.json'));
+	}
+
+	/**
+	 * One wrong entry does not take the others away, and an entry without a company releases nothing.
+	 */
+	public function testOnlyTheWrongEntriesOfAFileAreLeftOut(): void
+	{
+		mkdir($this->directory);
+		file_put_contents($this->directory . '/llm_networks.json', '{"all": ["0.0.0.0/0"], "1": [5, "10.0.0.1", null, "10.0.0.2"], "2": "10.0.0.3", "3": ["10.0.0.4"]}');
+		$store = new LlmNetworkStore($this->directory);
+
+		static::assertSame([[], ['10.0.0.1', '10.0.0.2'], [], ['10.0.0.4']], array_map($store->load(...), [0, 1, 2, 3]));
+	}
+
+	/**
+	 * The temporary file goes when it can not take the place of the real one.
+	 */
+	public function testAFailedSaveLeavesNoTemporaryFile(): void
+	{
+		mkdir($this->directory . '/llm_networks.json', 0775, true);
+
+		try
+		{
+			new LlmNetworkStore($this->directory)->save(1, ['10.0.0.1']);
+			static::fail('Expected a CoreException');
+		}
+		catch (CoreException)
+		{
+			static::assertSame(['llm_networks.json'], array_values(array_diff(scandir($this->directory) ?: [], ['.', '..'])));
+		}
 	}
 }

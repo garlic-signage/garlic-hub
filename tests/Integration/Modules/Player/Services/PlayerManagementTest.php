@@ -253,4 +253,46 @@ class PlayerManagementTest extends ContainerTestCase
 		$this->playerService->updatePlayer(3, ['api_endpoint' => 'http://10.0.0.8:8080/api']);
 		static::assertFalse($tokens->hasValidToken(3));
 	}
+
+	/**
+	 * The owner decides who sees and edits the player: the others can send a UID, but it is not taken.
+	 */
+	public function testOnlyAnAdminGivesAPlayerToAnotherUser(): void
+	{
+		$this->actingAs(2);
+		$this->playerService->updateMasterData(1, ['UID' => 3, 'location_city' => 'Bonn']);
+
+		static::assertSame('Bonn', $this->playerRow(1)['location_city']);
+		static::assertSame(2, (int) $this->playerRow(1)['UID']);
+
+		$this->actingAs(1);
+		$this->playerService->updateMasterData(1, ['UID' => 3]);
+
+		static::assertSame(3, (int) $this->playerRow(1)['UID']);
+	}
+
+	/**
+	 * The location is the name and the city, only what there is of them.
+	 */
+	public function testTheEditablePlayersHaveTheirLocation(): void
+	{
+		$this->connection->executeStatement("UPDATE player SET location_name = 'Bahnhof', location_city = 'Köln' WHERE player_id = 1");
+		$this->connection->executeStatement("UPDATE player SET location_name = 'Messe' WHERE player_id = 2");
+		$this->connection->executeStatement("UPDATE player SET location_city = 'Bonn' WHERE player_id = 3");
+		$this->actingAs(1);
+
+		static::assertSame([
+			'44444444-4444-4444-8444-444444444444' => ['player_id' => 4, 'name' => 'Admin Player', 'location' => ''],
+			'11111111-1111-4111-8111-111111111111' => ['player_id' => 1, 'name' => 'Annas Player 1', 'location' => 'Bahnhof, Köln'],
+			'22222222-2222-4222-8222-222222222222' => ['player_id' => 2, 'name' => 'Annas Player 2', 'location' => 'Messe'],
+			'33333333-3333-4333-8333-333333333333' => ['player_id' => 3, 'name' => 'Bernds Player', 'location' => 'Bonn'],
+		], $this->playerService->findEditable());
+	}
+
+	public function testAUserEditsOnlyHisOwnPlayers(): void
+	{
+		$this->actingAs(3);
+
+		static::assertSame(['33333333-3333-4333-8333-333333333333'], array_keys($this->playerService->findEditable()));
+	}
 }

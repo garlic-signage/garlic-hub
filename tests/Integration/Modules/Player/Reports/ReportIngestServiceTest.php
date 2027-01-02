@@ -35,6 +35,7 @@ use Doctrine\DBAL\Exception;
 use JsonException;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\NullLogger;
 use Tests\Integration\Support\RepositoryTestCase;
@@ -73,14 +74,17 @@ class ReportIngestServiceTest extends RepositoryTestCase
 		parent::tearDown();
 	}
 
-	private function service(string $program = self::DUCKDB): ReportIngestService
+	/**
+	 * @param array<string,int> $retentionDays
+	 */
+	private function service(string $program = self::DUCKDB, array $retentionDays = ['playlog' => 730, 'playlog_hourly' => 730, 'event' => 90, 'system' => 180, 'task_execution' => 180]): ReportIngestService
 	{
 		$store = new ReportStore(new DuckDb(new ShellExecutor(), $program, $this->directory . '/reports/tmp'), $this->directory . '/reports');
 
 		return new ReportIngestService(
 			new PlayerRepository($this->connection), new PlayerInventoryRepository($this->connection), new ReportParser(), $store,
 			$this->directory . '/inbox', $this->directory . '/reports',
-			['playlog' => 730, 'playlog_hourly' => 730, 'event' => 90, 'system' => 180, 'task_execution' => 180], new NullLogger()
+			$retentionDays, new NullLogger()
 		);
 	}
 
@@ -372,5 +376,194 @@ class ReportIngestServiceTest extends RepositoryTestCase
 		$this->service()->cleanUp($this->now);
 
 		static::assertSame([], $this->files('reports/current/*'));
+	}
+
+	/**
+	 * The interrupted batch and the new files are taken in by the same run. The day of a batch is the one in UTC.
+	 *
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws JsonException
+	 */
+	public function testAnInterruptedBatchDoesNotStopTheNewFiles(): void
+	{
+		$interrupted = $this->directory . '/reports/batches/2026-12-23-100000-aaaaaaaa';
+		mkdir($interrupted, 0775, true);
+		$this->put('playlog-a1.xml', $this->playlog('1'));
+		rename($this->directory . '/inbox/playlog-a1.xml', $interrupted . '/playlog-a1.xml');
+		touch($interrupted . '/event.json');
+		$this->put('playlog-a2.xml', $this->playlog('2'));
+
+		$this->service()->ingest(new DateTimeImmutable('2026-12-25 00:30:00 Europe/Berlin'));
+
+		static::assertSame(['1', '2'], array_column($this->query('playlog', 'content_id'), 'content_id'));
+		static::assertSame(['2026-12-23-100000-aaaaaaaa.parquet'], $this->files('reports/playlog/2026-12-23/*'));
+		static::assertMatchesRegularExpression('/^2026-12-24-233000-[0-9a-f]{8}\.parquet$/D', implode('|', $this->files('reports/playlog/2026-12-24/*')));
+		static::assertSame([], $this->files('reports/batches/*'));
+	}
+
+	/**
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws JsonException
+	 */
+	public function testAFailedRunKeepsOnlyTheReports(): void
+	{
+		$this->put('playlog-a1.xml', $this->playlog('1'));
+		try
+		{
+			$this->service('/no/duckdb')->ingest($this->now);
+			static::fail('DuckDB is missing.');
+		}
+		catch (CoreException)
+		{
+			static::assertSame(['playlog-a1.xml'], $this->files('reports/batches/*/*'));
+		}
+	}
+
+	/**
+	 * The id is compared with the whole last report, also when it has no plain letters. Without a new execution there
+	 * is no new file.
+	 *
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws JsonException
+	 */
+	public function testTheSameExecutionsAreNotWrittenAgain(): void
+	{
+		$task = static fn(string $id): string => '<task id="' . $id . '"><lastUpdateTime>2026-12-24T09:00:00Z</lastUpdateTime><state>STARTED</state></task>';
+		foreach ([1, 2] as $ignored)
+		{
+			$this->put('task_execution-' . self::UUID . '.xml', '<taskState>' . $task('1') . $task('ä/2') . '</taskState>');
+			$this->service()->ingest($this->now);
+		}
+
+		static::assertSame(['1', 'ä/2'], array_column($this->query('task_execution', 'task_id'), 'task_id'));
+		static::assertCount(1, $this->files('reports/task_execution/*/*'));
+	}
+
+	/**
+	 * @return array<string,array{string}>
+	 */
+	public static function provideIdsWhichAreNoFileName(): array
+	{
+		return ['starts with a path' => ['../anna'], 'ends with a path' => ['anna/..']];
+	}
+
+	/**
+	 * The id comes from the player and becomes a part of the file name.
+	 *
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws JsonException
+	 */
+	#[DataProvider('provideIdsWhichAreNoFileName')]
+	public function testAnIdWhichIsNoFileNameIsRefused(string $uuid): void
+	{
+		$this->connection->update('player', ['uuid' => $uuid], ['player_id' => 1]);
+		$this->put('system-a1.xml', '<systemInfo><systemStartTime>2026-12-24T08:00:00Z</systemStartTime><systemTimeZone>UTC</systemTimeZone><cpuUsage>31%</cpuUsage></systemInfo>', $uuid);
+
+		$this->service()->ingest($this->now);
+
+		static::assertSame([], [...$this->files('inbox/*'), ...$this->files('reports/batches/*'), ...$this->files('reports/current/*'), ...$this->files('reports/failed/*'), ...$this->files('reports/system/*')]);
+	}
+
+	/**
+	 * A day is not merged while a batch of it is not finished, neither one of the reports nor one of the connects.
+	 *
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws JsonException
+	 */
+	public function testADayWithAnUnfinishedBatchIsNotMerged(): void
+	{
+		foreach (['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-20', '2026-12-21', '2026-12-22'] as $number => $day)
+		{
+			$this->put('playlog-a1.xml', $this->playlog((string) $number));
+			$this->service()->ingest(new DateTimeImmutable($day . ' 08:00:00 UTC'));
+		}
+		mkdir($this->directory . '/reports/batches/2026-12-20-100000-aaaaaaaa');
+		mkdir($this->directory . '/reports/connects/2026-12-21-100000-aaaaaaaa', 0775, true);
+
+		$this->service()->cleanUp($this->now);
+
+		static::assertCount(2, $this->files('reports/playlog/2026-12-20/*'));
+		static::assertCount(2, $this->files('reports/playlog/2026-12-21/*'));
+		static::assertSame(['2026-12-22.parquet'], $this->files('reports/playlog/2026-12-22/*'));
+	}
+
+	/**
+	 * The run stopped before the plays were counted: the merged file must not be counted again.
+	 *
+	 * @throws CoreException
+	 * @throws Exception
+	 * @throws JsonException
+	 */
+	public function testCleanUpCountsThePlaysBeforeTheMerge(): void
+	{
+		foreach ([1, 2] as $ignored)
+		{
+			$this->put('playlog-a1.xml', $this->plays('22T09:00:00 22T09:00:10'));
+			$this->service()->ingest(new DateTimeImmutable('2026-12-22 08:00:00 UTC'));
+		}
+		unlink($this->directory . '/reports/playlog_hourly/2026-12-22/' . $this->files('reports/playlog_hourly/2026-12-22/*')[1]);
+
+		$this->service()->cleanUp($this->now);
+		$this->service()->ingest($this->now);
+
+		static::assertSame([['12-22 09', 2, 20]], $this->hours());
+	}
+
+	/**
+	 * At least yesterday is kept, also with 0 days or without a setting.
+	 *
+	 * @throws CoreException
+	 * @throws Exception
+	 */
+	public function testYesterdayIsAlwaysKept(): void
+	{
+		foreach (['event', 'system', 'connect'] as $type)
+		{
+			foreach (['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'] as $day)
+				mkdir($this->directory . '/reports/' . $type . '/' . $day, 0775, true);
+		}
+
+		$this->service(retentionDays: ['event' => 0, 'system' => 2])->cleanUp(new DateTimeImmutable('2026-12-25 00:30:00 Europe/Berlin'));
+
+		static::assertSame(['2026-12-23', '2026-12-24'], $this->files('reports/event/*'));
+		static::assertSame(['2026-12-22', '2026-12-23', '2026-12-24'], $this->files('reports/system/*'));
+		static::assertSame(['2026-12-23', '2026-12-24'], $this->files('reports/connect/*'));
+	}
+
+	/**
+	 * @throws CoreException
+	 * @throws Exception
+	 */
+	public function testBrokenReportsAreKeptForAWeek(): void
+	{
+		mkdir($this->directory . '/reports/failed', 0775, true);
+		$weekAgo = $this->now->modify('-7 days')->getTimestamp();
+		touch($this->directory . '/reports/failed/playlog-old.xml', $weekAgo - 1);
+		touch($this->directory . '/reports/failed/playlog-week.xml', $weekAgo);
+
+		$this->service()->cleanUp($this->now);
+
+		static::assertSame(['playlog-week.xml'], $this->files('reports/failed/*'));
+	}
+
+	/**
+	 * @throws CoreException
+	 * @throws Exception
+	 */
+	public function testTheInventoryOfADeletedPlayerIsRemoved(): void
+	{
+		$inventory = new PlayerInventoryRepository($this->connection);
+		foreach ([1, 2] as $playerId)
+			$inventory->replace($playerId, [['resource_uri' => 'a', 'state' => 'COMPLETE', 'file_size' => 1, 'transferred_size' => 1, 'last_modified' => null]]);
+		$this->connection->delete('player', ['player_id' => 1]);
+
+		$this->service()->cleanUp($this->now);
+
+		static::assertSame([0, 1], [count($inventory->findByPlayer(1)), count($inventory->findByPlayer(2))]);
 	}
 }

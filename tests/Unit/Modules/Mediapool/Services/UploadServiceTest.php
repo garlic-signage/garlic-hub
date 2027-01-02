@@ -33,8 +33,11 @@ use App\Modules\Mediapool\Services\MediaService;
 use App\Modules\Mediapool\Services\NodesService;
 use App\Modules\Mediapool\Services\UploadService;
 use App\Modules\Mediapool\Utils\AbstractMediaHandler;
+use App\Modules\Mediapool\Utils\Audio;
 use App\Modules\Mediapool\Utils\MediaHandlerFactory;
 use App\Modules\Mediapool\Utils\SsrfValidator;
+use App\Modules\Mediapool\Utils\Video;
+use App\Modules\Mediapool\Utils\Widget;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
@@ -190,6 +193,7 @@ class UploadServiceTest extends TestCase
 		foreach ([
 			fn() => $service->uploadMediaFile(7, 1, new UploadedFile('/tmp/x', 'x.png', 'image/png', 10), []),
 			fn() => $service->uploadExternalMedia(7, 1, 'https://media.example.com/a.png', []),
+			fn() => $service->uploadStream(7, 1, 'Cam 1', 'rtsp://media.example.com/cam1'),
 		] as $call)
 		{
 			try
@@ -200,6 +204,7 @@ class UploadServiceTest extends TestCase
 			catch (AccessDeniedException $e)
 			{
 				static::assertSame('node_not_uploadable', $e->getTranslationKey());
+				static::assertSame(['node_id' => 7], $e->getReplacements());
 			}
 		}
 		static::assertSame([], $this->sent, 'No request is sent for a directory where the user may not upload.');
@@ -534,6 +539,7 @@ class UploadServiceTest extends TestCase
 		catch (TranslatableModuleException $e)
 		{
 			static::assertSame('external_media_not_loadable', $e->getTranslationKey());
+			static::assertSame(['url' => 'https://media.example.com/a.png'], $e->getReplacements());
 			static::assertNotNull($e->getPrevious());
 		}
 	}
@@ -551,6 +557,7 @@ class UploadServiceTest extends TestCase
 		catch (TranslatableModuleException $e)
 		{
 			static::assertSame('external_media_not_loadable', $e->getTranslationKey());
+			static::assertSame(['url' => 'https://cdn.example.com/loop'], $e->getReplacements());
 		}
 
 		static::assertLessThanOrEqual(4, count($this->sent), 'at most three redirects are followed');
@@ -728,5 +735,120 @@ class UploadServiceTest extends TestCase
 		{
 			static::assertSame($error, $e);
 		}
+	}
+
+	/**
+	 * 300 is the first status which is no file.
+	 */
+	#[Group('units')]
+	public function testTheFirstRedirectStatusIsFollowedAndStopsTheDownload(): void
+	{
+		$this->handlerFetches = true;
+		$service = $this->service([
+			new Response(300, ['Location' => 'https://cdn.example.com/b.png']),
+			new Response(200, ['Content-Type' => 'image/png']),
+			new Response(300),
+		]);
+
+		try
+		{
+			$service->uploadExternalMedia(7, 1, 'https://media.example.com/a.png', []);
+			static::fail('Expected a TranslatableModuleException');
+		}
+		catch (TranslatableModuleException $e)
+		{
+			static::assertSame('external_media_not_loadable', $e->getTranslationKey());
+		}
+
+		static::assertSame(
+			['HEAD https://media.example.com/a.png', 'HEAD https://cdn.example.com/b.png', 'GET https://cdn.example.com/b.png'],
+			array_map(static fn(array $sent): string => $sent['request']->getMethod() . ' ' . $sent['request']->getUri(), $this->sent)
+		);
+	}
+
+	/**
+	 * There is nothing to follow: the same address is not asked again and again.
+	 */
+	#[Group('units')]
+	public function testARedirectWithoutATargetIsNotFollowed(): void
+	{
+		try
+		{
+			$this->service([new Response(302, ['Content-Type' => 'image/png'])])->uploadExternalMedia(7, 1, 'https://media.example.com/a.png', []);
+			static::fail('The factory has to stop the upload');
+		}
+		catch (TranslatableModuleException $e)
+		{
+			static::assertSame('handler_asked', $e->getTranslationKey());
+		}
+
+		static::assertCount(1, $this->sent);
+		static::assertSame(['image/png'], $this->askedTypes);
+	}
+
+	/**
+	 * @return array<string,array{class-string<AbstractMediaHandler>,string,bool}> the handler of the named type, the detected type, whether the handler stays
+	 */
+	public static function detectedTypes(): array
+	{
+		return [
+			'an unknown file'           => [Video::class, 'application/octet-stream', true],
+			'a widget is a ZIP'         => [Widget::class, 'application/zip', true],
+			'audio in a video file'     => [Audio::class, 'video/webm', true],
+			'a ZIP named as a video'    => [Video::class, 'application/zip', false],
+			'a video named as a widget' => [Widget::class, 'video/webm', false],
+			'a picture named as audio'  => [Audio::class, 'image/png', false],
+		];
+	}
+
+	/**
+	 * The handler checks the file, e.g. the limits of a picture: it has to fit the content, not the name.
+	 *
+	 * @param class-string<AbstractMediaHandler> $named
+	 */
+	#[Group('units')]
+	#[DataProvider('detectedTypes')]
+	public function testTheHandlerFitsTheContent(string $named, string $detected, bool $stays): void
+	{
+		$checkedBy = [];
+		$types     = [];
+		$handlers  = ['named' => $this->createStub($named), 'detected' => $this->createMock(AbstractMediaHandler::class)];
+		foreach ($handlers as $name => $handler)
+		{
+			$handler->method('validateStoredFile')->willReturnCallback(static function () use ($name, &$checkedBy): void
+			{
+				$checkedBy[] = $name;
+				throw new TranslatableModuleException('mediapool', 'checked');
+			});
+		}
+		$handlers['named']->method('uploadFromLocal')->willReturn('/var/uploads/x/a.png');
+		$handlers['named']->method('getMetadata')->willReturn(['duration' => 5]);
+		// the metadata of the request are not lost with the other handler
+		$handlers['detected']->expects($stays ? $this->never() : $this->once())->method('setMetadata')->with(['duration' => 5]);
+
+		$nodes = $this->createStub(NodesService::class);
+		$nodes->method('isNodeUploadable')->willReturn(true);
+		$factory = $this->createStub(MediaHandlerFactory::class);
+		$factory->method('createMediaHandler')->willReturnCallback(static function (string $type) use ($handlers, &$types): AbstractMediaHandler
+		{
+			$types[] = $type;
+			return count($types) === 1 ? $handlers['named'] : $handlers['detected'];
+		});
+		$mimeTypes = $this->createStub(MimeTypeService::class);
+		$mimeTypes->method('detectFromFile')->willReturn($detected);
+		$service = new UploadService($factory, $nodes, new Client(), $this->createStub(FilesRepository::class), $mimeTypes, new SsrfValidator(static fn(string $host): array => []), $this->createStub(Crypt::class));
+
+		try
+		{
+			$service->uploadMediaFile(7, 1, new UploadedFile('/tmp/x', 'a.png', 'named/type', 10), []);
+			static::fail('The check has to stop the upload');
+		}
+		catch (TranslatableModuleException $e)
+		{
+			static::assertSame('checked', $e->getTranslationKey());
+		}
+
+		static::assertSame([$stays ? 'named' : 'detected'], $checkedBy);
+		static::assertSame($stays ? ['named/type'] : ['named/type', $detected], $types);
 	}
 }

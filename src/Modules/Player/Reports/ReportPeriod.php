@@ -92,7 +92,8 @@ final readonly class ReportPeriod
 		{
 			$name         = $resolution === 'hour' ? $step->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:00:00\Z') : $step->format($resolution === 'day' ? 'Y-m-d' : 'Y-m');
 			$steps[$name] = $resolution === 'hour' ? $step->format('H:i') : $name;
-			$step         = $step->modify('+1 ' . $resolution);
+			// modify() leaves out the hour which comes twice at the end of the summer time
+			$step         = $resolution === 'hour' ? $step->setTimestamp($step->getTimestamp() + 3600) : $step->modify('+1 ' . $resolution);
 		}
 
 		return $steps;

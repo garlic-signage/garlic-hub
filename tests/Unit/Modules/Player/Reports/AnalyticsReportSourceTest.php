@@ -315,4 +315,130 @@ class AnalyticsReportSourceTest extends TestCase
 		static::assertSame(['first' => $last - 60, 'last' => $last, 'last_refresh' => 60, 'gaps' => []], $this->sourceOf([$last - 60 => 60, $last => 60])->findConnectGaps(self::UUID, $this->period));
 		static::assertNull($this->sourceOf([])->findConnectGaps(self::UUID, $this->period));
 	}
+
+	/**
+	 * @return list<string> the paths of all requests
+	 */
+	private function paths(): array
+	{
+		$paths = [];
+		for ($number = 0; isset($this->history[$number]); $number++)
+			$paths[] = $this->sent($number)->getUri()->getPath();
+
+		return $paths;
+	}
+
+	/**
+	 * A newer garlic-analytics can have more fields, an older one less: the pages get the ones they know.
+	 */
+	public function testTheRowsHaveOnlyTheKnownFields(): void
+	{
+		$source = $this->source(
+			$this->page([['new' => 1, 'plays' => 5, 'content_id' => 'abc']]),
+			$this->page([['new' => 1, 'plays' => 5, 'content_id' => 'abc']]),
+			$this->page([['new' => 1, 'plays' => 5, 'player_id' => self::UUID]]),
+			$this->page([['new' => 1, 'start_time' => '2026-12-01T10:00:00Z', 'content_id' => 'abc']]),
+			$this->page([['new' => 1, 'event_type' => 'error', 'event_time' => '2026-12-01T10:00:00Z', 'metadata' => ['code' => 7]]])
+		);
+		$filter = ContentFilter::ofPlaylists([2]);
+
+		static::assertSame([['content_id' => 'abc', 'plays' => 5, 'duration_s' => 0]], $source->findPlays(self::UUID, $this->period));
+		static::assertSame([['content_id' => 'abc', 'plays' => 5, 'duration_s' => 0]], $source->findGroupPlays([self::UUID], $filter, $this->period));
+		static::assertSame([['player_id' => self::UUID, 'plays' => 5, 'duration_s' => 0]], $source->findGroupPlaysPerPlayer([self::UUID], $filter, $this->period));
+		static::assertSame([['content_id' => 'abc', 'start_time' => '2026-12-01T10:00:00Z', 'end_time' => '', 'duration_s' => 0]], $source->findPlayLog(self::UUID, $this->period, 100, 0)['items']);
+		static::assertSame([['event_time' => '2026-12-01T10:00:00Z', 'event_type' => 'error', 'event_source' => '', 'event_name' => '', 'metadata' => ['code' => '7']]], $source->findEvents(self::UUID, $this->period, '', 100, 0)['items']);
+	}
+
+	/**
+	 * The page shows the events from the newest, the state of the player needs the system reports from the oldest.
+	 */
+	public function testTheEventsStartWithTheNewestAndTheSystemReportsWithTheOldest(): void
+	{
+		$source = $this->source($this->page([]), $this->page([]));
+		$source->findEvents(self::UUID, $this->period, '', 100, 0);
+		$source->findSystemReports(self::UUID, $this->period);
+
+		static::assertSame(['/v1/eventlog', '/v1/systemlog'], $this->paths());
+		static::assertSame(['desc', 'asc'], [$this->query()['order'], $this->query(1)['order']]);
+	}
+
+	/**
+	 * @param array<string,mixed> $row
+	 * @return list<Response> as many pages as are read at most
+	 */
+	private function endlessPages(array $row): array
+	{
+		return array_fill(0, 10, $this->page([$row], 99999));
+	}
+
+	/**
+	 * A server which always promises more rows must not keep the page busy for ever.
+	 */
+	public function testAtMostTenPagesAreRead(): void
+	{
+		static::assertCount(10, $this->source(...$this->endlessPages(['content_id' => 'abc', 'plays' => 1]))->findGroupPlays([self::UUID], ContentFilter::ofPlaylists([2]), $this->period));
+		static::assertCount(10, $this->source(...$this->endlessPages(['reported_at' => '2026-12-01T10:00:00Z']))->findSystemReports(self::UUID, $this->period));
+		static::assertCount(20, $this->paths());
+
+		$time = (int) strtotime('2026-11-30T10:05:00Z');
+		$gaps = $this->source(
+			...$this->endlessPages(['period' => '2026-11-30T10:00:00Z', 'connects' => 1, 'covered_s' => 60]),
+			...[$this->page([['connected_at' => '2026-11-30T10:05:00Z', 'refresh' => 60]])]
+		)->findConnectGaps(self::UUID, $this->period);
+
+		static::assertSame(['first' => $time, 'last' => $time, 'last_refresh' => 60, 'gaps' => []], $gaps);
+		static::assertSame([...array_fill(0, 10, '/v1/connectlog'), '/v1/connectlog/raw'], array_slice($this->paths(), 20));
+		static::assertSame(['0', '1000', '9000'], [$this->query(20)['offset'], $this->query(21)['offset'], $this->query(29)['offset']]);
+	}
+
+	/**
+	 * Every hour misses some connects, but never long enough for a gap: all single connects have to be read. A
+	 * request is for a day at most and has more than one page then.
+	 */
+	public function testTheSingleConnectsAreReadDayByDayAndPageByPage(): void
+	{
+		$connects = [];
+		for ($hour = (int) strtotime('2026-11-29T23:00:00Z'); $hour < (int) strtotime('2026-12-02T23:00:00Z'); $hour += 3600)
+			$connects += array_fill_keys(range($hour, $hour + 56 * 60, 60), 60);
+
+		$gaps = $this->sourceOf($connects)->findConnectGaps(self::UUID, $this->period);
+
+		static::assertSame(['first' => strtotime('2026-11-29T23:00:00Z'), 'last' => strtotime('2026-12-02T22:56:00Z'), 'last_refresh' => 60, 'gaps' => []], $gaps);
+		static::assertSame(['/v1/connectlog', ...array_fill(0, 6, '/v1/connectlog/raw')], $this->paths());
+		static::assertSame(['0', '1000', '0', '1000', '0', '1000'], array_map(fn(int $number): mixed => $this->query($number)['offset'], range(1, 6)));
+		foreach ([1, 3, 5] as $day => $number)
+		{
+			$from = gmdate('Y-m-d\TH:i:sP', (int) strtotime('2026-11-29T23:00:00Z') + $day * 86400);
+			$to   = gmdate('Y-m-d\TH:i:sP', (int) strtotime('2026-11-30T23:00:00Z') + $day * 86400);
+			static::assertSame([$from, $to], [$this->query($number)['from'], $this->query($number)['to']]);
+		}
+	}
+
+	/**
+	 * The player comes back with the first second of the period: the gap starts with its last connect before.
+	 */
+	public function testAGapCanEndWithTheStartOfThePeriod(): void
+	{
+		$last  = (int) strtotime('2026-11-02T10:20:00Z');
+		$start = (int) strtotime('2026-12-01T00:00:00+01:00');
+
+		$gaps = $this->sourceOf([$last - 7200 => 60, $last => 60] + $this->connects('2026-11-30T23:00:00Z', '2026-12-02T22:59:00Z', 60))->findConnectGaps(self::UUID, $this->period);
+
+		static::assertSame([['from' => $last, 'until' => $start]], $gaps['gaps'] ?? null);
+		static::assertSame($last, $gaps['first'] ?? null);
+		static::assertSame(['hour', 'asc'], [$this->query()['resolution'], $this->query()['order']]);
+		static::assertSame(['hour', 'desc', '1'], [$this->query(1)['resolution'], $this->query(1)['order'], $this->query(1)['limit']]);
+	}
+
+	/**
+	 * The hour before the gap is complete, and so are the ones before it: they say nothing about the gap.
+	 */
+	public function testAGapAfterACompleteHourIsFound(): void
+	{
+		$connects = $this->connects('2026-11-30T00:00:00Z', '2026-12-01T11:59:00Z', 60) + $this->connects('2026-12-01T12:10:00Z', '2026-12-02T22:59:00Z', 60);
+
+		$gaps = $this->sourceOf($connects)->findConnectGaps(self::UUID, $this->period);
+
+		static::assertSame([['from' => strtotime('2026-12-01T11:59:00Z'), 'until' => strtotime('2026-12-01T12:10:00Z')]], $gaps['gaps'] ?? null);
+	}
 }
