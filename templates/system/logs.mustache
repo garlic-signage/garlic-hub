@@ -1,0 +1,41 @@
+<h1>{{LANG_PAGE_HEADER}}</h1>
+<section id="systemLogs" class="main-element-group">
+	{{#areas}}
+	<h2>{{LANG_AREA}}</h2>
+	{{#has_files}}
+	<table class="data-table">
+		<thead>
+			<tr><th scope="col">{{LANG_FILE}}</th><th scope="col">{{LANG_CHANGED}}</th><th scope="col">{{LANG_SIZE}}</th><td class="actions"></td></tr>
+		</thead>
+		<tbody>
+			{{#files}}
+			<tr>
+				<th scope="row">{{NAME}}</th>
+				<td data-label="{{LANG_CHANGED}}">{{CHANGED}}</td>
+				<td data-label="{{LANG_SIZE}}">{{SIZE}}</td>
+				<td class="actions">
+					{{#is_readable}}<a href="/system/logs?file={{NAME}}#logContent">{{LANG_SHOW}}</a>{{/is_readable}}
+					<a href="/system/logs/download/{{AREA}}/{{NAME}}"><i class="bi bi-download"></i> {{LANG_DOWNLOAD}}</a>
+				</td>
+			</tr>
+			{{/files}}
+		</tbody>
+	</table>
+	{{/has_files}}
+	{{^has_files}}
+	<p>{{LANG_NO_FILES}}</p>
+	{{/has_files}}
+	{{/areas}}
+</section>
+{{#open_file}}
+<section id="logContent" class="main-element-group">
+	<h2>{{NAME}}</h2>
+	<p><a href="/system/logs/download/{{AREA}}/{{NAME}}"><i class="bi bi-download"></i> {{LANG_DOWNLOAD}}</a></p>
+	{{#is_too_large}}
+	<p>{{LANG_TOO_LARGE}}</p>
+	{{/is_too_large}}
+	{{^is_too_large}}
+	<pre>{{CONTENT}}</pre>
+	{{/is_too_large}}
+</section>
+{{/open_file}}
